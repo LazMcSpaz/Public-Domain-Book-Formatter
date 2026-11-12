@@ -521,7 +521,7 @@ function cleaned(block: BookBlock): BookBlock {
 }
 
 /** Blocks whose second half can arrive under another name. See `shouldJoin`. */
-const RUNS_ON: readonly BlockKind[] = ['paragraph', 'verse', 'list-item', 'blockquote']
+const RUNS_ON: readonly BlockKind[] = ['paragraph', 'verse', 'list-item', 'blockquote', 'note']
 
 /**
  * True when two blocks should be joined into one. The model's own

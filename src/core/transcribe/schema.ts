@@ -22,6 +22,13 @@ export type BlockKind =
   | 'paragraph'
   | 'heading'
   | 'blockquote'
+  /**
+   * Commentary set in reduced type under the passage it comments on, in the
+   * body rather than at the foot: Giles's notes under each numbered paragraph
+   * of Sun Tzŭ. Not a `footnote`, which hangs from a mark and goes to the foot,
+   * and not a `blockquote`, which is somebody else's words.
+   */
+  | 'note'
   | 'verse'
   | 'epigraph'
   | 'caption'
@@ -248,6 +255,7 @@ export const BLOCK_KINDS: readonly BlockKind[] = [
   'paragraph',
   'heading',
   'blockquote',
+  'note',
   'verse',
   'epigraph',
   'caption',
