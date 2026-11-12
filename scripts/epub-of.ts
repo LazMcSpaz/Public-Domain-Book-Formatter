@@ -234,6 +234,8 @@ function blockHtml(block: Block, html: string, id?: string, cellsHtml?: string[]
       return `<p class="verse"${idAttr}>${html}</p>`
     case 'caption':
       return `<p class="caption"${idAttr}>${html}</p>`
+    case 'note':
+      return `<p class="note"${idAttr}>${html}</p>`
     case 'list-item':
       return `<p class="item"${idAttr}>${html}</p>`
     case 'table': {
@@ -405,6 +407,7 @@ blockquote { margin: 0.7em 1.5em; font-size: 0.95em; }
 blockquote p { text-indent: 0; }
 p.verse, p.item { text-indent: 0; margin-left: 1.5em; }
 p.caption, figcaption { text-align: center; font-size: 0.9em; text-indent: 0; }
+p.note { font-size: 0.85em; text-indent: 0; margin: 0.3em 0; }
 figcaption.key { text-align: left; font-size: 0.85em; }
 figcaption.key p { text-indent: 0; margin: 0.2em 0; }
 figure { margin: 1em 0; text-align: center; } figure img { max-width: 100%; }
