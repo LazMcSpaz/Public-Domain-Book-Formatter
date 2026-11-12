@@ -4109,7 +4109,7 @@ async function serve() {
      * The second reader over the named leaves (all by default), as the file
      * `witness` consumes.
      *
-     *   second [leaf…] [--out second.json] [--tier tiny|small] [--layer]
+     *   second [leaf…] [--out second.json] [--tier tiny|small] [--layer] [--boxes boxes.json]
      *
      * Writes `{ "<leaf>": "text" }` — exactly the contract `witness` already
      * takes — and reports per leaf the lines found and the time taken, naming
@@ -4134,7 +4134,7 @@ async function serve() {
         return at === -1 ? null : (args[at + 1] ?? null)
       }
       const taken = new Set(
-        ['--out', '--tier'].flatMap((f) =>
+        ['--out', '--tier', '--boxes'].flatMap((f) =>
           args.indexOf(f) === -1 ? [] : [args[args.indexOf(f) + 1]]
         )
       )
@@ -4145,8 +4145,12 @@ async function serve() {
       const out = value('--out') ?? 'second.json'
       const tier = value('--tier') ?? 'tiny'
       const layer = args.includes('--layer')
+      // `--boxes <file>` also keeps each line's box, in recon pixels, for
+      // cutting crops of the places this reading disagrees with another. The
+      // cache holds text only, so the named leaves are read again.
+      const boxesOut = value('--boxes')
       const built = await page.evaluate(
-        async ([repo, leaves, tier, layer]) => {
+        async ([repo, leaves, tier, layer, withBoxes]) => {
           const runStore = await import(`/@fs${repo}/src/platform/browser/run-store.ts`)
           const pdfMod = await import(`/@fs${repo}/src/platform/browser/pdf.ts`)
           const recon = await import(`/@fs${repo}/src/platform/browser/recon.ts`)
@@ -4174,10 +4178,11 @@ async function serve() {
           const wanted =
             leaves.length > 0 ? leaves : Array.from({ length: doc.numPages }, (_, i) => i)
           const per = []
+          const boxes = {}
           try {
             for (const n of wanted) {
               if (n < 0 || n >= doc.numPages) continue
-              if (typeof texts[n] === 'string') {
+              if (typeof texts[n] === 'string' && !(withBoxes && !layer)) {
                 per.push({ leaf: n, cached: true })
                 continue
               }
@@ -4195,6 +4200,7 @@ async function serve() {
                 try {
                   const read = await secondMod.readLeafSecond(rendered.canvas, n, tier)
                   texts[n] = read.text
+                  if (withBoxes) boxes[n] = read.lines
                   per.push({
                     leaf: n,
                     lines: read.lines.length,
@@ -4222,11 +4228,12 @@ async function serve() {
             model,
             per,
             texts,
+            boxes,
             leaves: doc.numPages,
             cachedOk
           }
         },
-        [REPO, leaves, tier, layer]
+        [REPO, leaves, tier, layer, Boolean(boxesOut)]
       )
       // The contract `witness` takes: leaf → text, nothing else.
       const second = {}
@@ -4234,6 +4241,7 @@ async function serve() {
         if (leaves.length === 0 || leaves.includes(Number(n))) second[n] = built.texts[n]
       }
       await writeFile(resolve(REPO, out), JSON.stringify(second, null, 1))
+      if (boxesOut) await writeFile(resolve(REPO, boxesOut), JSON.stringify(built.boxes))
       const fresh = built.per.filter((p) => !p.cached)
       return {
         wrote: out,
