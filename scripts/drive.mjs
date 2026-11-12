@@ -35,7 +35,7 @@ import {
   statSync,
   writeFileSync
 } from 'node:fs'
-import { dirname, isAbsolute, resolve } from 'node:path'
+import { basename, dirname, isAbsolute, resolve } from 'node:path'
 
 const PORT = Number(process.env.DRIVE_PORT ?? 7788)
 const URL_BASE = process.env.APP_URL ?? 'http://localhost:5173'
@@ -433,7 +433,7 @@ async function serve() {
     } catch {
       /* no book file, or not one this reads */
     }
-    return where.split('/').pop()
+    return basename(where)
   }
 
   const handlers = {
@@ -492,7 +492,7 @@ async function serve() {
       const { stat } = await import('node:fs/promises')
       const meta = await stat(full)
       const file = {
-        name: full.split('/').pop(),
+        name: basename(full),
         size: meta.size,
         lastModified: Math.floor(meta.mtimeMs)
       }
@@ -762,7 +762,7 @@ async function serve() {
         },
         {
           url: `http://127.0.0.1:${PORT}/file?path=${encodeURIComponent(full)}`,
-          name: full.split('/').pop(),
+          name: basename(full),
           size: meta.size,
           lastModified: Math.floor(meta.mtimeMs)
         }
@@ -793,7 +793,7 @@ async function serve() {
       const { stat } = await import('node:fs/promises')
       const full = resolve(REPO, path)
       const meta = await stat(full)
-      const name = path.split('/').pop()
+      const name = basename(path)
       return page.evaluate(
         async ([repo, file, count]) => {
           const project = await import(`/@fs${repo}/src/core/project/index.ts`)
@@ -862,7 +862,7 @@ async function serve() {
       const json = await readFile(bookFile, 'utf8')
       const scan = resolve(REPO, scanPath)
       const meta = await stat(scan)
-      const name = scanPath.split('/').pop()
+      const name = basename(scanPath)
 
       // A picture's path is relative to the shelf root, and a book lives two
       // directories down from it (`books/<slug>/book.json`). Both are tried
@@ -1723,7 +1723,7 @@ async function serve() {
       if (scanPath !== '-') {
         const meta = await stat(resolve(REPO, scanPath))
         file = {
-          name: scanPath.split('/').pop(),
+          name: basename(scanPath),
           size: meta.size,
           lastModified: Math.floor(meta.mtimeMs)
         }
@@ -5240,6 +5240,99 @@ async function serve() {
     },
 
     /**
+     * Crop sheets cut from boxes, for places a witness and our reading differ.
+     *
+     *   boxsheets <list.json> <out-dir> [per-sheet=12]
+     *
+     * `sheet` finds a word by its spelling; this takes the box itself, because
+     * the places worth looking at are often the ones OCR spelt as nonsense or
+     * did not read at all. Each entry is `{ pageIndex, bbox, label }`, the box
+     * in recon pixels (300 DPI). Each crop is the box widened to show its
+     * neighbours, with the box itself ringed in red and the label in blue above
+     * it: the shape the `sheet-reader` agent reads. The label is a hint and
+     * the ring is the question; the print decides.
+     *
+     * Each leaf is rendered once per sheet, however many crops it gives.
+     * Sheets are written as `<out-dir>/sheet-001.png` and on, in list order.
+     */
+    boxsheets: async ([listPath, outDir, perArg = '12']) => {
+      if (!listPath || !outDir) throw new Error('boxsheets <list.json> <out-dir> [per-sheet]')
+      const { readFile, writeFile, mkdir: mk } = await import('node:fs/promises')
+      const list = JSON.parse(await readFile(resolve(REPO, listPath), 'utf8'))
+      const per = Math.max(1, Number(perArg) || 12)
+      await mk(resolve(REPO, outDir), { recursive: true })
+      const written = []
+      for (let at = 0; at < list.length; at += per) {
+        const chunk = list.slice(at, at + per)
+        const dataUrl = await page.evaluate(
+          async ([repo, items]) => {
+            const runStore = await import(`/@fs${repo}/src/platform/browser/run-store.ts`)
+            const pdf = await import(`/@fs${repo}/src/platform/browser/pdf.ts`)
+            const recon = await import(`/@fs${repo}/src/platform/browser/recon.ts`)
+            const newest = await window.__pdbfPickBook(runStore)
+            if (!newest) throw new Error('No book open on this device.')
+            const file = await runStore.loadSourceFile(newest.key)
+            if (!file) throw new Error('The scan is not stored on this device.')
+            const doc = await pdf.openPdf(file)
+            const W = 1500
+            const labelH = 30
+            const cuts = []
+            for (const leaf of [...new Set(items.map((i) => i.pageIndex))]) {
+              const rendered = await pdf.renderPage(doc, leaf, recon.RECON_DPI)
+              const src = rendered.canvas
+              items.forEach((item, k) => {
+                if (item.pageIndex !== leaf) return
+                const b = item.bbox
+                // Context either side and a little above and below: a word
+                // shown alone is read as a shape, a word in its line as a word.
+                const x0 = Math.max(0, b.x0 - 260)
+                const x1 = Math.min(src.width, b.x1 + 260)
+                const y0 = Math.max(0, b.y0 - 28)
+                const y1 = Math.min(src.height, b.y1 + 28)
+                const scale = Math.min(1, W / (x1 - x0))
+                cuts.push({ k, item, src, x0, y0, w: x1 - x0, h: y1 - y0, scale })
+              })
+            }
+            cuts.sort((a, b) => a.k - b.k)
+            const height = cuts.reduce((s, c) => s + labelH + c.h * c.scale + 16, 0)
+            const canvas = document.createElement('canvas')
+            canvas.width = W + 20
+            canvas.height = Math.ceil(height) + 10
+            const ctx = canvas.getContext('2d')
+            ctx.fillStyle = '#fff'
+            ctx.fillRect(0, 0, canvas.width, canvas.height)
+            let y = 6
+            for (const c of cuts) {
+              ctx.fillStyle = '#1a4fd6'
+              ctx.font = 'bold 20px monospace'
+              ctx.fillText(c.item.label, 10, y + 22)
+              y += labelH
+              const dh = c.h * c.scale
+              ctx.drawImage(c.src, c.x0, c.y0, c.w, c.h, 10, y, c.w * c.scale, dh)
+              const b = c.item.bbox
+              ctx.strokeStyle = '#e00'
+              ctx.lineWidth = 2
+              ctx.strokeRect(
+                10 + (b.x0 - c.x0 - 3) * c.scale,
+                y + (b.y0 - c.y0 - 3) * c.scale,
+                (b.x1 - b.x0 + 6) * c.scale,
+                (b.y1 - b.y0 + 6) * c.scale
+              )
+              y += dh + 16
+            }
+            await doc.destroy()
+            return canvas.toDataURL('image/png')
+          },
+          [REPO, chunk]
+        )
+        const file = resolve(REPO, outDir, `sheet-${String(at / per + 1).padStart(3, '0')}.png`)
+        await writeFile(file, Buffer.from(dataUrl.split(',')[1], 'base64'))
+        written.push(file)
+      }
+      return { sheets: written.length, crops: list.length, first: written[0], last: written.at(-1) }
+    },
+
+    /**
      * The recon store's own records, read raw: every key, and the stamp on
      * each. `loadReconCache` *deletes* a record whose stamp does not match
      * what it was asked for, so asking through it is not a way to find out
@@ -5423,7 +5516,7 @@ async function serve() {
         const doc = await getDocument({ data: new Uint8Array(readFileSync(path)) }).promise
         const pages = doc.numPages
         await doc.destroy()
-        const prefix = `${path.split('/').pop()}\u0000${statSync(path).size}\u0000`
+        const prefix = `${basename(path)}\u0000${statSync(path).size}\u0000`
         return page.evaluate(
           async ([prefix, pages]) => {
             const db = await new Promise((ok, no) => {
