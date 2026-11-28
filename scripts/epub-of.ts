@@ -34,7 +34,7 @@
  */
 import { readJsonSync } from './lib/json-file.mjs'
 import { findBookPictures } from './lib/book-pictures.mjs'
-import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs'
+import { appendFileSync, copyFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { assembleBook } from '@core/assemble'
 import { applyEdits } from '@core/edits'
@@ -44,6 +44,12 @@ import { headingsWithoutMarks, prepareFootnotes } from '@core/layout/footnotes'
 import { synopsisWithPages } from '@core/layout/contents-pages'
 import { parseInlineMarkup, type InlinePart } from '@core/transcribe/markup'
 import { CELL_SEPARATOR, cellEmphasis } from '@core/transcribe/schema'
+import {
+  HOUSE_FONT_CSS,
+  HOUSE_FONT_ITEM,
+  copyHouseFont,
+  markHouseSigns
+} from './lib/epub-house-font'
 
 const argv = process.argv.slice(2)
 const coverAt = argv.indexOf('--cover')
@@ -376,7 +382,14 @@ doc.blocks.forEach((block, i) => {
   }
 })
 
-const page = (heading: string, inner: string): string => `<?xml version="1.0" encoding="utf-8"?>
+// Signs no reader's face draws are set in the house font (lib/epub-house-font.ts).
+let houseFontUsed = false
+const page = (heading: string, body: string): string => {
+  const marked = markHouseSigns(body)
+  houseFontUsed ||= marked.used
+  return framed(heading, marked.xhtml)
+}
+const framed = (heading: string, inner: string): string => `<?xml version="1.0" encoding="utf-8"?>
 <!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="en" xml:lang="en">
 <head><meta charset="utf-8"/><title>${esc(heading)}</title><link rel="stylesheet" href="style.css"/></head>
@@ -544,6 +557,11 @@ const lost = named.lost.join(', ')
 if (lost) throw new Error(`Pictures found neither beside the book nor at the top: ${lost}`)
 for (const p of named.found) copyFileSync(p.file, join(out, 'OEBPS', p.path))
 
+if (houseFontUsed) {
+  copyHouseFont(join(out, 'OEBPS'))
+  appendFileSync(join(out, 'OEBPS', 'style.css'), HOUSE_FONT_CSS)
+}
+
 const id = `urn:libri-vetus:${String(file.run.key ?? title).replace(/[^\w.-]+/g, '-')}`
 const manifest = [
   `<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>`,
@@ -565,7 +583,8 @@ const manifest = [
   ...chapters.map(
     (c, i) => `<item id="c${i}" href="${c.file}" media-type="application/xhtml+xml"/>`
   ),
-  ...pictures.map((p, i) => `<item id="img${i}" href="${p}" media-type="image/png"/>`)
+  ...pictures.map((p, i) => `<item id="img${i}" href="${p}" media-type="image/png"/>`),
+  ...(houseFontUsed ? [HOUSE_FONT_ITEM] : [])
 ]
 const spine = [
   ...(coverPath ? ['cover'] : []),

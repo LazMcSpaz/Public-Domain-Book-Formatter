@@ -36,7 +36,8 @@ import {
   type Penalty
 } from 'tex-linebreak'
 import patterns from 'hyphenation.en-us'
-import { GLYPH_FALLBACK_FAMILY, type TextMeasurer } from './measure'
+import { GLYPH_FALLBACK_FAMILY, HOUSE_FONT_FAMILY, type TextMeasurer } from './measure'
+import { isBarredCluster } from './house-font'
 import { RUNT_TOLERANCE, endsOnRunt, withoutRunts, type RuntRule } from './runts'
 import type { FontRef } from './types'
 
@@ -222,10 +223,12 @@ export function visualOrder(word: string): string {
  * are one stretch.
  *
  * A character that face cannot draw (`hasGlyph`) is set in
- * `GLYPH_FALLBACK_FAMILY`, in the same style, when that face can; a letter's
- * combining marks travel with it, so `F̄` is drawn from one face and its bar
- * sits on its letter. A character no face can draw stays where it was, and the
- * writer reports it.
+ * `GLYPH_FALLBACK_FAMILY`, in the same style, when that face can, and else in
+ * `HOUSE_FONT_FAMILY`, upright, when that can; a letter's combining marks
+ * travel with it. A character no face can draw stays where it was, and the
+ * writer reports it. The one exception to that order: a capital or figure
+ * with a bar over it (`isBarredCluster`) goes to the house font whenever the
+ * house font can draw it, because only there is the bar set over a capital.
  */
 export function faceRuns(
   word: string,
@@ -243,7 +246,17 @@ export function faceRuns(
     }
     return true
   }
-  if (!hasParts && drawable(fontForWord(index, spans, fallback), word)) return null
+  const HOUSE: FontRef = { family: HOUSE_FONT_FAMILY, style: 'regular' }
+  const barred = (cluster: string, font: FontRef): boolean =>
+    hasGlyph !== undefined &&
+    font.family !== HOUSE_FONT_FAMILY &&
+    isBarredCluster(cluster) &&
+    drawable(HOUSE, cluster)
+  const clusters = word.match(/\P{M}\p{M}*|\p{M}+/gu) ?? []
+  const wordFont = fontForWord(index, spans, fallback)
+  if (!hasParts && drawable(wordFont, word) && !clusters.some((c) => barred(c, wordFont))) {
+    return null
+  }
   const claimant = (at: number): TextSpan | null => {
     for (const span of spans ?? []) {
       if (span.words.has(index)) return span
@@ -257,15 +270,19 @@ export function faceRuns(
   const cells: { text: string; at: number; span: TextSpan | null; font: FontRef }[] = []
   const moved = new Set<string>()
   let at = 0
-  for (const cluster of word.match(/\P{M}\p{M}*|\p{M}+/gu) ?? []) {
+  for (const cluster of clusters) {
     const span = claimant(at)
     let font = span?.font ?? fallback
-    if (!drawable(font, cluster)) {
+    if (barred(cluster, font)) {
+      font = HOUSE
+    } else if (!drawable(font, cluster)) {
       const instead: FontRef = { family: GLYPH_FALLBACK_FAMILY, style: font.style }
       if (drawable(instead, cluster)) {
         font = instead
         const script = scriptOf(cluster)
         if (script) moved.add(script)
+      } else if (drawable(HOUSE, cluster)) {
+        font = HOUSE
       }
     }
     cells.push({ text: cluster, at, span, font })

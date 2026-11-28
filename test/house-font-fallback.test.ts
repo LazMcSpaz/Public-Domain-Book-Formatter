@@ -1,0 +1,194 @@
+import { describe, it, expect } from 'vitest'
+import {
+  faceRuns,
+  fixedWidthMeasurer,
+  GLYPH_FALLBACK_FAMILY,
+  HOUSE_FONT_FAMILY,
+  houseStretches,
+  isBarredCluster,
+  layout,
+  type FontRef,
+  type TextMeasurer
+} from '@core/layout'
+import { assembleBook } from '@core/assemble'
+import { defaultStyleProfile } from '@core/style'
+
+/**
+ * The house font is the third face a character is tried in: the book's face,
+ * then Cardo, then the house font (docs/specs/house-font.md). These tests
+ * stand three made-up faces in for them, so the order is arithmetic:
+ *
+ * - the book face draws Latin letters and pointing (below U+0300);
+ * - "Cardo" draws all that, Greek and the combining marks;
+ * - the house font draws the signs, Latin capitals and figures, the bar, and
+ *   (like the real one, which carries the Latin letters) a Greek alpha.
+ *
+ * The alpha is the point of the last test: a character both later faces can
+ * draw shows which was tried first.
+ */
+const BOOK: FontRef = { family: 'Book', style: 'regular' }
+const ITALIC: FontRef = { family: 'Book', style: 'italic' }
+const CARDO = (style: FontRef['style'] = 'regular'): FontRef => ({
+  family: GLYPH_FALLBACK_FAMILY,
+  style
+})
+const HOUSE: FontRef = { family: HOUSE_FONT_FAMILY, style: 'regular' }
+const NOBODY = '☃'
+
+function glyphs(withHouse: boolean) {
+  return (font: FontRef, codePoint: number): boolean => {
+    const ch = String.fromCodePoint(codePoint)
+    if (ch === NOBODY) return false
+    if (font.family === GLYPH_FALLBACK_FAMILY) return codePoint < 0x0400
+    if (font.family === HOUSE_FONT_FAMILY) {
+      return (
+        withHouse && (codePoint === 0x0304 || /[A-Z0-9α△☥\u{1308B}]/u.test(ch) || codePoint < 0x80)
+      )
+    }
+    return codePoint < 0x0300
+  }
+}
+const has = glyphs(true)
+const cut = (word: string, runs: ReturnType<typeof faceRuns>) =>
+  runs?.map((r) => [word.slice(r.from, r.to), r.font.family, r.font.style])
+
+describe('the fallback order: book face, then Cardo, then the house font', () => {
+  it('sets a sign neither the book face nor Cardo has in the house font', () => {
+    const word = '(△)'
+    expect(cut(word, faceRuns(word, 0, undefined, BOOK, has))).toEqual([
+      ['(', 'Book', 'regular'],
+      ['△', HOUSE_FONT_FAMILY, 'regular'],
+      [')', 'Book', 'regular']
+    ])
+  })
+
+  it('tries Cardo before the house font, so what Cardo printed stays in Cardo', () => {
+    // The house font can draw α too; Cardo is asked first and keeps it.
+    expect(faceRuns('αβ', 0, undefined, BOOK, has)?.map((r) => r.font)).toEqual([CARDO()])
+  })
+
+  it('reaches the house font beyond the Basic Multilingual Plane', () => {
+    const word = '\u{1308B}'
+    expect(faceRuns(word, 0, undefined, BOOK, has)).toEqual([
+      { from: 0, to: 2, font: HOUSE, scale: 1 }
+    ])
+  })
+
+  it('draws a sign upright from the one style, whatever the text around it', () => {
+    const runs = faceRuns('☥', 0, [{ words: new Set([0]), font: ITALIC }], BOOK, has)
+    expect(runs?.map((r) => r.font)).toEqual([HOUSE])
+  })
+
+  it('leaves a character no face draws where it was, for the writer to report', () => {
+    expect(faceRuns(NOBODY, 0, undefined, BOOK, has)).toEqual([
+      { from: 0, to: 1, font: BOOK, scale: 1 }
+    ])
+  })
+
+  it('without the house font, a sign stays in the book face as before', () => {
+    expect(faceRuns('△', 0, undefined, BOOK, glyphs(false))).toEqual([
+      { from: 0, to: 1, font: BOOK, scale: 1 }
+    ])
+  })
+})
+
+describe('a capital or figure with a bar over it', () => {
+  it('goes to the house font whole, the letter and its bar together', () => {
+    const word = '(F̄)'
+    expect(cut(word, faceRuns(word, 0, undefined, BOOK, has))).toEqual([
+      ['(', 'Book', 'regular'],
+      ['F̄', HOUSE_FONT_FAMILY, 'regular'],
+      [')', 'Book', 'regular']
+    ])
+    const number = '9̄0̄0̄'
+    expect(cut(number, faceRuns(number, 0, undefined, BOOK, has))).toEqual([
+      ['9̄0̄0̄', HOUSE_FONT_FAMILY, 'regular']
+    ])
+  })
+
+  it('goes there ahead of Cardo, which could draw the pair', () => {
+    // The made-up Cardo draws F and the bar both, as the real one does.
+    expect(has(CARDO(), 0x46) && has(CARDO(), 0x0304)).toBe(true)
+    expect(faceRuns('F̄', 0, undefined, BOOK, has)?.map((r) => r.font)).toEqual([HOUSE])
+  })
+
+  it('goes there even when the book face has a bar of its own', () => {
+    const bookHasBar = (font: FontRef, cp: number): boolean =>
+      font.family === 'Book' ? cp < 0x0300 || cp === 0x0304 : has(font, cp)
+    expect(faceRuns('F̄', 0, undefined, BOOK, bookHasBar)?.map((r) => r.font)).toEqual([HOUSE])
+  })
+
+  it('keeps the old path when the house font cannot draw it', () => {
+    expect(faceRuns('F̄', 0, undefined, BOOK, glyphs(false))?.map((r) => r.font)).toEqual([CARDO()])
+    // And changes nothing at all when the measurer cannot say.
+    expect(faceRuns('F̄', 0, undefined, BOOK)).toBeNull()
+  })
+
+  it('is a capital A to Z or a figure, and nothing else', () => {
+    for (const c of ['F̄', 'Z̄', '0̄', '9̄']) expect(isBarredCluster(c), c).toBe(true)
+    for (const c of ['ā', 'F', 'F̄̄', 'Ȫ', 'f̄']) expect(isBarredCluster(c), c).toBe(false)
+  })
+})
+
+describe('what the e-book sets in the house font', () => {
+  it('the signs, raised letters and barred capitals, and nothing around them', () => {
+    expect(houseStretches('a △ b F̄ Mʳ 𓂋 Тени ā')).toEqual([
+      { text: 'a ', house: false },
+      { text: '△', house: true },
+      { text: ' b ', house: false },
+      { text: 'F̄', house: true },
+      { text: ' M', house: false },
+      { text: 'ʳ', house: true },
+      { text: ' ', house: false },
+      { text: '𓂋', house: true },
+      { text: ' Тени ā', house: false }
+    ])
+  })
+
+  it('leaves text with none of them as one stretch', () => {
+    expect(houseStretches('Kosmos and μάντεις')).toEqual([
+      { text: 'Kosmos and μάντεις', house: false }
+    ])
+  })
+})
+
+describe('a book with none of these characters', () => {
+  /**
+   * Laid out with the house font and without it, the pages must be the same,
+   * line for line. The Greek is the trap: the made-up house font can draw α,
+   * so if it were ever tried before Cardo the Greek would change face and the
+   * two layouts would part.
+   */
+  const measurer = (withHouse: boolean): TextMeasurer => ({
+    ...fixedWidthMeasurer(0.5),
+    // The house face is narrower, so a change of face moves the breaks too.
+    widthOf: (text, font, sizePt) =>
+      [...text].length * sizePt * (font.family === HOUSE_FONT_FAMILY ? 0.3 : 0.5),
+    hasGlyph: glyphs(withHouse)
+  })
+  const words = 'The sages said τὸ ἀρχαῖον of the Kosmos, and wrote it down at length.'
+  const doc = assembleBook(
+    Array.from({ length: 4 }, (_, i) => ({
+      pageIndex: i,
+      role: 'body' as const,
+      uncertain: [],
+      furniture: {},
+      blocks: [
+        ...(i === 0 ? [{ kind: 'heading' as const, text: 'One', level: 1 }] : []),
+        ...Array.from({ length: 6 }, () => ({ kind: 'paragraph' as const, text: words.repeat(4) }))
+      ]
+    }))
+  )
+  const profile = defaultStyleProfile()
+  const pagesOf = (withHouse: boolean) =>
+    JSON.stringify(
+      layout(doc, profile, measurer(withHouse), { edition: { title: 'T', author: 'A' } }).pages
+    )
+
+  it('lays out identically whether or not the house font is there', () => {
+    const without = pagesOf(false)
+    expect(without).toContain(GLYPH_FALLBACK_FAMILY)
+    expect(pagesOf(true)).toBe(without)
+    expect(pagesOf(true)).not.toContain(HOUSE_FONT_FAMILY)
+  })
+})
