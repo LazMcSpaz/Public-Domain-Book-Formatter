@@ -30,6 +30,7 @@ HAIRLINE = 40  # the arms of E, the bar of H
 # weight of the lower case, hairlines a touch heavier, spacing opened.
 SC_HEIGHT = 560
 SC_TRACK = 18  # added to each side
+SC_STEM = 84
 
 # Raised letters: the lower case made smaller, standing at cap height.
 SUP_SCALE = 0.60
@@ -66,9 +67,12 @@ def _shrink_and_restore(path, adv, s, rx, ry, track, lift=0.0):
 
 def small_cap(gset, font, name):
     """A small capital made from the capital glyph called name."""
-    s = (SC_HEIGHT - 2 * 6) / CAP_HEIGHT
-    rx = max(0.0, (LC_STEM - CAP_STEM * s) / 2)
-    ry = 6.0
+    ry = 3.0
+    s = (SC_HEIGHT - 2 * ry) / CAP_HEIGHT
+    # Stems and hairlines a little under the lower case's (93 and 40):
+    # set solid, small capitals read darker than lower case of the same
+    # stem, judged by eye on the specimen.
+    rx = max(0.0, (SC_STEM - CAP_STEM * s) / 2)
     path, adv = copy(gset, font, name)
     return _shrink_and_restore(path, adv, s, rx, ry, SC_TRACK)
 
@@ -76,7 +80,7 @@ def small_cap(gset, font, name):
 def raised(gset, font, name):
     """A raised small letter made from the lower-case glyph called name."""
     s = SUP_SCALE
-    rx, ry = 6.0, 4.0
+    rx, ry = 4.0, 3.0
     path, adv = copy(gset, font, name)
     lift = SUP_TOP - X_HEIGHT * s - ry
     out, width = _shrink_and_restore(path, adv, s, rx, ry, 10, lift)
@@ -111,16 +115,22 @@ def small_cap_pairs(cmap):
     return pairs
 
 
-def bar_path(left, right, y):
-    """The bar over a letter: a hairline-to-stem weight rule with soft ends."""
-    thick = 52
-    return geom.rect(left, y, right, y + thick)
+def barred(gset, font, name, bar_y, thick):
+    """A capital or figure with a bar centred over it.
 
-
-def barred(gset, font, name):
-    """A capital or figure with a bar centred over it."""
+    The Glossary (leaves 121, 170, 224, 376) sets the bar over a letter about
+    as wide as the letter, and over a run of figures as one unbroken rule:
+    so a figure's bar runs the full width of the figure and joins its
+    neighbour's.
+    """
     path, adv = copy(gset, font, name)
-    x0, _, x1, top = geom.bounds(path)
-    cx = (x0 + x1) / 2
-    half = max(150, (x1 - x0) * 0.42)
-    return geom.union(path, bar_path(cx - half, cx + half, top + 80)), adv
+    x0, _, x1, _ = geom.bounds(path)
+    if name in FIGURES:
+        left, right = 0, adv
+    else:
+        cx, half = (x0 + x1) / 2, max(160, (x1 - x0) * 0.43)
+        left, right = cx - half, cx + half
+    return geom.union(path, geom.rect(left, bar_y, right, bar_y + thick)), adv
+
+
+FIGURES = {"zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"}

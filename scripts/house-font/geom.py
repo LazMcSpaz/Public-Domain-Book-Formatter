@@ -27,18 +27,18 @@ def union(*paths):
         return empty()
     out = paths[0]
     for p in paths[1:]:
-        out = pathops.op(out, p, OP.UNION, fix_winding=False)
+        out = pathops.op(out, p, OP.UNION)
     return out
 
 
 def minus(a, *bs):
     for b in bs:
-        a = pathops.op(a, b, OP.DIFFERENCE, fix_winding=False)
+        a = pathops.op(a, b, OP.DIFFERENCE)
     return a
 
 
 def intersect(a, b):
-    return pathops.op(a, b, OP.INTERSECTION, fix_winding=False)
+    return pathops.op(a, b, OP.INTERSECTION)
 
 
 def polygon(points):

@@ -158,3 +158,15 @@ describe('letters and figures with a bar over them', () => {
     })
   }
 })
+
+describe('the triangle in a square', () => {
+  it('sets a triangle followed by U+20DE as one boxed glyph that copies out as both', () => {
+    const run = font!.layout('△⃞')
+    expect(run.glyphs.length).toBe(1)
+    expect(run.glyphs[0].codePoints).toEqual([0x25b3, 0x20de])
+  })
+
+  it('gives U+20DE alone no advance, so it closes round the sign before it', () => {
+    expect(font!.glyphForCodePoint(0x20de).advanceWidth).toBe(0)
+  })
+})

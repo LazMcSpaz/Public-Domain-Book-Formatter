@@ -1,11 +1,12 @@
 """The signs, drawn by rule.
 
-Regular geometric signs are drawn here from measurements taken off the
-page that prints each one (the proportions are noted beside each). The
-irregular ones are traced: their outlines are kept in outlines/*.json
-and read by load_traced().
+Regular signs are drawn here, to the proportions and stroke of the page
+that prints each one (noted beside each), sized to sit in a line of
+Libre Caslon Text. The irregular ones are traced: their outlines are kept
+in outlines/*.json and read by load_traced().
 
-Every sign returns (path, advance width). Sizes are font units.
+Every sign returns (path, advance width). Sizes are font units: cap
+height 770, x-height 530, lower-case stem 93, hairline 40.
 """
 
 import json
@@ -17,142 +18,218 @@ import geom
 HERE = Path(__file__).resolve().parent
 OUTLINES = HERE / "outlines"
 
-CAP = 770  # cap height of the house face
-STROKE = 64  # an outline sign's stroke: between hairline (40) and stem (93)
+CAP = 770
+LINE = 58  # the stroke of an outline sign: the page's signs sit between hairline and stem
 SIDE = 60  # side bearing
 
 
-def _fit(path, adv=None):
-    """Give a path even side bearings."""
+def _fit(path, side=SIDE):
+    """Even side bearings."""
     x0, _, x1, _ = geom.bounds(path)
-    path = geom.translate(path, SIDE - x0, 0)
-    return path, adv if adv is not None else round(x1 - x0 + 2 * SIDE)
+    return geom.translate(path, side - x0, 0), round(x1 - x0 + 2 * side)
 
 
-def _star_points(cx, cy, r_out, r_in, n, start=90):
-    pts = []
-    for i in range(2 * n):
-        r = r_out if i % 2 == 0 else r_in
-        a = math.radians(start + 180 * i / n)
-        pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
-    return pts
+def _outline(points, t):
+    """A closed polygon drawn as a stroke t wide, inside its own edges."""
+    outer = geom.polygon(points)
+    # A convex polygon scaled about its incentre insets every edge evenly.
+    n = len(points)
+    lengths = [math.dist(points[i], points[(i + 1) % n]) for i in range(n)]
+    if n == 3:
+        a, b, c = lengths[1], lengths[2], lengths[0]  # sides opposite each point
+        per = a + b + c
+        cx = (a * points[0][0] + b * points[1][0] + c * points[2][0]) / per
+        cy = (a * points[0][1] + b * points[1][1] + c * points[2][1]) / per
+        area = abs(geom.polygon(points).area)
+        r = 2 * area / per
+    else:  # regular polygon: centre of the points, apothem
+        cx = sum(p[0] for p in points) / n
+        cy = sum(p[1] for p in points) / n
+        r = math.dist((cx, cy), points[0]) * math.cos(math.pi / n)
+    k = (r - t) / r
+    return geom.minus(outer, geom.scale(outer, k, k, cx, cy))
+
+
+def _regular(n, cx, cy, r, start=90):
+    return [(cx + r * math.cos(math.radians(start + 360 * i / n)), cy + r * math.sin(math.radians(start + 360 * i / n))) for i in range(n)]
 
 
 def triangle():
-    """△ an outline triangle standing on the baseline, cap high."""
-    h, w = CAP, CAP * 1.155  # equilateral
-    outer = geom.polygon([(0, 0), (w / 2, h), (w, 0)])
-    # Inset by the stroke: the inner triangle's incentre matches.
-    r_in = h / 3
-    k = (r_in - STROKE) / r_in
-    inner = geom.scale(outer, k, k, w / 2, r_in)
-    return _fit(geom.minus(outer, inner))
+    """△ The Mahatma Letters (leaf 106) and The Secret Doctrine I (leaf 158) set
+    it on the baseline and up to cap height, a little wider than it is tall,
+    in an even stroke between hairline and stem."""
+    return _fit(_outline([(0, -10), (450, 795), (900, -10)], LINE))
 
 
 def pentagram():
-    """⛤ a five-pointed star drawn in outline, point up, inside a circle."""
-    cx, cy, r = 0, CAP / 2, CAP / 2 + 20
-    ringed = geom.ring(cx, cy, r, r - STROKE * 0.8)
-    pts = [(cx + r * math.cos(math.radians(90 + 144 * i)),
-            cy + r * math.sin(math.radians(90 + 144 * i))) for i in range(5)]  # fmt: skip
-    lines = [geom.bar(pts[i], pts[(i + 1) % 5], STROKE * 0.8) for i in range(5)]
-    return _fit(geom.intersect(geom.union(ringed, *lines), geom.circle(cx, cy, r)))
+    """⛤ The Secret Doctrine I (leaf 158), II (leaves 48, 477): five straight
+    strokes joining the points of a star, no circle, about cap height."""
+    r, cy = 455, 345
+    pts = _regular(5, 0, cy, r)
+    strokes = [geom.bar(pts[i], pts[(i + 2) % 5], 50) for i in range(5)]
+    hull = geom.polygon(pts)
+    return _fit(geom.intersect(geom.union(*strokes), hull))
 
 
 def hexagram():
-    """✡ two interlaced outline triangles."""
-    cx, cy, r = 0, CAP / 2, CAP / 2 + 40
-
-    def tri(start):
-        pts = [(cx + r * math.cos(math.radians(start + 120 * i)),
-                cy + r * math.sin(math.radians(start + 120 * i))) for i in range(3)]  # fmt: skip
-        outer = geom.polygon(pts)
-        k = (r / 2 - STROKE * 0.8) / (r / 2)
-        return geom.minus(outer, geom.scale(outer, k, k, cx, cy))
-
-    return _fit(geom.union(tri(90), tri(-90)))
+    """✡ The Secret Doctrine I (leaf 419) and II (leaf 48): two outline
+    triangles laid over each other, with a point at the centre."""
+    r, cy = 495, 365
+    up = _outline(_regular(3, 0, cy, r, 90), 50)
+    down = _outline(_regular(3, 0, cy, r, -90), 50)
+    return _fit(geom.union(up, down, geom.circle(0, cy, 55)))
 
 
-def svastika(facing_right=True):
-    """卐 or 卍: a cross whose arms turn at right angles."""
-    s = CAP
-    w = STROKE * 1.4
+def svastika(facing_right=True, dots=False):
+    """卐 The Secret Doctrine II (leaf 112): square, about cap height, in heavy
+    even strokes; 卍 is its mirror. (Leaf 569, read as 卍, prints the leaf-112
+    sign with a point in each quarter: dots=True draws that form.)"""
+    s, w = 760, 84
     c = s / 2
-    parts = [geom.rect(c - w / 2, 0, c + w / 2, s), geom.rect(0, c - w / 2, s, c + w / 2)]
-    # 卐 (U+5350): the top arm turns right, the right arm down, and so on.
-    parts += [
-        geom.rect(c - w / 2, s - w, s, s),
-        geom.rect(s - w, 0, s, c + w / 2),
-        geom.rect(0, 0, c + w / 2, w),
-        geom.rect(0, c - w / 2, w, s),
+    parts = [
+        geom.rect(c - w / 2, 0, c + w / 2, s),
+        geom.rect(0, c - w / 2, s, c + w / 2),
+        geom.rect(c - w / 2, s - w, s, s),  # the top arm turns right
+        geom.rect(s - w, 0, s, c + w / 2),  # the right arm turns down
+        geom.rect(0, 0, c + w / 2, w),  # the bottom arm turns left
+        geom.rect(0, c - w / 2, w, s),  # the left arm turns up
     ]
     p = geom.union(*parts)
+    if dots:
+        q = (c + w / 2 + s - w) / 2  # the middle of an open quarter
+        lo = (w + c - w / 2) / 2
+        for x, y in ((lo, q), (q, q), (lo, lo), (q, lo)):
+            p = geom.union(p, geom.circle(x, y, 44))
     if not facing_right:
         p = geom.mirror_x(p, c)
     return _fit(p)
 
 
+def ankh():
+    """☥ The Secret Doctrine II (leaves 43, 560) and the Glossary (leaf 94): a
+    round loop over a cross-bar with flared ends, the stem running down below
+    the line; all in light, even strokes, as the page draws it."""
+    loop = geom.minus(geom.ellipse(0, 625, 150, 170), geom.ellipse(0, 625, 96, 118))
+    arm = geom.union(geom.rect(-252, 372, 252, 412), geom.bar((-262, 360), (-262, 425), 26), geom.bar((262, 360), (262, 425), 26))
+    stem = geom.polygon([(-32, 470), (32, 470), (40, -150), (-40, -150)])
+    return _fit(geom.union(loop, arm, stem))
+
+
 def circle_point():
-    """⊙ a circle with a point at its centre."""
-    r = CAP / 2
-    p = geom.union(geom.ring(0, r, r, r - STROKE), geom.circle(0, r, STROKE * 1.1))
-    return _fit(p)
+    """⊙ A circle with a point at its centre, as The Secret Doctrine II sets the
+    circle-and-point (leaf 477) and the eye in the third-eye sign (leaf 561)."""
+    r, cy = 375, 345
+    return _fit(geom.union(geom.ring(0, cy, r, r - 56), geom.circle(0, cy, 70)))
 
 
 def circle_bar():
-    """⦶ a circle crossed by an upright bar."""
-    r = CAP / 2
-    p = geom.union(geom.ring(0, r, r, r - STROKE), geom.rect(-STROKE / 2, 0, STROKE / 2, CAP))
-    return _fit(p)
+    """⦶ The Secret Doctrine II (leaf 48): a large circle with an upright bar
+    from rim to rim; the page sets it larger than a capital, so it reaches
+    below the line."""
+    r, cy, t = 440, 330, 54
+    ring = geom.ring(0, cy, r, r - t)
+    upright = geom.intersect(geom.rect(-30, cy - r, 30, cy + r), geom.circle(0, cy, r - t / 2))
+    return _fit(geom.union(ring, upright))
 
 
 def saltire():
-    """✕ a heavy diagonal cross."""
-    s = CAP * 0.8
-    w = STROKE * 1.5
-    p = geom.union(geom.bar((0, 0), (s, s), w), geom.bar((0, s), (s, 0), w))
-    return _fit(geom.intersect(p, geom.rect(0, 0, s, s)))
+    """✕ The Secret Doctrine II (leaf 570): a heavy diagonal cross, its strokes
+    a little heavier at the centre than at the ends."""
+    s = 680
+    a = geom.bar((0, -20), (s, s - 20), 105)
+    b = geom.bar((0, s - 20), (s, -20), 105)
+    waist = geom.polygon([(s / 2 - 95, s / 2 - 20), (s / 2, s / 2 + 75), (s / 2 + 95, s / 2 - 20), (s / 2, s / 2 - 115)])
+    return _fit(geom.union(a, b, waist))
 
 
-def greek_cross():
-    """✚ a heavy cross of equal arms."""
-    s = CAP * 0.8
-    w = s * 0.3
-    c = s / 2
-    return _fit(geom.union(geom.rect(c - w / 2, 0, c + w / 2, s), geom.rect(0, c - w / 2, s, c + w / 2)))
+def cube_cross():
+    """✚ The Secret Doctrine II (leaf 48) prints, for "the cube unfolded", six
+    outline squares: one at the head, three across, two below."""
+    s, t = 230, 46
+    cells = [(1, 3), (0, 2), (1, 2), (2, 2), (1, 1), (1, 0)]
+    rings = []
+    for cx, cy in cells:
+        x0, y0 = cx * s, cy * s - 160
+        rings.append(geom.minus(geom.rect(x0, y0, x0 + s + t, y0 + s + t), geom.rect(x0 + t, y0 + t, x0 + s, y0 + s)))
+    return _fit(geom.union(*rings))
 
 
 def maltese_cross():
-    """✠ four arms widening outward, each notched at its end."""
+    """✠ Isis Unveiled II (leaf 406; not compared with its page): four arms
+    widening outward, each notched at its end."""
     s = CAP
     c = s / 2
-    arm = geom.polygon([(c, c), (c - s * 0.38, s), (c, s * 0.86), (c + s * 0.38, s)])
-    parts = [geom.rotate(arm, 90 * i, c, c) for i in range(4)]
-    return _fit(geom.union(*parts))
+    n = s * 0.045  # the arms meet in a small square, not a point
+    arm = geom.polygon([(c - n, c), (c - s * 0.29, s), (c, s * 0.80), (c + s * 0.29, s), (c + n, c)])
+    arms = [geom.rotate(arm, 90 * i, c, c) for i in range(4)]
+    return _fit(geom.union(geom.rect(c - n, c - n, c + n, c + n), *arms))
 
 
-def wedge():
-    """∨ a downward wedge: a heavy left stroke and a light right one."""
-    h, w = 530, 520
-    left = geom.bar((0, h), (w / 2, 0), 90, 60)
-    right = geom.bar((w / 2, 0), (w, h), 40, 40)
-    p = geom.intersect(geom.union(left, right), geom.rect(-100, 0, w + 100, h))
-    return _fit(p)
+def tau_rho(gset, font):
+    """⳨ The Glossary (leaves 155, 230): the tau and the resh united, a stem
+    with a small P-bowl at its head and a cross-bar below it, cap high. The
+    bowl is Caslon's own P, made small."""
+    p = geom.from_glyph(gset, "P")
+    x0, y0, _, top = geom.bounds(p)
+    k = 0.52
+    bowl = geom.translate(geom.scale(geom.translate(p, -x0, -y0), k), -48, 795 - (top - y0) * k)
+    low = 795 - (top - y0) * k
+    bowl = geom.intersect(bowl, geom.rect(-200, low + 70, 700, 900))  # the bowl, not P's foot
+    bowl = geom.thicken(bowl, 17, 7)  # back to the weight of the stem
+    stem = geom.rect(-47, 0, 47, low + 90)
+    foot = geom.rect(-120, 0, 120, 34)
+    bar = geom.rect(-215, low - 110, 215, low - 64)
+    return _fit(geom.union(bowl, stem, foot, bar))
+
+
+def wedge(gset, font):
+    """∨ The Glossary (leaf 14) has no printed sign here: the mark is a pencil
+    stroke in the margin. Drawn as Caslon's v with its serifs taken off."""
+    v = geom.from_glyph(gset, "v")
+    v = geom.intersect(v, geom.rect(-50, -50, 900, 455))
+    return _fit(v, 50)
+
+
+def ru(gset=None, font=None):
+    """⬭ The Secret Doctrine II (leaf 560): the Ru, a lens lying on its side,
+    pointed at both ends, the lower curve heavier than the upper."""
+    w, h, cy = 1100, 400, 270
+    rad = (w * w / 4 + h * h / 4) / h  # radius of each arc through the tips
+    outer = geom.intersect(geom.circle(0, cy - (rad - h / 2), rad), geom.circle(0, cy + (rad - h / 2), rad))
+    inner = geom.translate(geom.scale(outer, 0.9, 0.7, 0, cy), 0, 10)
+    return _fit(geom.minus(outer, inner))
+
+
+def boxed_triangle():
+    """△⃞ The Secret Doctrine II (leaf 48): a small triangle inside a box wider
+    than it is tall, the box in a heavier stroke."""
+    box = geom.minus(geom.rect(0, -40, 1040, 770), geom.rect(70, 20, 970, 710))
+    tri = geom.translate(_outline([(0, 0), (255, 450), (510, 0)], 50), 265, 140)
+    return _fit(geom.union(box, tri))
+
+
+def enclosing_square():
+    """U+20DE alone: the box as a mark with no advance, drawn round the sign
+    before it (mark positioning centres it on a triangle)."""
+    box = geom.minus(geom.rect(-1040, -40, 0, 770), geom.rect(-970, 20, -70, 710))
+    return geom.translate(box, -SIDE + 20, 0), 0
 
 
 def macron_mark():
-    """U+0304: the bar alone, no advance, centred on x = 0 at cap height.
-
-    It hangs over the letter before it: GPOS moves it to the letter's
-    centre, and without GPOS it sits over the letter's right-hand edge.
-    """
-    half, y, thick = 200, CAP + 80, 52
+    """U+0304: the bar alone, no advance, centred on x = 0 at the height the
+    Glossary prints it over a capital (leaves 121, 170, 376). GPOS moves it
+    to the letter's centre; without GPOS it hangs over the letter's right edge."""
+    half, y, thick = 200, BAR_Y, BAR_THICK
     return geom.rect(-half, y, half, y + thick), 0
 
 
+BAR_Y = 877  # the bottom of the bar: the Glossary leaves a gap of about a seventh of the cap height
+BAR_THICK = 88  # the page prints it near the weight of a stem
+
+
 def placeholder():
-    """A plain square, for a sign not drawn yet."""
-    return _fit(geom.minus(geom.rect(0, 0, CAP, CAP), geom.rect(STROKE, STROKE, CAP - STROKE, CAP - STROKE)))
+    """A plain square outline, for a glyph not drawn yet (and .notdef)."""
+    return _fit(geom.minus(geom.rect(0, 0, 600, CAP), geom.rect(LINE, LINE, 600 - LINE, CAP - LINE)))
 
 
 def load_traced(name):
@@ -175,12 +252,11 @@ def load_traced(name):
 
 def _draw_tt_contour(pen, pts):
     """Draw one TrueType contour (on/off points) with a segment pen."""
-    n = len(pts)
     start = next((i for i, q in enumerate(pts) if q[2]), None)
     if start is None:  # all off-curve: start at a midpoint
         a, b = pts[0], pts[1]
         pts = [[(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 1]] + pts[1:] + [pts[0]]
-        start, n = 0, len(pts)
+        start = 0
     ring = pts[start:] + pts[:start]
     pen.moveTo(tuple(ring[0][:2]))
     off = []

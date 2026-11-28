@@ -52,19 +52,19 @@ SIGNS = [
     (0x2721, "uni2721", signs.hexagram),
     (0x5350, "uni5350", lambda: signs.svastika(True)),
     (0x534D, "uni534D", lambda: signs.svastika(False)),
-    (0x2625, "uni2625", signs.placeholder),  # ankh, traced
+    (0x2625, "uni2625", signs.ankh),
     (0x2299, "uni2299", signs.circle_point),
     (0x29B6, "uni29B6", signs.circle_bar),
     (0x2715, "uni2715", signs.saltire),
-    (0x271A, "uni271A", signs.greek_cross),
+    (0x271A, "uni271A", signs.cube_cross),
     (0x2720, "uni2720", signs.maltese_cross),
-    (0x2CE8, "uni2CE8", signs.placeholder),  # tau-rho, traced
-    (0x2228, "uni2228", signs.wedge),
-    (0x1308B, "u1308B", signs.placeholder),  # hieroglyph D21, traced
-    (0x0950, "uni0950", signs.placeholder),  # Om, traced
-    (0x27B0, "uni27B0", signs.placeholder),  # stand-in, traced
-    (0x2B2D, "uni2B2D", signs.placeholder),  # stand-in, traced
-    (0x20DE, "uni20DE", signs.placeholder),  # stand-in, traced
+    (0x2CE8, "uni2CE8", "tau_rho"),
+    (0x2228, "uni2228", "wedge"),
+    (0x1308B, "u1308B", signs.placeholder),  # traced: outlines/u1308B.json
+    (0x0950, "uni0950", signs.placeholder),  # traced: outlines/uni0950.json
+    (0x27B0, "uni27B0", signs.placeholder),  # traced: outlines/uni27B0.json
+    (0x2B2D, "uni2B2D", signs.ru),
+    (0x20DE, "uni20DE", signs.enclosing_square),
 ]
 
 # Letters and figures that take a precomposed barred glyph.
@@ -109,8 +109,12 @@ def collect():
 
     # The signs.
     for cp, name, rule in SIGNS:
-        glyphs[name] = signs.load_traced(name) or rule()
+        if isinstance(rule, str):  # drawn from Caslon's parts
+            glyphs[name] = getattr(signs, rule)(gset, font)
+        else:
+            glyphs[name] = signs.load_traced(name) or rule()
         cmap_out[cp] = name
+    glyphs["uni25B3_uni20DE"] = signs.boxed_triangle()
 
     # The bar: a mark of its own, and a barred glyph for each base.
     glyphs["uni0304"] = signs.macron_mark()
@@ -119,13 +123,15 @@ def collect():
     for ch in BARRED_BASES:
         base = cmap[ord(ch)]
         bname = base + ".bar"
-        glyphs[bname] = caslon.barred(gset, font, base)
+        glyphs[bname] = caslon.barred(gset, font, base, signs.BAR_Y, signs.BAR_THICK)
         barred.append((base, bname))
         path, adv = glyphs[base]
         x0, _, x1, top = geom.bounds(path)
         bases.append((base, round((x0 + x1) / 2), round(max(top, signs.CAP))))
 
-    fea = features.feature_text(smcp, c2sc, barred, bases, (0, signs.CAP))
+    tri = geom.bounds(glyphs["uni25B3"][0])
+    enclose = ("uni25B3", round((tri[0] + tri[2]) / 2), 0)
+    fea = features.feature_text(smcp, c2sc, barred, bases, (0, signs.CAP), enclose)
     return font, glyphs, cmap_out, fea
 
 

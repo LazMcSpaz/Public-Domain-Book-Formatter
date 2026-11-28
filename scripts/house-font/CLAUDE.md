@@ -9,7 +9,7 @@ only loads the finished file.
 
 Python 3 with `pip install fonttools skia-pathops opencv-python numpy Pillow potracer`.
 The build itself needs only `fonttools` and `skia-pathops`; the others are for
-tracing a crop (`trace.py`) and the specimen sheet (`specimen.py`). These
+tracing a crop (`trace_sign.py`) and the specimen sheet (`specimen.py`). These
 libraries are approved for this folder only.
 
 ## May use
@@ -37,7 +37,7 @@ libraries are approved for this folder only.
 - `signs.py`: the signs drawn by rule, and the reader for traced outlines.
 - `features.py`: `smcp`, `c2sc`, `ccmp` and `mark`, as feature-file text.
 - `outlines/*.json`: traced signs, in TrueType points (on and off curve).
-- `trace.py`: a crop turned into an outline file. `specimen.py`: the sheet.
+- `trace_sign.py`: a crop turned into an outline file. `specimen.py`: the sheet.
 
 ## Folder-specific rules and lessons
 
