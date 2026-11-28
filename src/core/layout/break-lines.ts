@@ -37,7 +37,7 @@ import {
 } from 'tex-linebreak'
 import patterns from 'hyphenation.en-us'
 import { GLYPH_FALLBACK_FAMILY, HOUSE_FONT_FAMILY, type TextMeasurer } from './measure'
-import { isBarredCluster } from './house-font'
+import { goesToHouseFirst } from './house-font'
 import { RUNT_TOLERANCE, endsOnRunt, withoutRunts, type RuntRule } from './runts'
 import type { FontRef } from './types'
 
@@ -226,9 +226,10 @@ export function visualOrder(word: string): string {
  * `GLYPH_FALLBACK_FAMILY`, in the same style, when that face can, and else in
  * `HOUSE_FONT_FAMILY`, upright, when that can; a letter's combining marks
  * travel with it. A character no face can draw stays where it was, and the
- * writer reports it. The one exception to that order: a capital or figure
- * with a bar over it (`isBarredCluster`) goes to the house font whenever the
- * house font can draw it, because only there is the bar set over a capital.
+ * writer reports it. The exceptions to that order (`goesToHouseFirst`): a
+ * capital or figure with a bar over it, and a raised small letter, go to the
+ * house font whenever it can draw them: only there is the bar set over a
+ * capital, and a raised "ts" must not be set from two faces.
  */
 export function faceRuns(
   word: string,
@@ -250,7 +251,7 @@ export function faceRuns(
   const barred = (cluster: string, font: FontRef): boolean =>
     hasGlyph !== undefined &&
     font.family !== HOUSE_FONT_FAMILY &&
-    isBarredCluster(cluster) &&
+    goesToHouseFirst(cluster) &&
     drawable(HOUSE, cluster)
   const clusters = word.match(/\P{M}\p{M}*|\p{M}+/gu) ?? []
   const wordFont = fontForWord(index, spans, fallback)

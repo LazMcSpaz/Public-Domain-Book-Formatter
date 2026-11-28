@@ -17,6 +17,7 @@ This adds one small font of our own, the **Libri Vetus House** font:
 How the tools use it:
 
 - A character the book's face cannot draw is tried in Cardo, as now, and then in the house font. Anything that prints correctly today is untouched.
+- Two kinds go to the house font first, whatever Cardo has: a letter or figure with a bar over it, and every raised small letter (a to z), so a raised "ts" never comes from two faces (owner's ruling, 28 November 2026).
 - A book gets the new small capitals only when its look names the house font for them. The house look on the shelf is not changed by this work: that waits for your word, after you have seen a sample page.
 - The e-book carries the font too, so a Kindle shows the signs.
 
@@ -57,3 +58,4 @@ What does not change: a published book that uses none of these characters lays o
 - Italic and bold styles of the house font. A sign in italic or bold text is drawn upright from the one style.
 - Changing any book, any export on the shelf, or `imprint/house-look.json`.
 - Greek and Hebrew, which stay in Cardo.
+- Signs in running heads and on title-page lines: those lines do not go through the fallback (nor does Cardo today), so a sign there still prints as a box. The export's unprintable report names it.

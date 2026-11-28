@@ -29,6 +29,19 @@ export function isBarredCluster(cluster: string): boolean {
 }
 
 /**
+ * Whether a cluster goes to the house font ahead of Cardo, whatever Cardo
+ * has: a barred capital or figure, or a raised small letter (`HOUSE_RAISED`).
+ * The owner's ruling of 28 November 2026 on the raised letters: _The Mahatma
+ * Letters_ prints a raised "ts" together, and with Cardo first the t came
+ * from the house font and the s from Cardo, two faces in one abbreviation.
+ */
+export function goesToHouseFirst(cluster: string): boolean {
+  if (isBarredCluster(cluster)) return true
+  const cp = cluster.codePointAt(0)!
+  return String.fromCodePoint(cp) === cluster && RAISED.has(cp)
+}
+
+/**
  * The signs no face but the house font draws (the brief's Part 1 table),
  * U+1308B included, which lies outside the Basic Multilingual Plane.
  */
@@ -44,6 +57,7 @@ export const HOUSE_RAISED: readonly number[] = [
   0x02b8, 0x1dbb
 ]
 
+const RAISED = new Set<number>(HOUSE_RAISED)
 const FOR_EBOOK = new Set<number>([...HOUSE_SIGNS, ...HOUSE_RAISED])
 
 /** A stretch of text, and whether the e-book sets it in the house font. */

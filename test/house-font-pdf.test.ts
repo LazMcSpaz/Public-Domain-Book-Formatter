@@ -25,8 +25,12 @@ let houseMissing = false
 beforeAll(() => {
   vi.stubGlobal('document', { baseURI: BASE })
   vi.stubGlobal('fetch', async (url: string) => {
+    // Vite names a bundled face `/@fs/<absolute path>` when `node_modules`
+    // lies outside the project (a worktree's link) and `/node_modules/…`,
+    // from the project's top, in an ordinary checkout: both are answered.
     let path: string | null = null
     if (url.startsWith('/@fs/')) path = url.slice(4)
+    else if (url.startsWith('/')) path = url.slice(1)
     else if (url.startsWith(BASE)) path = `public/${url.slice(BASE.length)}`
     if (!path || (houseMissing && path.includes('libri-vetus-house'))) {
       return { ok: false, arrayBuffer: async () => new ArrayBuffer(0) }
@@ -118,7 +122,7 @@ describe('the house font in the font table', () => {
 describe('a page of signs, written to a PDF', () => {
   const text = [
     `The signs: ${SIGNS}.`,
-    'A numeral F̄ and a figure 9̄0̄0̄ with bars, and Mʳ with ᵗ raised.'
+    'A numeral F̄ and a figure 9̄0̄0̄ with bars, and Mʳ with ᵗ raised, and Mᵗˢ.'
   ]
   let laid: LaidOutBook
   let fonts: FontTable
@@ -141,6 +145,11 @@ describe('a page of signs, written to a PDF', () => {
     }
   })
 
+  it('sets a raised "ts" from the house font alone', () => {
+    const run = runsOf(laid).find((r) => r.text === 'ᵗˢ')
+    expect(run?.font).toEqual({ family: HOUSE_FONT_FAMILY, style: 'regular' })
+  })
+
   it('sets a barred letter as one glyph, at the body size, as wide as the letter', () => {
     const run = runsOf(laid).find((r) => r.text === 'F̄')!
     expect(run.font.family).toBe(HOUSE_FONT_FAMILY)
@@ -157,6 +166,14 @@ describe('a page of signs, written to a PDF', () => {
     expect(out).toContain('F̄')
     expect(out).toContain('9̄0̄0̄')
     for (const sign of SIGNS.split(' ')) expect(out.normalize('NFC'), sign).toContain(sign)
+  })
+
+  it('names a sign in a running head, which the fallback does not reach', async () => {
+    // Out of scope (spec): heads are not set through the fallback, so the
+    // sign prints as a box there, and the report must say so (decision 0016).
+    const doc = book(['Words enough to need a second page. '.repeat(400)], 'The Sign △')
+    const headed = await renderPdf(set(doc, caslon({ runningHeadStyle: 'plain' }), fonts), fonts)
+    expect(headed.unprintable).toEqual(['△ U+25B3 in LibreCaslonText-Regular'])
   })
 
   it('names a character no face can draw, once', async () => {

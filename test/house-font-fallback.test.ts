@@ -42,7 +42,8 @@ function glyphs(withHouse: boolean) {
     if (font.family === GLYPH_FALLBACK_FAMILY) return codePoint < 0x0400
     if (font.family === HOUSE_FONT_FAMILY) {
       return (
-        withHouse && (codePoint === 0x0304 || /[A-Z0-9α△☥\u{1308B}]/u.test(ch) || codePoint < 0x80)
+        withHouse &&
+        (codePoint === 0x0304 || /[A-Z0-9α△☥\u{1308B}ʳˢᵗ]/u.test(ch) || codePoint < 0x80)
       )
     }
     return codePoint < 0x0300
@@ -132,6 +133,34 @@ describe('a capital or figure with a bar over it', () => {
   it('is a capital A to Z or a figure, and nothing else', () => {
     for (const c of ['F̄', 'Z̄', '0̄', '9̄']) expect(isBarredCluster(c), c).toBe(true)
     for (const c of ['ā', 'F', 'F̄̄', 'Ȫ', 'f̄']) expect(isBarredCluster(c), c).toBe(false)
+  })
+})
+
+describe('a raised small letter', () => {
+  it('goes to the house font ahead of Cardo, so a raised "ts" is one face', () => {
+    // The made-up Cardo draws ʳ and ˢ (below U+0400), as the real one does.
+    expect(has(CARDO(), 0x02e2)).toBe(true)
+    const word = 'Mᵗˢ'
+    expect(cut(word, faceRuns(word, 0, undefined, BOOK, has))).toEqual([
+      ['M', 'Book', 'regular'],
+      ['ᵗˢ', HOUSE_FONT_FAMILY, 'regular']
+    ])
+    expect(cut('Dʳ', faceRuns('Dʳ', 0, undefined, BOOK, has))).toEqual([
+      ['D', 'Book', 'regular'],
+      ['ʳ', HOUSE_FONT_FAMILY, 'regular']
+    ])
+  })
+
+  it('takes the old path when the house font is not there', () => {
+    // ˢ is one the made-up Cardo draws; the book face here draws it too, so
+    // nothing moves. ᵗ no face draws, so it stays for the writer to report.
+    const without = glyphs(false)
+    const noBook = (font: FontRef, cp: number): boolean =>
+      font.family === 'Book' ? cp < 0x02b0 : without(font, cp)
+    expect(faceRuns('ˢ', 0, undefined, BOOK, noBook)?.map((r) => r.font)).toEqual([CARDO()])
+    expect(faceRuns('ᵗ', 0, undefined, BOOK, without)).toEqual([
+      { from: 0, to: 1, font: BOOK, scale: 1 }
+    ])
   })
 })
 
