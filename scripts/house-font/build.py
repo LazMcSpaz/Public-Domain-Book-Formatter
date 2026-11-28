@@ -51,7 +51,7 @@ SIGNS = [
     (0x26E4, "uni26E4", signs.pentagram),
     (0x2721, "uni2721", signs.hexagram),
     (0x5350, "uni5350", lambda: signs.svastika(True)),
-    (0x534D, "uni534D", lambda: signs.svastika(False)),
+    (0x534D, "uni534D", lambda: signs.svastika(True, dots=True)),  # stand-in, leaf 569
     (0x2625, "uni2625", signs.ankh),
     (0x2299, "uni2299", signs.circle_point),
     (0x29B6, "uni29B6", signs.circle_bar),

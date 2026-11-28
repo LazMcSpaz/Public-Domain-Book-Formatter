@@ -82,8 +82,9 @@ def hexagram():
 
 def svastika(facing_right=True, dots=False):
     """卐 The Secret Doctrine II (leaf 112): square, about cap height, in heavy
-    even strokes; 卍 is its mirror. (Leaf 569, read as 卍, prints the leaf-112
-    sign with a point in each quarter: dots=True draws that form.)"""
+    even strokes. U+534D is a stand-in: its only use (leaf 569) prints the
+    leaf-112 sign, facing the same way, with a point in each quarter, and
+    that is what is drawn for it (dots=True)."""
     s, w = 760, 84
     c = s / 2
     parts = [
@@ -105,13 +106,28 @@ def svastika(facing_right=True, dots=False):
     return _fit(p)
 
 
+def _teardrop(cy, r, tip):
+    """A circle of radius r at height cy drawn out to a point at height tip below it."""
+    d = cy - tip
+    a = math.acos(r / d)
+    tl = (-r * math.sin(a), cy - r * math.cos(a))
+    tr = (r * math.sin(a), cy - r * math.cos(a))
+    return geom.union(geom.circle(0, cy, r), geom.polygon([(0, tip), tl, (0, cy), tr]))
+
+
 def ankh():
-    """☥ The Secret Doctrine II (leaves 43, 560) and the Glossary (leaf 94): a
-    round loop over a cross-bar with flared ends, the stem running down below
-    the line; all in light, even strokes, as the page draws it."""
-    loop = geom.minus(geom.ellipse(0, 625, 150, 170), geom.ellipse(0, 625, 96, 118))
-    arm = geom.union(geom.rect(-252, 372, 252, 412), geom.bar((-262, 360), (-262, 425), 26), geom.bar((262, 360), (262, 425), 26))
-    stem = geom.polygon([(-32, 470), (32, 470), (40, -150), (-40, -150)])
+    """☥ The Secret Doctrine II (leaf 560, also 43) prints it heavy and taller
+    than the capitals: a tall teardrop loop over a cross-bar with flared ends,
+    on a stem that widens to its foot. Drawn at the house face's stem weight,
+    from the baseline to a little above cap height."""
+    loop = geom.minus(_teardrop(700, 112, 440), _teardrop(708, 54, 540))
+    loop = geom.scale(loop, 1, 1.3, 0, 440)  # a tall loop, as the page draws it
+    arm = geom.union(
+        geom.rect(-250, 400, 250, 478),
+        geom.polygon([(-250, 400), (-300, 378), (-300, 500), (-250, 478)]),
+        geom.polygon([(250, 400), (300, 378), (300, 500), (250, 478)]),
+    )
+    stem = geom.polygon([(-46, 450), (46, 450), (66, 0), (-66, 0)])
     return _fit(geom.union(loop, arm, stem))
 
 
@@ -133,13 +149,13 @@ def circle_bar():
 
 
 def saltire():
-    """✕ The Secret Doctrine II (leaf 570): a heavy diagonal cross, its strokes
-    a little heavier at the centre than at the ends."""
+    """✕ The Secret Doctrine II (leaf 570): a heavy diagonal cross. The page's
+    strokes are heavier than a stem; here they are even, a little over the
+    capital stem."""
     s = 680
-    a = geom.bar((0, -20), (s, s - 20), 105)
-    b = geom.bar((0, s - 20), (s, -20), 105)
-    waist = geom.polygon([(s / 2 - 95, s / 2 - 20), (s / 2, s / 2 + 75), (s / 2 + 95, s / 2 - 20), (s / 2, s / 2 - 115)])
-    return _fit(geom.union(a, b, waist))
+    a = geom.bar((0, -20), (s, s - 20), 125)
+    b = geom.bar((0, s - 20), (s, -20), 125)
+    return _fit(geom.union(a, b))
 
 
 def cube_cross():
@@ -156,30 +172,26 @@ def cube_cross():
 
 def maltese_cross():
     """✠ Isis Unveiled II (leaf 406; not compared with its page): four arms
-    widening outward, each notched at its end."""
-    s = CAP
+    meeting at the centre, each widening outward to a V notch, so the cross
+    has eight points; white diagonals between the arms keep it a cross at
+    text size."""
+    s = 780
     c = s / 2
-    n = s * 0.045  # the arms meet in a small square, not a point
-    arm = geom.polygon([(c - n, c), (c - s * 0.29, s), (c, s * 0.80), (c + s * 0.29, s), (c + n, c)])
-    arms = [geom.rotate(arm, 90 * i, c, c) for i in range(4)]
-    return _fit(geom.union(geom.rect(c - n, c - n, c + n, c + n), *arms))
+    arm = geom.polygon([(c, c), (c - s * 0.25, s), (c, s * 0.84), (c + s * 0.25, s)])
+    return _fit(geom.union(*[geom.rotate(arm, 90 * i, c, c) for i in range(4)]))
 
 
-def tau_rho(gset, font):
-    """⳨ The Glossary (leaves 155, 230): the tau and the resh united, a stem
-    with a small P-bowl at its head and a cross-bar below it, cap high. The
-    bowl is Caslon's own P, made small."""
-    p = geom.from_glyph(gset, "P")
-    x0, y0, _, top = geom.bounds(p)
-    k = 0.52
-    bowl = geom.translate(geom.scale(geom.translate(p, -x0, -y0), k), -48, 795 - (top - y0) * k)
-    low = 795 - (top - y0) * k
-    bowl = geom.intersect(bowl, geom.rect(-200, low + 70, 700, 900))  # the bowl, not P's foot
-    bowl = geom.thicken(bowl, 17, 7)  # back to the weight of the stem
-    stem = geom.rect(-47, 0, 47, low + 90)
-    foot = geom.rect(-120, 0, 120, 34)
-    bar = geom.rect(-215, low - 110, 215, low - 64)
-    return _fit(geom.union(bowl, stem, foot, bar))
+def tau_rho(gset=None, font=None):
+    """⳨ The Glossary (leaves 155, 230): the tau and the resh united, a stem at
+    the house face's weight with a small plain loop at its top right, and a
+    cross-bar below the loop."""
+    t = 92
+    stem = geom.rect(-t / 2, 0, t / 2, 790)
+    loop = geom.minus(geom.ellipse(t / 2 - 10, 678, 128, 112), geom.ellipse(t / 2 - 4, 678, 66, 56))
+    loop = geom.intersect(loop, geom.rect(0, 500, 400, 800))
+    foot = geom.rect(-118, 0, 118, 34)
+    bar = geom.rect(-215, 330, 215, 376)
+    return _fit(geom.union(stem, loop, foot, bar))
 
 
 def wedge(gset, font):
@@ -193,10 +205,10 @@ def wedge(gset, font):
 def ru(gset=None, font=None):
     """⬭ The Secret Doctrine II (leaf 560): the Ru, a lens lying on its side,
     pointed at both ends, the lower curve heavier than the upper."""
-    w, h, cy = 1100, 400, 270
+    w, h, cy = 1180, 420, 270  # the page's is about three letters wide
     rad = (w * w / 4 + h * h / 4) / h  # radius of each arc through the tips
     outer = geom.intersect(geom.circle(0, cy - (rad - h / 2), rad), geom.circle(0, cy + (rad - h / 2), rad))
-    inner = geom.translate(geom.scale(outer, 0.9, 0.7, 0, cy), 0, 10)
+    inner = geom.translate(geom.scale(outer, 0.88, 0.58, 0, cy), 0, 14)
     return _fit(geom.minus(outer, inner))
 
 
