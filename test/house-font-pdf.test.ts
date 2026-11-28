@@ -99,6 +99,14 @@ describe('the house font in the font table', () => {
     expect(fonts.substitutions.size).toBe(0)
   })
 
+  it('matches its small capitals to the text by the x-height they were drawn for', async () => {
+    const fonts = await table(['Libre Caslon Text', HOUSE_FONT_FAMILY, 'EB Garamond'])
+    // Drawn for Libre Caslon Text, so set beside it at their own size.
+    expect(fonts.smallCapScale!('Libre Caslon Text', HOUSE_FONT_FAMILY)).toBe(1)
+    // Borrowed from EB Garamond, they are still raised to the text's lower case.
+    expect(fonts.smallCapScale!('Libre Caslon Text', 'EB Garamond')).toBeGreaterThan(1.1)
+  })
+
   it('missing, draws nothing and stands in for nothing', async () => {
     const fonts = await table(['Libre Caslon Text'], false)
     expect(fonts.hasGlyph!({ family: HOUSE_FONT_FAMILY, style: 'regular' }, 0x25b3)).toBe(false)
@@ -177,7 +185,9 @@ describe('small capitals from the house font', () => {
   it('sets running heads and small-capped headings from it when the look names it', async () => {
     const fonts = await table(['Libre Caslon Text', HOUSE_FONT_FAMILY])
     const laid = set(doc, caslon({ smallCapsFont: HOUSE_FONT_FAMILY }), fonts)
-    const heading = runsOf(laid).find((r) => r.text.includes('Hidden'))!
+    // The chapter heading: the largest type on its page.
+    const big = Math.max(...runsOf(laid).map((r) => r.sizePt))
+    const heading = runsOf(laid).find((r) => r.sizePt === big && /hidden/iu.test(r.text))!
     expect(heading.font).toEqual({ family: HOUSE_FONT_FAMILY, style: 'regular', smallCaps: true })
     const head = runsOf(laid).find((r) => r.text === 'An Invented Author')
     expect(head?.font).toEqual({ family: HOUSE_FONT_FAMILY, style: 'regular', smallCaps: true })

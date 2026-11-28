@@ -64,7 +64,12 @@ describe('the fallback order: book face, then Cardo, then the house font', () =>
 
   it('tries Cardo before the house font, so what Cardo printed stays in Cardo', () => {
     // The house font can draw α too; Cardo is asked first and keeps it.
-    expect(faceRuns('αβ', 0, undefined, BOOK, has)?.map((r) => r.font)).toEqual([CARDO()])
+    expect(faceRuns('α', 0, undefined, BOOK, has)?.map((r) => r.font)).toEqual([CARDO()])
+    expect(faceRuns('(α)', 0, undefined, BOOK, has)?.map((r) => r.font)).toEqual([
+      BOOK,
+      CARDO(),
+      BOOK
+    ])
   })
 
   it('reaches the house font beyond the Basic Multilingual Plane', () => {
@@ -166,7 +171,9 @@ describe('a book with none of these characters', () => {
       [...text].length * sizePt * (font.family === HOUSE_FONT_FAMILY ? 0.3 : 0.5),
     hasGlyph: glyphs(withHouse)
   })
-  const words = 'The sages said τὸ ἀρχαῖον of the Kosmos, and wrote it down at length.'
+  // A lone α, as a variable is printed: no other Greek letter in its word
+  // pulls it into Cardo, so only the order of the faces decides it.
+  const words = 'The sages said τὸ ἀρχαῖον and α of the Kosmos, and wrote it down at length. '
   const doc = assembleBook(
     Array.from({ length: 4 }, (_, i) => ({
       pageIndex: i,

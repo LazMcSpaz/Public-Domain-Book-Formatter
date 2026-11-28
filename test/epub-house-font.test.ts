@@ -84,8 +84,11 @@ describe('the e-book and the house font', () => {
     const css = files.get('OEBPS/style.css')!.toString('utf8')
     expect(css).toMatch(/@font-face \{ font-family: "Libri Vetus House"; src: url\(fonts\//u)
     expect(css).toMatch(/span\.lvh \{ font-family: "Libri Vetus House"/u)
-    // The rule is on the class only: the body is never set in it.
-    expect(css.match(/font-family/gu)?.length).toBe(2)
+    // The rule is on the class only: nothing else is ever set in it.
+    const naming = [...css.matchAll(/([^{}]+)\{([^}]*)\}/gu)]
+      .filter((rule) => rule[2]!.includes('Libri Vetus House'))
+      .map((rule) => rule[1]!.trim())
+    expect(naming).toEqual(['@font-face', 'span.lvh'])
     const chapter = [...files.entries()].find(([n]) => /c001\.xhtml$/u.test(n))![1].toString()
     expect(chapter).toContain(
       'The sign <span class="lvh">△</span> and the numeral <span class="lvh">F̄</span>, ' +
