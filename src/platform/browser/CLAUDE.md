@@ -19,6 +19,7 @@ Everything the engine needs a browser for: PDF rendering (pdf.js), OCR (Tesserac
 - `cleanup.ts`: `recognizeLeaf`, the one read path recon and `drive.mjs ocr … fresh` share.
 - `second-reader.ts`: the PaddleOCR second reading.
 - `pdf-out.ts`: `renderPdf`; read its comment before changing how fonts are embedded (whole, ligatures off).
+- `fonts.ts`: the font table (measuring and embedding from one load); `font-files.ts`: where each face's file is. The glyph fallback runs book face, Cardo, then the Libri Vetus House font, which loads with every book and answers no glyph when it failed to load.
 - `font-widths.ts`: gives every glyph the book prints a width, and names the ones drawn as boxes.
 - `interior.ts`, `preview.ts`: the finished interior and the design-gate preview, both from the engine's own PDF.
 - `house-look.ts`: the shelf's house look read, and a book laid out in the look it gets (`renderInLook`), with the running heads its structure gets (`houseHeadsForBook`).

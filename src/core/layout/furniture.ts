@@ -24,7 +24,7 @@ import {
   runningHeadBaseline,
   trimToPoints
 } from './frames'
-import type { TextMeasurer } from './measure'
+import { HOUSE_FONT_FAMILY, type TextMeasurer } from './measure'
 import { PT_PER_INCH, type FontRef } from './types'
 
 /** Running heads and page numbers are set a little smaller than the text. */
@@ -45,12 +45,26 @@ export function furnitureFont(
   head: boolean
 ): FontRef {
   const style = head ? profile.runningHeadStyle : 'plain'
+  if (style === 'smallCaps' && houseSmallCaps(profile, measurer)) {
+    return { family: HOUSE_FONT_FAMILY, style: 'regular', smallCaps: true }
+  }
   const realSmallCaps = style === 'smallCaps' && measurer.hasSmallCaps(profile.bodyFont)
   return {
     family: profile.bodyFont,
     style: style === 'italic' ? 'italic' : 'regular',
     ...(realSmallCaps ? { smallCaps: true } : {})
   }
+}
+
+/**
+ * Whether running heads and small-capped headings take their small capitals
+ * from the house font: only when the look names it (`smallCapsFont`) and it
+ * loaded with them. Its capitals and small capitals are both Libre Caslon
+ * Text's, made to stand beside that face, so a whole head comes from one
+ * font. A look naming any other face sets heads exactly as before.
+ */
+export function houseSmallCaps(profile: StyleProfile, measurer: TextMeasurer): boolean {
+  return profile.smallCapsFont === HOUSE_FONT_FAMILY && measurer.hasSmallCaps(HOUSE_FONT_FAMILY)
 }
 
 /** How far below the top edge the running head's capitals start. */

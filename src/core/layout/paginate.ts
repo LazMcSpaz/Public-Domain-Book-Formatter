@@ -54,7 +54,13 @@ import {
 import { anchorIllustrations } from './illustrations'
 import { typographicQuotes, withTypographicQuotes } from './quotes'
 import { frameFor, leadingFor, linesPerFrame, runningHeadBaseline, trimToPoints } from './frames'
-import { FURNITURE_SIZE_RATIO, folioBaseline, furnitureFont, furnitureWarnings } from './furniture'
+import {
+  FURNITURE_SIZE_RATIO,
+  folioBaseline,
+  furnitureFont,
+  furnitureWarnings,
+  houseSmallCaps
+} from './furniture'
 import { proseBreaks, runtRule, type RuntRule } from './runts'
 import {
   shortenedHeadLog,
@@ -65,7 +71,7 @@ import {
   type PageTopics
 } from './topic-heads'
 import { tidyRunningHead } from './head-tidy'
-import type { TextMeasurer } from './measure'
+import { HOUSE_FONT_FAMILY, type TextMeasurer } from './measure'
 import { hangPunctuation } from './optical'
 import {
   PT_PER_INCH,
@@ -1434,10 +1440,13 @@ function buildFlowable(block: BookBlock, ctx: BuildContext, opts: FlowableOption
     block.kind === 'heading' &&
     ctx.profile.headingStyle.smallCaps &&
     !isSideHead(block, ctx.profile)
-  const realSmallCaps = wantsSmallCaps && ctx.measurer.hasSmallCaps(family)
-  const font: FontRef = realSmallCaps
-    ? { family, style: style.style, smallCaps: true }
-    : { family, style: style.style }
+  const fromHouse = wantsSmallCaps && houseSmallCaps(ctx.profile, ctx.measurer)
+  const realSmallCaps = fromHouse || (wantsSmallCaps && ctx.measurer.hasSmallCaps(family))
+  const font: FontRef = fromHouse
+    ? { family: HOUSE_FONT_FAMILY, style: 'regular', smallCaps: true }
+    : realSmallCaps
+      ? { family, style: style.style, smallCaps: true }
+      : { family, style: style.style }
 
   const indentLeft = style.indentLeftEms * sizePt
   const indentRight = style.indentRightEms * sizePt

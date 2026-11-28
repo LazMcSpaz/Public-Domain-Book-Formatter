@@ -107,6 +107,15 @@ export interface TextMeasurer {
 export const GLYPH_FALLBACK_FAMILY = 'Cardo'
 
 /**
+ * The face a character is set in when neither the book's face nor Cardo can
+ * draw it: the Libri Vetus House font, our own (docs/specs/house-font.md). It
+ * comes after Cardo so nothing that printed before moves; the one exception,
+ * a capital or figure with a bar over it, is `isBarredCluster`. It has one
+ * style, so a sign in italic or bold text is drawn upright.
+ */
+export const HOUSE_FONT_FAMILY = 'Libri Vetus House'
+
+/**
  * A measurer whose every glyph is `emRatio` of the point size wide.
  *
  * Real fonts make line breaks depend on the exact face, which would make the

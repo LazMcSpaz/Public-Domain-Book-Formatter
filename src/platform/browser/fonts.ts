@@ -15,70 +15,11 @@
  */
 import fontkit from '@pdf-lib/fontkit'
 import type { Font as FontkitFont, TypeFeatures } from '@pdf-lib/fontkit'
-import { GLYPH_FALLBACK_FAMILY } from '@core/layout'
+import { GLYPH_FALLBACK_FAMILY, HOUSE_FONT_FAMILY } from '@core/layout'
 import type { FontMetrics, FontRef, FontStyle, TextMeasurer } from '@core/layout'
+import { urlFor } from './font-files'
 
-import ebGaramondRegular from '@expo-google-fonts/eb-garamond/400Regular/EBGaramond_400Regular.ttf?url'
-import ebGaramondItalic from '@expo-google-fonts/eb-garamond/400Regular_Italic/EBGaramond_400Regular_Italic.ttf?url'
-import ebGaramondBold from '@expo-google-fonts/eb-garamond/700Bold/EBGaramond_700Bold.ttf?url'
-import cardoRegular from '@expo-google-fonts/cardo/400Regular/Cardo_400Regular.ttf?url'
-import cardoItalic from '@expo-google-fonts/cardo/400Regular_Italic/Cardo_400Regular_Italic.ttf?url'
-import cardoBold from '@expo-google-fonts/cardo/700Bold/Cardo_700Bold.ttf?url'
-import imFellRegular from '@expo-google-fonts/im-fell-english/400Regular/IMFellEnglish_400Regular.ttf?url'
-import imFellItalic from '@expo-google-fonts/im-fell-english/400Regular_Italic/IMFellEnglish_400Regular_Italic.ttf?url'
-import baskervilleRegular from '@expo-google-fonts/libre-baskerville/400Regular/LibreBaskerville_400Regular.ttf?url'
-import baskervilleItalic from '@expo-google-fonts/libre-baskerville/400Regular_Italic/LibreBaskerville_400Regular_Italic.ttf?url'
-import baskervilleBold from '@expo-google-fonts/libre-baskerville/700Bold/LibreBaskerville_700Bold.ttf?url'
-import caslonRegular from '@expo-google-fonts/libre-caslon-text/400Regular/LibreCaslonText_400Regular.ttf?url'
-import caslonItalic from '@expo-google-fonts/libre-caslon-text/400Regular_Italic/LibreCaslonText_400Regular_Italic.ttf?url'
-import caslonBold from '@expo-google-fonts/libre-caslon-text/700Bold/LibreCaslonText_700Bold.ttf?url'
-import crimsonRegular from '@expo-google-fonts/crimson-pro/400Regular/CrimsonPro_400Regular.ttf?url'
-import crimsonItalic from '@expo-google-fonts/crimson-pro/400Regular_Italic/CrimsonPro_400Regular_Italic.ttf?url'
-import crimsonBold from '@expo-google-fonts/crimson-pro/700Bold/CrimsonPro_700Bold.ttf?url'
-
-/**
- * Where each family's faces come from. Keys match `StyleProfile.bodyFont`.
- *
- * `bold` is optional and IM FELL English has none: it is a digitisation of
- * types cut in the 17th century, and bold as a member of a family is a 19th-
- * century idea. Nothing here fakes one. A book set in a face with no bold sets
- * its strong runs in italic instead, decided in the engine off
- * `TextMeasurer.hasBold` so the measured width and the drawn glyphs agree.
- */
-const FONT_URLS: Record<string, Partial<Record<FontStyle, string>>> = {
-  'EB Garamond': { regular: ebGaramondRegular, italic: ebGaramondItalic, bold: ebGaramondBold },
-  Cardo: { regular: cardoRegular, italic: cardoItalic, bold: cardoBold },
-  'IM FELL English': { regular: imFellRegular, italic: imFellItalic },
-  'Libre Baskerville': {
-    regular: baskervilleRegular,
-    italic: baskervilleItalic,
-    bold: baskervilleBold
-  },
-  'Libre Caslon Text': { regular: caslonRegular, italic: caslonItalic, bold: caslonBold },
-  'Crimson Pro': { regular: crimsonRegular, italic: crimsonItalic, bold: crimsonBold }
-}
-
-/**
- * Junicode is not on npm — it is not a Google font — so it is vendored by hand
- * into `public/fonts/junicode/`. Because it exists for enormous glyph coverage
- * (medieval scholarship: long-s, thorn, eth, yogh, and 5,980 glyphs in all), it
- * is far larger than the other six, and it is the only face the user is
- * unlikely to pick. So it loads on demand rather than with the rest, and its
- * absence is reported rather than hidden.
- *
- * **These are OTF/CFF, not TrueType** — the only faces here that are. That is
- * worth knowing because pdf-lib's whole-font embedder has to write a CFF
- * FontFile3 rather than a FontFile2, a path nothing else in this app exercises.
- * It works: the file embeds, pdf.js reads the text back, and `test/fonts-
- * junicode.test.ts` holds it to that. Do not swap in the variable-font build to
- * save space — one `.otf` per style is what both fontkit and pdf-lib expect,
- * and a variable font embeds as whatever single instance the reader guesses.
- */
-const JUNICODE_URLS: Record<FontStyle, string> = {
-  regular: 'fonts/junicode/Junicode-Regular.otf',
-  italic: 'fonts/junicode/Junicode-Italic.otf',
-  bold: 'fonts/junicode/Junicode-Bold.otf'
-}
+export { availableFamilies, faceUrls } from './font-files'
 
 /** The face used when a profile names a family this app cannot embed. */
 export const FALLBACK_FAMILY = 'EB Garamond'
@@ -116,25 +57,6 @@ export const LAYOUT_FEATURES: TypeFeatures = {
   hlig: false
 }
 
-/**
- * Where each face's file is, by family and style.
- *
- * Exported so the reading column can be set in the *same files* the PDF embeds,
- * registered as CSS faces. Two lists of font URLs — one for pdf-lib, one for
- * the browser — would be two lists to keep in step, and the day they drifted a
- * reader would be reading a book set in a face the book is not printed in.
- * Junicode is included: it is vendored rather than bundled, so its paths are
- * relative to the app's base and are resolved by the caller.
- */
-export function faceUrls(family: string): Partial<Record<FontStyle, string>> {
-  return family === 'Junicode' ? JUNICODE_URLS : (FONT_URLS[family] ?? {})
-}
-
-/** Every family the app can set a book in, in the order the interview offers them. */
-export function availableFamilies(): string[] {
-  return [...Object.keys(FONT_URLS), 'Junicode']
-}
-
 interface LoadedFace {
   bytes: Uint8Array
   font: FontkitFont
@@ -169,17 +91,6 @@ async function fetchFace(url: string): Promise<LoadedFace | null> {
   } catch {
     return null
   }
-}
-
-function urlFor(family: string, style: FontStyle): string | null {
-  const entry = FONT_URLS[family]
-  if (entry) return entry[style] ?? null
-  if (family === 'Junicode') {
-    // Resolved against the app's base URL so it works under a subpath deploy,
-    // the same way the vendored Tesseract assets are.
-    return new URL(JUNICODE_URLS[style], document.baseURI).toString()
-  }
-  return null
 }
 
 function loadFace(family: string, style: FontStyle): Promise<LoadedFace | null> {
@@ -222,7 +133,10 @@ export function fontTableFor(families: readonly string[]): Promise<FontTable> {
 export async function loadFonts(families: readonly string[]): Promise<FontTable> {
   // The glyph fallback rides with every book, so a Greek word in a Caslon book
   // can be drawn at all (`GLYPH_FALLBACK_FAMILY`).
-  const wanted = [...new Set([...families, FALLBACK_FAMILY, GLYPH_FALLBACK_FAMILY])]
+  // So does the house font, the fallback after it (`HOUSE_FONT_FAMILY`).
+  const wanted = [
+    ...new Set([...families, FALLBACK_FAMILY, GLYPH_FALLBACK_FAMILY, HOUSE_FONT_FAMILY])
+  ]
   const substitutions = new Map<string, string>()
   const faces = new Map<string, LoadedFace>()
 
@@ -239,7 +153,10 @@ export async function loadFonts(families: readonly string[]): Promise<FontTable>
     if (
       !faces.has(`${family}|regular`) &&
       family !== FALLBACK_FAMILY &&
-      family !== GLYPH_FALLBACK_FAMILY
+      family !== GLYPH_FALLBACK_FAMILY &&
+      // A missing house font is not a substitution anyone chose: the signs it
+      // draws stay boxes and `unprintable` names them.
+      !(family === HOUSE_FONT_FAMILY && !families.includes(family))
     ) {
       substitutions.set(family, FALLBACK_FAMILY)
     }
@@ -340,6 +257,7 @@ export async function loadFonts(families: readonly string[]): Promise<FontTable>
     },
 
     hasSmallCaps(family) {
+      if (family === HOUSE_FONT_FAMILY && !faces.has(`${family}|regular`)) return false
       const face = faces.get(`${resolve(family)}|regular`)
       return face ? face.font.availableFeatures.includes('smcp') : false
     },
@@ -353,11 +271,26 @@ export async function loadFonts(families: readonly string[]): Promise<FontTable>
       // carry an x-height but nothing about its small capitals.
       const xHeight = text.font.xHeight / text.font.unitsPerEm
       const glyph = caps.font.layout('x', { ...LAYOUT_FEATURES, smcp: true }).glyphs[0]
-      const scHeight = glyph ? glyph.bbox.maxY / caps.font.unitsPerEm : 0
+      // The house font's small capitals were drawn to stand a little above
+      // the lower case of the x-height it carries (Libre Caslon Text's), so
+      // they are matched by that x-height, not by their own height, which
+      // would shrink them back to the lower case.
+      const scHeight =
+        resolve(capsFamily) === HOUSE_FONT_FAMILY
+          ? caps.font.xHeight / caps.font.unitsPerEm
+          : glyph
+            ? glyph.bbox.maxY / caps.font.unitsPerEm
+            : 0
       return xHeight > 0 && scHeight > 0 ? xHeight / scHeight : 1
     },
 
     hasGlyph(ref, codePoint) {
+      // The house font is only ever asked as a fallback, and one that did not
+      // load must draw nothing: answering yes would move a sign into a family
+      // that resolves to another face and print the same box under a new name.
+      if (ref.family === HOUSE_FONT_FAMILY && !faces.has(`${HOUSE_FONT_FAMILY}|regular`)) {
+        return false
+      }
       const face = faceFor(ref)
       // A face that did not load is answered as having the glyph, so the engine
       // keeps the run where it was rather than moving it into another face on
