@@ -451,6 +451,14 @@ left|right` with the text running past it. `figure list` and
   copy of the tools) and give it to the cover as a `texture` block with
   placement `wrap`.
 
+- `python3 scripts/house-font/build.py [--out <file.ttf>]`: builds the
+  Libri Vetus House font (the signs no other face can draw, the barred
+  letters, raised letters, seven Russian letters and the small capitals) into
+  `public/fonts/libri-vetus-house/`. Building twice gives the same file.
+  Needs `fonttools` and `skia-pathops`; see `scripts/house-font/CLAUDE.md`.
+  `python3 scripts/house-font/specimen.py <crops-folder> <out-folder>` makes
+  the comparison sheet; its output goes on the shelf, never here.
+
 The PDF export (`drive.mjs proof`) and cover flattening
 (`scripts/flatten-cover.py`) are listed under "Named elsewhere" below.
 

@@ -1,0 +1,203 @@
+"""Build the Libri Vetus House font.
+
+    python3 scripts/house-font/build.py [--out <file.ttf>]
+
+Writes public/fonts/libri-vetus-house/LibriVetusHouse-Regular.ttf from the
+outlines and rules in this folder. Building twice gives the same bytes.
+How to install the libraries it needs is in this folder's CLAUDE.md.
+"""
+
+import argparse
+import io
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+from fontTools.feaLib.builder import addOpenTypeFeaturesFromString  # noqa: E402
+from fontTools.fontBuilder import FontBuilder  # noqa: E402
+
+import caslon  # noqa: E402
+import cyrillic  # noqa: E402
+import features  # noqa: E402
+import geom  # noqa: E402
+import signs  # noqa: E402
+
+ROOT = HERE.parents[1]
+OUT = ROOT / "public/fonts/libri-vetus-house/LibriVetusHouse-Regular.ttf"
+FAMILY = "Libri Vetus House"
+VERSION = "1.000"
+# Fixed timestamps, so a rebuild gives the same file (1 Jan 2026, in the
+# seconds-since-1904 the head table counts in).
+TIMESTAMP = 3849984000
+
+COPYRIGHT = (
+    "Copyright 2026 The Libri Vetus House Project Authors. "
+    "Letters built from Libre Caslon Text, "
+    "Copyright 2012 The Libre Caslon Text Project Authors "
+    "(https://github.com/impallari/Libre-Caslon-Text)."
+)
+LICENSE = (
+    "This Font Software is licensed under the SIL Open Font License, Version 1.1. "
+    "This license is available with a FAQ at: https://openfontlicense.org"
+)
+
+# The signs of Part 1 of the brief: code point, glyph name, how it is made.
+# A traced sign is read from outlines/<name>.json when that file exists,
+# and drawn by its rule (or a placeholder square) until it does.
+SIGNS = [
+    (0x25B3, "uni25B3", signs.triangle),
+    (0x26E4, "uni26E4", signs.pentagram),
+    (0x2721, "uni2721", signs.hexagram),
+    (0x5350, "uni5350", lambda: signs.svastika(True)),
+    (0x534D, "uni534D", lambda: signs.svastika(False)),
+    (0x2625, "uni2625", signs.placeholder),  # ankh, traced
+    (0x2299, "uni2299", signs.circle_point),
+    (0x29B6, "uni29B6", signs.circle_bar),
+    (0x2715, "uni2715", signs.saltire),
+    (0x271A, "uni271A", signs.greek_cross),
+    (0x2720, "uni2720", signs.maltese_cross),
+    (0x2CE8, "uni2CE8", signs.placeholder),  # tau-rho, traced
+    (0x2228, "uni2228", signs.wedge),
+    (0x1308B, "u1308B", signs.placeholder),  # hieroglyph D21, traced
+    (0x0950, "uni0950", signs.placeholder),  # Om, traced
+    (0x27B0, "uni27B0", signs.placeholder),  # stand-in, traced
+    (0x2B2D, "uni2B2D", signs.placeholder),  # stand-in, traced
+    (0x20DE, "uni20DE", signs.placeholder),  # stand-in, traced
+]
+
+# Letters and figures that take a precomposed barred glyph.
+BARRED_BASES = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+
+
+def collect():
+    """Every glyph: name -> (path, advance), and the cmap and features."""
+    font, gset, cmap = caslon.load()
+    glyphs, cmap_out = {}, {}
+
+    # Libre Caslon Text's own letters, figures and punctuation, as they are.
+    for cp in caslon.copied_codepoints(cmap):
+        name = cmap[cp]
+        if name not in glyphs:
+            glyphs[name] = caslon.copy(gset, font, name)
+        cmap_out[cp] = name
+
+    # Small capitals.
+    smcp, c2sc = [], []
+    for lower, upper in caslon.small_cap_pairs(cmap):
+        lname, uname = cmap[lower], cmap[upper]
+        sc = lname + ".sc"
+        glyphs[sc] = caslon.small_cap(gset, font, uname)
+        smcp.append((lname, sc))
+        c2sc.append((uname, sc))
+    glyphs["ampersand.sc"] = caslon.small_cap(gset, font, "ampersand")
+    smcp.append(("ampersand", "ampersand.sc"))
+    c2sc.append(("ampersand", "ampersand.sc"))
+
+    # Raised letters.
+    for letter, cp in caslon.RAISED.items():
+        name = f"uni{cp:04X}" if cp <= 0xFFFF else f"u{cp:05X}"
+        glyphs[name] = caslon.raised(gset, font, letter)
+        cmap_out[cp] = name
+
+    # Russian letters.
+    for cp, (path, adv) in cyrillic.letters(gset, font).items():
+        name = f"uni{cp:04X}"
+        glyphs[name] = (path, adv)
+        cmap_out[cp] = name
+
+    # The signs.
+    for cp, name, rule in SIGNS:
+        glyphs[name] = signs.load_traced(name) or rule()
+        cmap_out[cp] = name
+
+    # The bar: a mark of its own, and a barred glyph for each base.
+    glyphs["uni0304"] = signs.macron_mark()
+    cmap_out[0x0304] = "uni0304"
+    barred, bases = [], []
+    for ch in BARRED_BASES:
+        base = cmap[ord(ch)]
+        bname = base + ".bar"
+        glyphs[bname] = caslon.barred(gset, font, base)
+        barred.append((base, bname))
+        path, adv = glyphs[base]
+        x0, _, x1, top = geom.bounds(path)
+        bases.append((base, round((x0 + x1) / 2), round(max(top, signs.CAP))))
+
+    fea = features.feature_text(smcp, c2sc, barred, bases, (0, signs.CAP))
+    return font, glyphs, cmap_out, fea
+
+
+def build():
+    src, glyphs, cmap, fea = collect()
+    order = [".notdef"] + sorted(n for n in glyphs if n != ".notdef")
+    notdef = signs.placeholder()
+    tt = {".notdef": geom.tt_glyph(notdef[0])}
+    metrics = {".notdef": (notdef[1], 0)}
+    for name in order[1:]:
+        path, adv = glyphs[name]
+        g = geom.tt_glyph(path)
+        tt[name] = g
+        metrics[name] = (adv, getattr(g, "xMin", 0) if g.numberOfContours else 0)
+
+    fb = FontBuilder(src["head"].unitsPerEm, isTTF=True)
+    fb.font.recalcTimestamp = False
+    fb.setupGlyphOrder(order)
+    fb.setupCharacterMap(cmap)
+    fb.setupGlyf(tt)
+    fb.setupHorizontalMetrics(metrics)
+    hh = src["hhea"]
+    fb.setupHorizontalHeader(ascent=hh.ascent, descent=hh.descent, lineGap=hh.lineGap)
+    fb.setupNameTable(
+        {
+            "copyright": COPYRIGHT,
+            "familyName": FAMILY,
+            "styleName": "Regular",
+            "uniqueFontIdentifier": f"{VERSION};LibriVetusHouse-Regular",
+            "fullName": f"{FAMILY} Regular",
+            "version": f"Version {VERSION}",
+            "psName": "LibriVetusHouse-Regular",
+            "licenseDescription": LICENSE,
+            "licenseInfoURL": "https://openfontlicense.org",
+        }
+    )
+    o = src["OS/2"]
+    fb.setupOS2(
+        sTypoAscender=o.sTypoAscender,
+        sTypoDescender=o.sTypoDescender,
+        sTypoLineGap=o.sTypoLineGap,
+        usWinAscent=o.usWinAscent,
+        usWinDescent=o.usWinDescent,
+        sCapHeight=o.sCapHeight,
+        sxHeight=o.sxHeight,
+        usWeightClass=400,
+        fsType=0,
+        fsSelection=o.fsSelection,
+        achVendID="LVHF",
+        version=4,
+    )
+    p = src["post"]
+    fb.setupPost(underlinePosition=p.underlinePosition, underlineThickness=p.underlineThickness)
+    fb.setupHead(unitsPerEm=src["head"].unitsPerEm, created=TIMESTAMP, modified=TIMESTAMP, fontRevision=float(VERSION))
+    addOpenTypeFeaturesFromString(fb.font, fea)
+    fb.font["head"].created = TIMESTAMP
+    fb.font["head"].modified = TIMESTAMP
+    buf = io.BytesIO()
+    fb.font.save(buf)
+    return buf.getvalue()
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--out", default=str(OUT))
+    args = ap.parse_args()
+    data = build()
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_bytes(data)
+    print(f"wrote {out} ({len(data)} bytes)")
+
+
+if __name__ == "__main__":
+    main()

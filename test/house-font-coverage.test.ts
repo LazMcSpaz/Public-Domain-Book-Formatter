@@ -1,0 +1,160 @@
+/**
+ * The Libri Vetus House font (docs/specs/house-font.md, part 1).
+ *
+ * The font is built by `scripts/house-font/build.py` and committed. This
+ * test reads the built file the way the app does, through fontkit, and
+ * fails if a sign, letter or feature the spec promises is missing: a
+ * missing code point is a box on a printed page.
+ *
+ * Read off disk, so it runs in plain Node. Made-up text only.
+ */
+import { describe, it, expect } from 'vitest'
+import { existsSync, readFileSync } from 'node:fs'
+import fontkit from '@pdf-lib/fontkit'
+
+const DIR = 'public/fonts/libri-vetus-house'
+const FILE = `${DIR}/LibriVetusHouse-Regular.ttf`
+const CASLON =
+  'node_modules/@expo-google-fonts/libre-caslon-text/400Regular/LibreCaslonText_400Regular.ttf'
+
+/** The signs that print as boxes today (the brief's Part 1 table). */
+const SIGNS = [
+  0x25b3, 0x26e4, 0x2721, 0x5350, 0x534d, 0x2625, 0x2299, 0x29b6, 0x2715, 0x271a, 0x2720, 0x2ce8,
+  0x2228, 0x1308b, 0x0950, 0x27b0, 0x2b2d, 0x20de
+]
+/** The raised small letters a to z, at their modifier-letter code points. */
+const RAISED = [
+  0x1d43, 0x1d47, 0x1d9c, 0x1d48, 0x1d49, 0x1da0, 0x1d4d, 0x02b0, 0x2071, 0x02b2, 0x1d4f, 0x02e1,
+  0x1d50, 0x207f, 0x1d52, 0x1d56, 0x107a5, 0x02b3, 0x02e2, 0x1d57, 0x1d58, 0x1d5b, 0x02b7, 0x02e3,
+  0x02b8, 0x1dbb
+]
+/** Т е и н р ф ы */
+const CYRILLIC = [0x0422, 0x0435, 0x0438, 0x043d, 0x0440, 0x0444, 0x044b]
+const range = (a: string, b: string): number[] =>
+  Array.from({ length: b.charCodeAt(0) - a.charCodeAt(0) + 1 }, (_, i) => a.charCodeAt(0) + i)
+const LATIN = [...range('A', 'Z'), ...range('a', 'z'), ...range('0', '9')]
+const PUNCTUATION = [...' .,;:!?\'"()-&’‘“”–—'].map((c) => c.codePointAt(0)!)
+/** The letters and figures the Glossary sets with a bar over them. */
+const BARRED = [...'FKMPTVXZ90']
+
+const font = existsSync(FILE) ? fontkit.create(readFileSync(FILE)) : null
+const caslon = fontkit.create(readFileSync(CASLON))
+
+const names = (text: string, features?: Record<string, boolean> | string[]) =>
+  font!.layout(text, features).glyphs.map((g) => g.name)
+
+describe('the house font file', () => {
+  it('is where the app looks for it, with its licence and README', () => {
+    expect(existsSync(FILE), FILE).toBe(true)
+    expect(existsSync(`${DIR}/OFL.txt`)).toBe(true)
+    expect(existsSync(`${DIR}/README.md`)).toBe(true)
+  })
+
+  it('is called Libri Vetus House, Regular, with TrueType outlines', () => {
+    expect(font!.familyName).toBe('Libri Vetus House')
+    expect(font!.subfamilyName).toBe('Regular')
+    expect(font!.postscriptName).toBe('LibriVetusHouse-Regular')
+    expect(font!.glyphForCodePoint(0x25b3).path.toSVG().length).toBeGreaterThan(0)
+  })
+
+  it('has the vertical metrics of Libre Caslon Text, so a fallback never moves a line', () => {
+    for (const k of [
+      'unitsPerEm',
+      'ascent',
+      'descent',
+      'lineGap',
+      'capHeight',
+      'xHeight'
+    ] as const) {
+      expect(font![k], k).toBe(caslon[k])
+    }
+  })
+})
+
+describe('the code points of part 1', () => {
+  const groups: [string, number[]][] = [
+    ['signs', SIGNS],
+    ['raised letters', RAISED],
+    ['Russian letters', CYRILLIC],
+    ['letters and figures', LATIN],
+    ['punctuation', PUNCTUATION],
+    ['the combining bar', [0x0304]]
+  ]
+  for (const [what, cps] of groups) {
+    it(`draws every one of the ${what}`, () => {
+      const missing = cps.filter((cp) => {
+        if (!font!.hasGlyphForCodePoint(cp)) return true
+        // Space and the combining bar carry no ink of their own in a line.
+        if (cp === 0x20) return false
+        return font!.glyphForCodePoint(cp).path.toSVG().length === 0
+      })
+      expect(missing.map((cp) => `U+${cp.toString(16).toUpperCase().padStart(4, '0')}`)).toEqual([])
+    })
+  }
+
+  it('reaches the hieroglyph outside the first plane (cmap format 12)', () => {
+    expect(font!.glyphForCodePoint(0x1308b).name).toBe('u1308B')
+  })
+
+  it('gives the combining bar no advance', () => {
+    expect(font!.glyphForCodePoint(0x0304).advanceWidth).toBe(0)
+  })
+
+  it('maps the lower case to ordinary letters, not to small capitals', () => {
+    expect(names('abc')).toEqual(['a', 'b', 'c'])
+  })
+})
+
+describe('small capitals', () => {
+  it('offers smcp and c2sc', () => {
+    expect(font!.availableFeatures).toEqual(expect.arrayContaining(['smcp', 'c2sc']))
+  })
+
+  it('turns every lower-case letter into its own small capital under smcp', () => {
+    const got = names('abcdefghijklmnopqrstuvwxyzæœ&', ['smcp'])
+    expect(got).toEqual(
+      [...'abcdefghijklmnopqrstuvwxyz', 'ae', 'oe', 'ampersand'].map((n) => `${n}.sc`)
+    )
+  })
+
+  it('turns capitals into the same small capitals under c2sc', () => {
+    expect(names('ÆŒÉÀ', ['c2sc'])).toEqual(['ae.sc', 'oe.sc', 'eacute.sc', 'agrave.sc'])
+    expect(names('Made Up', ['c2sc', 'smcp'])).toEqual(
+      [...'made', 'space', ...'up'].map((n) => (n === 'space' ? n : `${n}.sc`))
+    )
+  })
+
+  it('makes small capitals shorter than capitals and taller than the lower case', () => {
+    const height = (name: string) => font!.getGlyph(font!.layout(name).glyphs[0].id).bbox.maxY
+    const sc = font!.layout('x', ['smcp']).glyphs[0].bbox.maxY
+    expect(sc).toBeGreaterThan(height('x'))
+    expect(sc).toBeLessThan(height('X'))
+  })
+})
+
+describe('letters and figures with a bar over them', () => {
+  for (const ch of BARRED) {
+    it(`sets ${ch} with U+0304 as one glyph that copies out as the letter then the mark`, () => {
+      const run = font!.layout(`${ch}̄`)
+      expect(run.glyphs.length).toBe(1)
+      expect(run.glyphs[0].codePoints).toEqual([ch.codePointAt(0), 0x0304])
+      const bar = run.glyphs[0].bbox
+      const plain = font!.glyphForCodePoint(ch.codePointAt(0)!).bbox
+      expect(bar.maxY).toBeGreaterThan(plain.maxY) // the bar stands above the letter
+      expect(run.positions[0].xAdvance).toBe(
+        font!.glyphForCodePoint(ch.codePointAt(0)!).advanceWidth
+      )
+    })
+
+    it(`centres the bar over ${ch} by mark positioning when ccmp is off`, () => {
+      const run = font!.layout(`${ch}̄`, { ccmp: false })
+      expect(run.glyphs.map((g) => g.codePoints[0])).toEqual([ch.codePointAt(0), 0x0304])
+      const base = font!.glyphForCodePoint(ch.codePointAt(0)!)
+      const mid = (base.bbox.minX + base.bbox.maxX) / 2
+      // The bar's own centre sits at x = 0; the mark lands at the base's
+      // advance plus its offset, which must bring it over the middle.
+      const landed = run.positions[0].xAdvance + run.positions[1].xOffset
+      expect(Math.abs(landed - mid)).toBeLessThan(2)
+    })
+  }
+})
