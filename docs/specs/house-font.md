@@ -17,7 +17,7 @@ This adds one small font of our own, the **Libri Vetus House** font:
 How the tools use it:
 
 - A character the book's face cannot draw is tried in Cardo, as now, and then in the house font. Anything that prints correctly today is untouched.
-- A letter or figure with a bar over it always goes to the house font. A raised small letter (a to z) is drawn by the book's own face when that face has it; only when it does not is the house font tried, ahead of Cardo, so a raised "ts" never comes from two faces (owner's rulings, 28 and 29 November 2026).
+- A letter or figure with a bar over it always goes to the house font. A raised small letter (a to z) is drawn by the book's own face when that face has it; only when it does not is the house font tried, ahead of Cardo, so a raised "ts" never comes from two faces (settled in the build, 28 and 29 November 2026; the owner has not been asked).
 - A book gets the new small capitals only when its look names the house font for them. The house look on the shelf is not changed by this work: that waits for your word, after you have seen a sample page.
 - The e-book carries the font too, so a Kindle shows the signs.
 

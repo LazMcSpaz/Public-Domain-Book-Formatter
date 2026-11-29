@@ -31,7 +31,7 @@ export function isBarredCluster(cluster: string): boolean {
 /**
  * Whether a cluster is one raised small letter (`HOUSE_RAISED`).
  *
- * The owner's rulings of 28 and 29 November 2026: a raised letter is drawn by
+ * The rule, settled on 28 and 29 November 2026: a raised letter is drawn by
  * the book's own face when that face has it (EB Garamond and Junicode carry
  * all 26); when it does not, the house font is tried ahead of Cardo, so a
  * raised "ts" (_The Mahatma Letters_) never comes from two faces.
