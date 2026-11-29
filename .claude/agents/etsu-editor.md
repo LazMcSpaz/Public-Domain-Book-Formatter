@@ -23,6 +23,10 @@ Read only these, every run:
 2. The "Never" list of [docs/product.md](../../docs/product.md).
 3. [docs/briefs/glossary-oblique.md](../../docs/briefs/glossary-oblique.md):
    the class of line the plain-language check hunts.
+   For an introduction, the cold reading the managing editor hands you with
+   the draft (`drafts/<piece>-round-<n>-cold-read.md`): writing.md step 8
+   says what you do with it. You do not run the cold reading yourself: you
+   know the brief.
 4. [docs/process/README.md, "Rules for every role"](../../docs/process/README.md#rules-for-every-role).
 5. From [docs/process/sessions.md](../../docs/process/sessions.md), only
    [Two repositories](../../docs/process/sessions.md#two-repositories-and-which-is-the-truth)
