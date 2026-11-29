@@ -130,7 +130,9 @@ per piece (`introduction`, `notes`, `edition-note` and the like):
    brief [docs/briefs/cold-read.md](../briefs/cold-read.md), and keeps what
    it reports as `drafts/<piece>-round-<n>-cold-read.md`, headed with the
    commit of the draft that was read. Etsu mends what the reading found and
-   says in its answers file what it did about each point; then the draft goes
+   says what it did about each point in `drafts/<piece>-round-<n>-answers.md`
+   (the same file later takes its answers to the editor's notes on that
+   round); then the draft goes
    to Etsu's editor. The cold reader knows nothing of the book; Etsu's editor
    knows the brief, so it cannot do this job. A reader that has seen one
    round is no longer cold: each round gets a new one.
