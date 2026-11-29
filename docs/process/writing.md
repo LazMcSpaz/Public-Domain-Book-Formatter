@@ -125,6 +125,13 @@ per piece (`introduction`, `notes`, `edition-note` and the like):
    when nine in ten hang on proper names, the reader's own stopping places
    were not used. Etsu may run steps 3 and 5 on its own draft before handing
    it in, to save a round; only Etsu's editor's run counts.
+   **An introduction is read cold before it goes on.** The managing editor
+   gives the draft, and nothing else, to a reader with the brief
+   [docs/briefs/cold-read.md](../briefs/cold-read.md), and keeps what it
+   reports as `drafts/<piece>-round-<n>-cold-read.md`. Etsu mends what the
+   reading found, by cutting where the research brief cannot answer, before
+   the draft goes to Etsu's editor. The cold reader knows nothing of the
+   book; Etsu's editor knows the brief, so it cannot do this job.
 3. **Check the notes mechanically** (Etsu's editor). Make the body with
    `node scripts/drive.mjs body` (its result names the `body.json` it wrote),
    or with no driver
@@ -140,6 +147,10 @@ per piece (`introduction`, `notes`, `edition-note` and the like):
    sentence, what could not be confirmed, and the choices (cut, soften, or
    keep as a joke), for the owner to decide. Figures of speech are left alone
    and not listed. It removes nothing itself.
+   Where the draft tells something the book itself says (an incident, a
+   reason, a quotation), read the book's own passage as well as the brief
+   (make the body as in step 3). A brief can be wrong, and a draft can give
+   the author a motive the book does not.
 5. **Bias audit** (Etsu's editor):
    `node scripts/voice.mjs audit <book.json> --name "Etsu T. Dhent" --shelf ~/Public-Domain-Books-Storage`
    (or any prose file in place of the book; for notes, put their texts in a
@@ -164,6 +175,12 @@ per piece (`introduction`, `notes`, `edition-note` and the like):
    as well as a glossary: every line that hints, riddles or points back past
    another name is noted, for Etsu to rewrite so it says the point, keeping
    the life in it.
+   For an introduction, also go through the cold reading
+   (`drafts/<piece>-round-<n>-cold-read.md`) one item at a time and say of
+   each: mended, cut, or still there. Check the telling against the voice
+   card's "How an introduction is told": the opening scene, who and what and
+   the stakes, one step back in time at most, every name explained where it
+   arrives, only the thread that reaches the reader's hands.
 9. **Round notes and verdict** (Etsu's editor), in
    `drafts/<piece>-round-<n>-notes.md`, the only file Etsu's editor writes.
    - Each note quotes the sentence exactly, says the problem, and names the
@@ -189,8 +206,13 @@ per piece (`introduction`, `notes`, `edition-note` and the like):
     three rounds" goes to him too, with every round's notes and answers,
     rather than going round again.
     The fact-check flags always go to him, whatever the verdict.
-12. **The owner approves**, and decides each flag. A memo asking for prose is
-    answered with a proposal in its resolution, never a landed edit.
+    A round the owner asks for himself starts a new count: his words are
+    kept beside the draft as `drafts/<piece>-round-<n>-brief.md`, and that
+    round is written to them.
+12. **The owner approves**, and decides each flag. The draft reaches him as
+    a file he can open where he is reading: the text first, then what is
+    uncertain in plain words, then the ruling asked of him. A memo asking for
+    prose is answered with a proposal in its resolution, never a landed edit.
 13. **Land the prose** (Etsu, once approved). A note:
     `node scripts/drive.mjs annotate <blockId> --after "<phrase>" note.txt --id <id>`
     (the phrase must occur once in the block; the same `--id` replaces it;
@@ -220,6 +242,8 @@ per piece (`introduction`, `notes`, `edition-note` and the like):
 - Etsu's editor's last round notes say the draft passes, or it went to the
   owner after round 3 with every round's notes.
 - Etsu's editor's fact-check flags each decided by the owner.
+- For an introduction: a cold reading of the round that passed, with each
+  thing it found mended, cut, or put to the owner.
 - No working note left in the prose (C11 in [checking.md](./checking.md)).
 - `node scripts/book-files.mjs <book-dir> --check` exits 0.
 
