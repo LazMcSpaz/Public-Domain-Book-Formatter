@@ -460,8 +460,20 @@ One session; each is small:
 Then the materials tools: the scout searches and downloads from the libraries' own catalogues, with API keys kept in the cloud environment's secure settings (the owner's earlier book-search connector is installed in claude.ai but not connected, and its code has not been found).
 
 - merge the two reading pipelines;
-- the house symbol font;
+- the house symbol font: part 1 merged 29 November 2026 (spec [specs/house-font.md](specs/house-font.md), decision 0053; reviewed; five shelf books identical page for page before and after). Not yet done: the EPUB opened on a device; signs in running heads and title-page lines do not go through the fallback (the export report names them); the house look's small capitals wait on the owner, so `imprint/house-look.json` is unchanged. Part 2: the Sanskrit letters with dots (ḍ ḥ ṅ ṛ ṣ ṭ and the rest Libre Caslon draws) before any look sets running heads in house small capitals, where a missing one prints as a box; the whole Russian alphabet; the signs that print today in Cardo; a test that catches a filled-in sign (a winding fault passed every test); the design interview offering the house font for small capitals; the bar over a letter spans the whole letter where the Glossary's covers about 60% of it (put to the owner);
 - the Book of Solomon as the pilot tracing book;
 - the GitHub Issues board;
 - the weekly backup to the owner's E: drive, set up from a session on his computer;
 - monthly checkups;
+
+**Faults found while making books** (reported by the KDP chat, 29 November 2026):
+
+- Layout, blocking _The Theosophical Glossary_ at 10 pt: the Hebrew table under "Tetraktys" is set left to right where the scan has it right to left (the checker calls it a regression); thirteen pages end short before a plate, two of them half empty; seven headwords are stranded at the foot of a page.
+- No command creates an introduction section, so an approved introduction cannot be landed from a chat (`writing.md` sends it through the app).
+- `book-files.mjs --check` and `drive.mjs corrections --check` derive `corrections.md` differently.
+- `page-turns-of.ts` cannot record a split that should stand.
+- Glossary marks miss short and variant forms of a headword.
+- `epub-of.ts` leaves the cover out unless `--cover` is given, and says nothing.
+- The prose audit splits paragraphs on blank lines; drafts use single newlines.
+- Readiness check R7 fails when the flat covers were made before the cover spec was committed.
+- Browser scripts need `CHROMIUM_PATH` in a cloud session, and `check-house-look.mjs` has the path fixed in it.
