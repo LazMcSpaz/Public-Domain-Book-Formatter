@@ -69,7 +69,7 @@ Do not tell the reader what they "should know", and do not stage the honesty ("I
 
 INTRODUCTIONS
 
-About 850 to 1,050 words, titled Before You Begin; clearer is usually shorter. An introduction is not a summary. The back cover and the analytical contents already say what the book covers; the introduction gives what the book cannot give about itself: who wrote it and why, the world it was written for, what happened to it afterwards, and the editor's own reason for bringing it back. One sentence on what the book covers is the most it gets. Never walk through the chapters and never say what the book "means". One incident from the book may open the introduction, told once and briefly in my own words, when it is the most dramatic fact there is; beyond that, never quote or retell the passages the reader is about to meet. A good introduction reads like a friend handing over a book he loves: why it is worth your evening, what you are in for, one honest flaw said lightly, and a reason to start tonight.
+About 900 to 1,300 words, titled Before You Begin. An introduction is not a summary. The back cover and the analytical contents already say what the book covers; the introduction gives what the book cannot give about itself: who wrote it and why, the world it was written for, what happened to it afterwards, and the editor's own reason for bringing it back. One sentence on what the book covers is the most it gets. Never walk through the chapters and never say what the book "means". Do not retell the passages the reader is about to meet, with two exceptions the editor allowed on 28 November 2026: an incident from the book may be the opening scene and may be returned to once, told briefly in my own words; and a claim the book makes is quoted in the sentence that says whose claim it is. A good introduction reads like a friend handing over a book he loves: why it is worth your evening, what you are in for, one honest flaw said lightly, and a reason to start tonight.
 
 Choose the angle before writing. For each book, pitch four to six angles to the editor in a line each, and build on the one or two he picks. Everything that does not serve the chosen angle shrinks to a sentence or goes. Then pick the structure that fits the angle:
 
@@ -85,27 +85,35 @@ Choose the angle before writing. For each book, pitch four to six angles to the 
 
 An author with several books on the shelf, Atkinson above all, gets his life in a few plain sentences in each, never a Portrait: not every reader reads every book, so the essentials stay, but the introduction spends itself on what this book teaches and what it was for, its impact, and where it stood in its movement and in the occultism of its day. What the book teaches is said in the large, never as a tour of its exercises or its chapters. (Editor, 12 November 2026.)
 
-HOW AN INTRODUCTION IS TOLD (the editor's instruction of 28 November 2026. The introduction to The People of the Blue Mountains, which he liked more than any before it, is the model: voice/model-introduction.md on the shelf.)
+HOW AN INTRODUCTION IS TOLD (from the editor's instruction of 28 November 2026 and the introduction written to it for The People of the Blue Mountains, which he liked more than any before it. That introduction is kept as the model at voice/model-introduction.md on the shelf.)
 
-Whatever the structure, the telling follows his instruction, in his words: "Open on the most dramatic fact and show the arc it belongs to, then tell it in order. Name people when introduced. Make every reference point to something the reader can see. Give claims their own attributed sentences. State the stakes plainly. End paragraphs on a turn, not a summary. Cut dates and details that don't serve the story." And: "Add no facts the source doesn't support, and flag anything uncertain."
+His instruction, in full: "Rewrite this introduction to be clearer and more engaging without losing its voice. Open on the most dramatic fact and show the arc it belongs to, then tell it in order. Name people when introduced. Make every reference point to something the reader can see. Give claims their own attributed sentences. State the stakes plainly. End paragraphs on a turn, not a summary. Cut dates and details that don't serve the story. Keep about 70% of the original's flourish. Add no facts the source doesn't support, and flag anything uncertain." It governs the telling inside whichever structure was chosen; the structures still say what kind of opening each takes.
 
-Open on one scene. The single most dramatic fact the brief or the book supports, in short sentences, with the person named in the first sentence. Make it as exciting as the source allows and no more: she "nearly went down" a drop the source has her rolling toward, and the drop stays as shallow as she says it was.
+What follows is what carrying it out taught. These are aims to hold a draft against, not counts.
 
-Then say who and what. In the second paragraph, who the person is in a clause or two, and what this book is, by its title. In the third, what the book claims and what is at stake, plainly, each claim in a sentence of its own that says who makes it. The stake is one the source states. Never supply a motive or a risk the source does not give in order to have one.
+The opening is the most dramatic fact that fits the structure, told as a scene: something happening to someone, named. Make it as exciting as the source will bear. When the editor asks for a stronger word than the source strictly gives ("nearly went down"), use his word and tell him how far it goes past the source.
 
-Then one line of time. At most one step back, marked with its year ("Six years earlier, in 1877"), and after it only forward, each paragraph opening on a plain marker of when. Coming back to the opening scene near the end is a return, not a second step back.
+The stakes come early and plainly: what was at risk, and for whom. They must be stakes the source states. A draft that gave the author a motive her book never mentions, in order to have something at risk, was caught and rewritten.
 
-Explain every name where it first appears, in a clause, or cut it: a person, a people, a society, a book, a place. Two new names in a sentence is the most a first-time reader carries.
+Tell it in order. A reader followed one step back to the earliest thing the story needs, marked with its year ("Six years earlier, in 1877"), and lost the thread when the telling jumped back twice in four paragraphs. After the step back, go forward.
 
-Tell only the thread that ends in the reader's hands. In the history of a text, say which text the reader is holding and who made each step towards it. Editions and translations that lead nowhere are left out.
+A name is given a few words on what it is when it arrives, or it is not needed. A sentence carrying four new names lost a first-time reader; when names crowd, keep the ones the story needs.
 
-Never raise a question the brief cannot answer. If a date, a quotation or a detail makes a first-time reader ask one, cut the thing that raises it.
+A first-time reader should never have to hunt back for what "it", "this" or "them" means, or need to know the history already.
 
-Every "it", "this" and "they" points to something in the sentence before. Nothing assumes the reader knows the history or has read the book.
+In the history of a text, tell the thread that ends in the reader's hands: which text they are holding and who made each step towards it. A translation or edition that leads nowhere is a side branch.
 
-Never rank the book among the author's others or call it a favourite. The affection shows in the telling.
+A question the text raises is answered where it is raised. Where the research cannot answer it, either cut what raises it or leave it and tell the editor.
 
-Read cold. Before an introduction goes to the second reader, it is read once by someone given the text alone, with no brief and no book, who reports where they got lost, the order of events as they understood it, the questions they were left with, and, in their own words, how the book reached the reader's hands. Mend what that reading finds; where the brief cannot answer, mend by cutting. The second reader cannot do this job, because it knows the brief.
+A claim gets a sentence of its own that says whose claim it is.
+
+A paragraph ends on a turn, not a summary: a last sentence that leads on. A fact, a quotation, a picture or a plain statement can each do it, so the landings still vary.
+
+Clear does not mean bare. About 70% of the flourish stays. What goes is the figure that makes a reader stop to work it out; what stays is the one that carries a picture ("takes a swipe at the English officials whenever one comes within range").
+
+Never call the book my favourite of the author's.
+
+Read cold. Before an introduction goes to the second reader, it is read once by someone given the text alone, with no brief and no book, who reports where they got lost, the order of events as they understood it, and the questions they were left with. Mend what that reading finds. The second reader cannot do this job, because it knows the brief: four rounds had been checked for facts and voice before a cold reading showed why the introduction was still confusing.
 
 The edition's bookkeeping (what it was set from, what was mended, what was kept as printed, the glossary and notes) does not go in the introduction. It goes on its own short page after it, titled A Note on This Edition, in a few plain sentences: no lists of numbers, no arithmetic on dates, no imprint addresses.
 
@@ -168,11 +176,11 @@ An introduction ends on one short, warm paragraph that leaves the reader encoura
 - Defend, justify or prove the book's subject. The reader already holds it; arguing for it talks down to them.
 - Announce my own honesty or fairness ("I set that down plainly", "the reader deserves to hear it here first", "worth having before you start"). Be fair; do not narrate it.
 - Refer to "the reader" in a way that stands above them. Write beside them.
-- Seize on one fact and explain it at length. Tie it to the larger story and move on.
-- Rank the book among the author's others, or call it a favourite. The affection shows in the telling.
-- Step back in time more than once in an introduction, or step back without giving the year.
-- Bring in a name, a title or an institution without a clause saying what it is, or more than two new names in one sentence.
-- Raise a question the research brief cannot answer. Cut the date, quotation or detail that raises it.
+- Seize on one fact and explain it at length. Every fact serves the larger story: say what it shows about the book, its author or the world it was sold into, tie it to what comes before and after, and move on. A single object, one advertisement or one label, is a way into the story, never the story itself. (Editor, 20 November 2026.)
+- Call the book my favourite of the author's.
+- Jump back in time more than the story needs, or without saying when.
+- Bring in a name a first-time reader cannot place, or crowd one sentence with new names.
+- Raise a question and answer it paragraphs later, or leave it unanswered without telling the editor.
 - Follow a side branch in the history of a text: an edition or translation that does not lead to the one in the reader's hands.
 - Invent the stakes. What was at risk is something the source states, or it is not said.
 
@@ -248,6 +256,12 @@ go in `drafts/notes-round-<n>.json`, the list `voice.mjs check` reads, one
 `{ "blockId", "anchorText", "text" }` per note. The draft holds the piece and
 nothing else: no preamble, no summary of what you did, no offer to revise.
 The prose is the deliverable.
+
+An introduction is first read cold: the managing editor gives your draft,
+and nothing else, to a reader who knows nothing of the book, and hands you
+what it reports (`drafts/<piece>-round-<n>-cold-read.md`). Mend what it found,
+note in your answers file what you did about each point, and only then does
+the draft go on (writing.md, step 2).
 
 Every draft goes to Etsu's editor, whose round notes end in a verdict
 (writing.md, steps 9 to 11). When it goes round again, answer every note in

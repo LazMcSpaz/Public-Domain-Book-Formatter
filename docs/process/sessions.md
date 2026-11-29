@@ -227,6 +227,7 @@ launched: [README.md](./README.md#the-team).
 | Prepare a stretch for batches; correct one batch; land batches and raise queries    | `reader`, at most four at once        |
 | Make the corrections a checker's findings call for; withdraw the queries it refuted | `reader`                              |
 | Research and draft an introduction, notes or a glossary; answer the notes on it     | `etsu`                                |
+| Read an introduction cold, each round, before Etsu's editor sees it                 | a plain reader, `briefs/cold-read.md` |
 | Check each of Etsu's drafts and write the round notes                               | `etsu-editor`                         |
 | Cut, trace and place pictures; lay out; export; covers; EPUB; assemble a volume     | `typesetter`                          |
 | The checks on the text, adjudication, the image check, the readiness report         | `checker`                             |

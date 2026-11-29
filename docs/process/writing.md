@@ -125,13 +125,15 @@ per piece (`introduction`, `notes`, `edition-note` and the like):
    when nine in ten hang on proper names, the reader's own stopping places
    were not used. Etsu may run steps 3 and 5 on its own draft before handing
    it in, to save a round; only Etsu's editor's run counts.
-   **An introduction is read cold before it goes on.** The managing editor
-   gives the draft, and nothing else, to a reader with the brief
-   [docs/briefs/cold-read.md](../briefs/cold-read.md), and keeps what it
-   reports as `drafts/<piece>-round-<n>-cold-read.md`. Etsu mends what the
-   reading found, by cutting where the research brief cannot answer, before
-   the draft goes to Etsu's editor. The cold reader knows nothing of the
-   book; Etsu's editor knows the brief, so it cannot do this job.
+   **An introduction is read cold before it goes on, every round.** The
+   managing editor gives the draft, and nothing else, to a reader with the
+   brief [docs/briefs/cold-read.md](../briefs/cold-read.md), and keeps what
+   it reports as `drafts/<piece>-round-<n>-cold-read.md`, headed with the
+   commit of the draft that was read. Etsu mends what the reading found and
+   says in its answers file what it did about each point; then the draft goes
+   to Etsu's editor. The cold reader knows nothing of the book; Etsu's editor
+   knows the brief, so it cannot do this job. A reader that has seen one
+   round is no longer cold: each round gets a new one.
 3. **Check the notes mechanically** (Etsu's editor). Make the body with
    `node scripts/drive.mjs body` (its result names the `body.json` it wrote),
    or with no driver
@@ -176,11 +178,11 @@ per piece (`introduction`, `notes`, `edition-note` and the like):
    another name is noted, for Etsu to rewrite so it says the point, keeping
    the life in it.
    For an introduction, also go through the cold reading
-   (`drafts/<piece>-round-<n>-cold-read.md`) one item at a time and say of
-   each: mended, cut, or still there. Check the telling against the voice
-   card's "How an introduction is told": the opening scene, who and what and
-   the stakes, one step back in time at most, every name explained where it
-   arrives, only the thread that reaches the reader's hands.
+   (`drafts/<piece>-round-<n>-cold-read.md`) one item at a time, against
+   the draft as it now stands and Etsu's answers, and say of each: mended,
+   cut, or still there. Check the telling against the voice card's "How an
+   introduction is told". Its points are aims, not counts: note where a
+   first-time reader would be lost, not where a number is exceeded.
 9. **Round notes and verdict** (Etsu's editor), in
    `drafts/<piece>-round-<n>-notes.md`, the only file Etsu's editor writes.
    - Each note quotes the sentence exactly, says the problem, and names the
@@ -200,7 +202,7 @@ per piece (`introduction`, `notes`, `edition-note` and the like):
      round's notes and answers).
 10. **Revise** (Etsu). Answer every note in `drafts/<piece>-round-<n>-answers.md`
     (what changed, or why the sentence was kept) and write round n+1. Back
-    to step 3.
+    to step 3; an introduction is read cold again first, as in step 2.
 11. **At most three rounds.** A draft that passes goes to the owner through
     the managing editor. One whose round 3 verdict is "does not pass after
     three rounds" goes to him too, with every round's notes and answers,
