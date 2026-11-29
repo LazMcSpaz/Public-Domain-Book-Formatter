@@ -137,23 +137,32 @@ describe('a capital or figure with a bar over it', () => {
 })
 
 describe('a raised small letter', () => {
-  it('goes to the house font ahead of Cardo, so a raised "ts" is one face', () => {
-    // The made-up Cardo draws ʳ and ˢ (below U+0400), as the real one does.
+  /** A book face without the raised letters, as Libre Caslon Text is. */
+  const noRaised = (font: FontRef, cp: number): boolean =>
+    font.family === 'Book' ? cp < 0x02b0 : has(font, cp)
+
+  it('stays in the book face when that face has it', () => {
+    // The made-up book face draws everything below U+0300, ʳ and ˢ included,
+    // as EB Garamond draws every raised letter.
+    expect(faceRuns('Dʳ', 0, undefined, BOOK, has)).toBeNull()
+    expect(faceRuns('Mˢ', 0, undefined, BOOK, has)).toBeNull()
+  })
+
+  it('goes to the house font, not Cardo, when the book face lacks it', () => {
+    // The made-up Cardo draws ˢ, as the real one does; the house font wins.
     expect(has(CARDO(), 0x02e2)).toBe(true)
     const word = 'Mᵗˢ'
-    expect(cut(word, faceRuns(word, 0, undefined, BOOK, has))).toEqual([
+    expect(cut(word, faceRuns(word, 0, undefined, BOOK, noRaised))).toEqual([
       ['M', 'Book', 'regular'],
       ['ᵗˢ', HOUSE_FONT_FAMILY, 'regular']
     ])
-    expect(cut('Dʳ', faceRuns('Dʳ', 0, undefined, BOOK, has))).toEqual([
+    expect(cut('Dʳ', faceRuns('Dʳ', 0, undefined, BOOK, noRaised))).toEqual([
       ['D', 'Book', 'regular'],
       ['ʳ', HOUSE_FONT_FAMILY, 'regular']
     ])
   })
 
   it('takes the old path when the house font is not there', () => {
-    // ˢ is one the made-up Cardo draws; the book face here draws it too, so
-    // nothing moves. ᵗ no face draws, so it stays for the writer to report.
     const without = glyphs(false)
     const noBook = (font: FontRef, cp: number): boolean =>
       font.family === 'Book' ? cp < 0x02b0 : without(font, cp)

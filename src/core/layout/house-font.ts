@@ -29,14 +29,14 @@ export function isBarredCluster(cluster: string): boolean {
 }
 
 /**
- * Whether a cluster goes to the house font ahead of Cardo, whatever Cardo
- * has: a barred capital or figure, or a raised small letter (`HOUSE_RAISED`).
- * The owner's ruling of 28 November 2026 on the raised letters: _The Mahatma
- * Letters_ prints a raised "ts" together, and with Cardo first the t came
- * from the house font and the s from Cardo, two faces in one abbreviation.
+ * Whether a cluster is one raised small letter (`HOUSE_RAISED`).
+ *
+ * The owner's rulings of 28 and 29 November 2026: a raised letter is drawn by
+ * the book's own face when that face has it (EB Garamond and Junicode carry
+ * all 26); when it does not, the house font is tried ahead of Cardo, so a
+ * raised "ts" (_The Mahatma Letters_) never comes from two faces.
  */
-export function goesToHouseFirst(cluster: string): boolean {
-  if (isBarredCluster(cluster)) return true
+export function isRaisedLetter(cluster: string): boolean {
   const cp = cluster.codePointAt(0)!
   return String.fromCodePoint(cp) === cluster && RAISED.has(cp)
 }

@@ -37,7 +37,7 @@ import {
 } from 'tex-linebreak'
 import patterns from 'hyphenation.en-us'
 import { GLYPH_FALLBACK_FAMILY, HOUSE_FONT_FAMILY, type TextMeasurer } from './measure'
-import { goesToHouseFirst } from './house-font'
+import { isBarredCluster, isRaisedLetter } from './house-font'
 import { RUNT_TOLERANCE, endsOnRunt, withoutRunts, type RuntRule } from './runts'
 import type { FontRef } from './types'
 
@@ -226,10 +226,11 @@ export function visualOrder(word: string): string {
  * `GLYPH_FALLBACK_FAMILY`, in the same style, when that face can, and else in
  * `HOUSE_FONT_FAMILY`, upright, when that can; a letter's combining marks
  * travel with it. A character no face can draw stays where it was, and the
- * writer reports it. The exceptions to that order (`goesToHouseFirst`): a
- * capital or figure with a bar over it, and a raised small letter, go to the
- * house font whenever it can draw them: only there is the bar set over a
- * capital, and a raised "ts" must not be set from two faces.
+ * writer reports it. Two exceptions: a capital or figure with a bar over it
+ * (`isBarredCluster`) goes to the house font whenever it can draw it, since
+ * only there is the bar set over a capital; and a raised small letter
+ * (`isRaisedLetter`) the word's face lacks goes to the house font ahead of
+ * Cardo, so a raised "ts" is never set from two faces.
  */
 export function faceRuns(
   word: string,
@@ -248,10 +249,12 @@ export function faceRuns(
     return true
   }
   const HOUSE: FontRef = { family: HOUSE_FONT_FAMILY, style: 'regular' }
+  // Sent to the house font ahead of Cardo: a barred capital or figure always,
+  // a raised letter only when the face it would be set in lacks it.
   const barred = (cluster: string, font: FontRef): boolean =>
     hasGlyph !== undefined &&
     font.family !== HOUSE_FONT_FAMILY &&
-    goesToHouseFirst(cluster) &&
+    (isBarredCluster(cluster) || (isRaisedLetter(cluster) && !drawable(font, cluster))) &&
     drawable(HOUSE, cluster)
   const clusters = word.match(/\P{M}\p{M}*|\p{M}+/gu) ?? []
   const wordFont = fontForWord(index, spans, fallback)
