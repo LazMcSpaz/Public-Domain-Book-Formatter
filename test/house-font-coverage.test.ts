@@ -261,7 +261,7 @@ describe('a letter typed with its dot or bar after it', () => {
     let lastOld = 0
     let firstAdded = Infinity
     for (let id = 0; id < own.numGlyphs; id++) {
-      if (added.test(own.getGlyph(id).name)) firstAdded = Math.min(firstAdded, id)
+      if (added.test(own.getGlyph(id).name ?? '')) firstAdded = Math.min(firstAdded, id)
       else lastOld = id
     }
     expect(firstAdded).toBe(lastOld + 1)
