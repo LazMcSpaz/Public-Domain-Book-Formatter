@@ -74,7 +74,7 @@ The house font grows, and the places that still printed boxes go through it:
 - **The whole Russian alphabet,** capitals and small letters, 33 of each, and their small capitals. Letters that look like Latin ones are Caslon's own; the rest are put together from Caslon's strokes. The seven letters part 1 made stay exactly as they are.
 - **Seven signs that print today in a second face (Cardo)** in the middle of Caslon text: ⊕ ⊗ ∴ ∞ Ⅎ ′ →. Each is drawn from the page where your editions print it, and the house font now draws them ahead of Cardo. A book whose own face has the sign (a book set in Cardo, for one) keeps its own. Two of them, ∞ and →, are printed by none of your editions (they appear only in our notes), so they are drawn to the house face and marked "not compared with its page".
 - **The bar over a letter** is drawn as _The Theosophical Glossary_ prints it. You were told the page prints it over about 60% of the letter. Measured on the page, on all eight barred letters the book prints, it spans 82% to 108% of the letter, 96% on average; part 1 draws it at 86%, which is within that, so it is left as it is. The specimen shows the page, the bar as built and a bar of 60% side by side, so you can rule.
-- **One question for you: Sanskrit letters in running text.** The Sanskrit letters Libre Caslon Text lacks (ṇ ṃ ḷ ṝ ḹ ṁ) are now in the house font, which sets them in small-capital headings. In running text they are still set in Cardo, a second face in the middle of a word, because the outline you approved did not ask to move them. Should they switch to the house font there too? Until you say so, they stay in Cardo.
+- **One question for you: Sanskrit letters in running text.** The Sanskrit letters Libre Caslon Text lacks (ṇ ṃ ḷ ṝ ḹ ṁ) are now in the house font, which sets them in small-capital headings. In running text they are still set in Cardo, a second face in the middle of a word, because the outline you approved did not ask to move them. Should they switch to the house font there too? Until you say so, they stay in Cardo. **Ruled on 12 December 2026:** "Switch the Sanskrit letters to the house font." Done in the follow-up below.
 - **Running heads, title pages and contents lines** now go through the same fallback as the text, so a sign there prints instead of being named as a box.
 - **The design questions offer the house font** as a small-capitals face.
 - **A new test catches a sign drawn filled in** where the page has an open space inside it. Part 1 had such a fault and every test passed.
@@ -123,8 +123,56 @@ What does not change: a book that uses none of the new characters lays out exact
 
 ## Out of scope
 
-- Moving the Sanskrit letters Caslon lacks (ṇ and the rest) from Cardo to the house font in running text. The brief asks for it ("a letter from a second font in the middle of a word shows"), but the outline the owner approved does not, so in the text they stay in Cardo for now; the house font draws them in small-capital headings. It is put to the owner above, beside the bar width.
+- Moving the Sanskrit letters Caslon lacks (ṇ and the rest) from Cardo to the house font in running text. The brief asks for it ("a letter from a second font in the middle of a word shows"), but the outline the owner approved does not, so in the text they stay in Cardo for now; the house font draws them in small-capital headings. It is put to the owner above, beside the bar width. (Ruled on 12 December 2026, and done in the follow-up below.)
 - The bar over a small letter, from the brief's Part 2: no edition on the shelf prints one today.
 - The planets, the zodiac and the alchemical signs (the brief's Part 3).
 - Greek and Hebrew, which stay in Cardo.
 - Opening the e-book on a device.
+
+---
+
+# Part 2 follow-up: the Sanskrit letters in running text
+
+The owner's ruling of 12 December 2026, on part 2's question: "Switch the Sanskrit letters to the house font."
+
+## What it does (plain English, for the owner)
+
+In running text, a Sanskrit letter the book's face cannot draw used to come from Cardo, a second typeface in the middle of a word: _The Theosophical Glossary_ shows it with ṇ. Now it comes from the house font, which builds each letter from the house face's own letter and its own dot or bar, so it matches the text.
+
+- **Which letters:** the Sanskrit letters with a dot below, a dot above or a bar, small and capital: ā ī ū ṛ ṝ ḷ ḹ ṃ ṁ ḥ ṅ ñ ṭ ḍ ṇ ś ṣ. A book set in Libre Caslon Text keeps Caslon's own ā ī ū ṛ ṭ ḍ ṣ ś ḥ ṅ ñ; only the six it lacks (ṇ ṃ ḷ ṝ ḹ ṁ and their capitals) move.
+- **A letter typed with its dot or bar after it** (n followed by a separate dot, which some texts carry) is set as one letter by the house font, never split between two faces.
+- **What stays:** anything the book's own face draws, so a book set in Cardo keeps Cardo's letters; Greek and Hebrew, which stay in Cardo.
+- **Everywhere the text goes:** running text, headings, running heads, the contents and title pages, and the e-book. In the e-book, the letters with a dot and ṝ ḹ are set in the house font, since a reader's own face may lack them; ā ī ū ñ ś are left to the reader's face, which has them all.
+- **One question for you: bold and italic.** The house font has one style. In a bold or italic word it sets the letter upright and regular, the house face's own letter but not its weight or slant; Cardo matched the weight and slant but not the letter. The Glossary prints its one such letter in a bold headword, so that is where you will see it. The specimen (section 8) shows both. Until you say otherwise it is the house font, as your ruling said.
+
+What does not change: a book that uses none of these letters, or whose own face draws them, lays out exactly as before, byte for byte.
+
+## Done when (how we'll know it works; how the owner can try it)
+
+- A test lists the Sanskrit letters (core's `HOUSE_SANSKRIT`) and fails if the house font lacks one; another fails if any Latin letter followed by U+0304, U+0323 or U+0307 does not lay out as one glyph, the font's own letter where it has one, with its mark over or under it.
+- Set in a face that lacks them, the letters go to the house font ahead of Cardo; set in a face that has them, they stay; Greek and Hebrew stay in Cardo; a letter and its mark are never parted (unit tests with made-up faces, and the real faces through the PDF writer).
+- The e-book sets the letters with a dot, ṝ ḹ and a letter typed with its mark in the house font, and leaves ā ī ū ñ ś alone.
+- The specimen on the shelf (`imprint/house-font/specimen.pdf`, section 8) sets made-up lines twice, Cardo then the house font, and a bold and an italic word both ways.
+- **Nothing else moves.** The shelf's editions are exported before and after (`drive.mjs proof`) and compared byte for byte, the time of writing left out; the published ones are among them. Any book that changes is named, with where.
+- Each new test fails with its fault put back. `npm run verify` passes.
+- **The owner tries it:** he opens section 8 of the specimen, and says whether a Sanskrit letter in a bold or italic word should come from the house font, upright, or from Cardo, slanted or bold.
+
+## Modules touched
+
+- `src/core/layout/house-font.ts`: the letters (`HOUSE_SANSKRIT`, `isMarkedLetter`, `isSanskritLetter`), sent ahead of Cardo through `isHouseFirst`, and the e-book's list. `break-lines.ts`, `measure.ts`: comments.
+- `scripts/house-font/`: `marks.py` (new), `build.py`, `features.py`, `specimen.py`; the font and its README.
+- `test/`: `house-font-fallback`, `house-font-coverage`, `house-font-winding`, `house-font-pdf`, `epub-house-font`.
+- The shelf's `imprint/house-font/`: the specimen and its README, and nothing else there.
+
+## Rules/decisions that apply
+
+- Part 1's and part 2's, above: 0053 (built only by `build.py`; two builds give the same bytes), 0016.
+- Published books must not change; a live book that changes is reported, not exported again.
+- This repository is public: made-up words only.
+
+## What the build found (12 December 2026)
+
+- **pdf-lib draws glyphs, not mark positions.** A letter followed by a combining mark prints right only when the font's `ccmp` makes the two one glyph, so the font now does so for every Latin letter with U+0304 (small letters), U+0323 and U+0307: its own letter where it has one, and 86 letters put together from Caslon's letter and mark where it has not. A capital or figure with U+0304 stays the barred letter part 1 made. Every glyph the font had is unchanged.
+- **A typed pair goes to the house font even where the face has the letter.** Caslon has ā but no separate bar, so a typed a with its bar cannot be drawn by Caslon; the house font makes it ā. No edition on the shelf types a Sanskrit letter this way today.
+- **pdf.js copies a glyph made from a letter and its mark out with a space after it,** as it already did after a barred F̄. The page is drawn without one.
+- **Small capitals.** Under `smcp` and `c2sc` a typed pair turns straight into its small capital where the letter has one (ṇ, ā, Ṇ); the 86 letters put together here (none of them Sanskrit) have none, so under small capitals such a pair is the plain letter's small capital with the mark after it.

@@ -375,28 +375,19 @@ describe('the house font has no sign or letter filled in', () => {
     expect(wrong).toEqual([])
   })
 
-  it('keeps the holes of a letter when a bar is set over it', () => {
-    const wrong: string[] = []
-    for (const ch of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789') {
-      const barred = HOUSE.layout(`${ch}̄`).glyphs
-      const want = holesOf(HOUSE, HOUSE.glyphForCodePoint(cp(ch)))
-      const got = holesOf(HOUSE, barred[0]!)
-      if (barred.length !== 1 || got !== want) wrong.push(`${ch}: ${got}, not ${want}`)
+  it('keeps the holes of a letter when a bar or a dot is set over or under it', () => {
+    // A barred capital or figure, and a letter typed with its dot or bar
+    // (core's isMarkedLetter): the mark must not close a space or open one.
+    const pairs = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'].map((c) => `${c}\u0304`)
+    for (const c of 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz') {
+      pairs.push(`${c}\u0323`, `${c}\u0307`, ...(c === c.toLowerCase() ? [`${c}\u0304`] : []))
     }
-    expect(wrong).toEqual([])
-  })
-
-  it('keeps the holes of a letter when a dot or a bar is typed after it', () => {
-    // Each letter and mark the font sets as one (core's isMarkedLetter): the
-    // dot or bar must stand clear of the letter, not close a space or open one.
     const wrong: string[] = []
-    for (const ch of 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz') {
-      for (const mark of ['\u0323', '\u0307', ...(ch === ch.toLowerCase() ? ['\u0304'] : [])]) {
-        const run = HOUSE.layout(`${ch}${mark}`).glyphs
-        const want = holesOf(HOUSE, HOUSE.glyphForCodePoint(cp(ch)))
-        const got = run.length === 1 ? holesOf(HOUSE, run[0]!) : -1
-        if (got !== want) wrong.push(`${ch} ${hex(cp(mark))}: ${got}, not ${want}`)
-      }
+    for (const pair of pairs) {
+      const run = HOUSE.layout(pair).glyphs
+      const want = holesOf(HOUSE, HOUSE.glyphForCodePoint(cp(pair)))
+      const got = run.length === 1 ? holesOf(HOUSE, run[0]!) : -1
+      if (got !== want) wrong.push(`${pair}: ${got}, not ${want}`)
     }
     expect(wrong).toEqual([])
   })
