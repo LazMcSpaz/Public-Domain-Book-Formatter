@@ -5,10 +5,11 @@
  * Built from the book file rather than from a run, and parsed back out of the
  * serialized JSON on the way, so a card can never describe a book file that
  * would not load. One builder and one layout, because a card goes up through
- * four doors: the app's save, a flush of its outbox, `drive.mjs card` and
- * `scripts/shelf-card.ts`. A shelf whose cards were written two ways would list
- * the same book differently depending on which door it went up through, and a
- * card rewritten by another door would come back as a whole-file diff.
+ * five doors: the app's save, a flush of its outbox, `drive.mjs card`,
+ * `scripts/shelf-card.ts` and `scripts/shelf-new-book.ts`. A shelf whose cards
+ * were written two ways would list the same book differently depending on
+ * which door it went up through, and a card rewritten by another door would
+ * come back as a whole-file diff.
  *
  * Pure: a book file's text in, a card and its text out.
  */

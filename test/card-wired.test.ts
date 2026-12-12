@@ -2,10 +2,11 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 /**
- * A catalogue card goes up through four doors: the app's save (`pushBook`), a
- * flush of its outbox (`writeCard`), `drive.mjs card` and
- * `scripts/shelf-card.ts`. `test/shelf-card.test.ts` runs the script; the other
- * three run in a browser, so this pins their wiring: each builds the card with
+ * A catalogue card goes up through five doors: the app's save (`pushBook`), a
+ * flush of its outbox (`writeCard`), `drive.mjs card`, `scripts/shelf-card.ts`
+ * and `scripts/shelf-new-book.ts`. `test/shelf-card.test.ts` and
+ * `test/shelf-new-book.test.ts` run the two scripts; the other three run in a
+ * browser, so this pins the wiring of all five: each builds the card with
  * core's `catalogueCard` and writes it with core's `cardText`, and none lays
  * one out by hand. Take any link out and this fails, so two doors cannot drift
  * into two layouts and turn every card the other rewrites into a whole diff.
@@ -15,6 +16,7 @@ const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.ur
 const DOORS = {
   'scripts/drive.mjs': read('scripts/drive.mjs'),
   'scripts/shelf-card.ts': read('scripts/shelf-card.ts'),
+  'scripts/shelf-new-book.ts': read('scripts/shelf-new-book.ts'),
   'src/platform/browser/shelf.ts': read('src/platform/browser/shelf.ts'),
   'src/platform/browser/shelf-outbox.ts': read('src/platform/browser/shelf-outbox.ts'),
   'src/platform/browser/shelf-save.ts': read('src/platform/browser/shelf-save.ts')
@@ -39,6 +41,13 @@ describe('every door builds and writes the card the same way', () => {
     const script = DOORS['scripts/shelf-card.ts']
     expect(script).toMatch(/import \{ cardText, catalogueCard \} from '@core\/sync'/)
     expect(script).toMatch(/writeFileSync\(target, cardText\(card\)\)/)
+  })
+
+  it('shelf-new-book.ts builds with core and writes core’s text', () => {
+    const script = DOORS['scripts/shelf-new-book.ts']
+    expect(script).toMatch(/import \{ cardText, catalogueCard \} from '@core\/sync'/)
+    expect(script).toMatch(/const card = catalogueCard\(key, json, scan\)/)
+    expect(script).toMatch(/writeFileSync\(resolve\(dir, 'about\.json'\), cardText\(card\)\)/)
   })
 
   it('the app’s save and its outbox write core’s text', () => {
