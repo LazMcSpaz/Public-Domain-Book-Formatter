@@ -3345,9 +3345,9 @@ export function layout(
    * The picture waiting for the next page (`floatPictures`, `./keeps`): it
    * would not fit in what was left of the page it was reached on, so the text
    * after it fills that page and it heads the next. One waits at a time, and
-   * only while no plate waits for its leaf, so it lands one page from its
-   * place in the text: `mayWait` lets it wait only where nothing else would
-   * need that page first.
+   * only while no plate waits for its leaf: `mayWait` lets it wait only where
+   * nothing else would need that page first, so all that comes up on the page
+   * it waits on lands on the next at the latest.
    */
   let waitingPicture: Flowable | null = null
   const keepFirst = keepsFirstLines(profile)

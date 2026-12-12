@@ -488,10 +488,12 @@ export function styleQuestions(
       prompt: 'Let the text run on past a picture that will not fit at the foot of a page?',
       help:
         'The page fills with the text that follows, and the picture opens the next page, ' +
-        'instead of the page ending short with white under the text. A picture moves one ' +
-        'page at most, never into the next chapter: where a plate, or a second picture too ' +
-        'big to go under it, comes up on the same page, the page ends short as before. It ' +
-        'moves pages, so a book already printed keeps it off.',
+        'instead of the page ending short with white under the text. It never goes into ' +
+        'the next chapter, and it waits only where nothing else on the page is held back ' +
+        'by it: where a plate, or another picture too big to go under it, comes up on the ' +
+        'same page, the page ends short as before. The text after it moves up, so a later ' +
+        'picture or plate can fall on another page than it does with this off, usually ' +
+        'earlier. It moves pages, so a book already printed keeps it off.',
       defaultValue: profile.floatPictures
     },
     {

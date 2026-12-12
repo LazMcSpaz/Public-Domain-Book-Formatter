@@ -8,12 +8,16 @@
  *   there, leaving its foot empty: half a page of white before the plate on
  *   two pages of _The Theosophical Glossary_. With the setting, the picture
  *   waits, the text after it fills the page, and the picture opens the next
- *   page, as LaTeX floats a figure to the top of the next page. It moves one
- *   page at most and never into the next chapter, because it waits only
- *   when nothing else needs that page first (`mayWait`): never while a plate
- *   waits for its leaf, nor where another picture or a plate would come up on
- *   the same page and not fit under it. There the page ends short, as it does
- *   with the setting off. A picture on a leaf of its own already waited so
+ *   page, as LaTeX floats a figure to the top of the next page, never past a
+ *   chapter opening. It waits only when nothing else needs that page first
+ *   (`mayWait`): never while a plate waits for its leaf, nor where a plate,
+ *   or a picture that would not fit under it with those sharing its place,
+ *   would come up on the same page. There the page ends short, as it does
+ *   with the setting off. So all that comes up on the page a picture waits
+ *   on lands on the next page at the latest. Further on, the text stands a
+ *   few lines earlier than with the setting off, so a later picture or plate
+ *   may fall on another page, earlier or later, as it would after any change
+ *   to the text above it. A picture on a leaf of its own already waited so
  *   (`floating` in `layout`).
  * - **A paragraph's first line never stands alone** (`keepFirstLines`). The
  *   engine keeps a paragraph's first line off the foot of a page and its last
@@ -72,18 +76,26 @@ export interface Keepable {
 
 /**
  * Whether a picture that will not fit in what is left of the page may wait
- * for the next and still land one page from its place in the text.
- * `following` is the run of the book, read from `from`; `room` the lines the
- * page can still take; `pageSlots` the lines of an empty page.
+ * to head the next, the text after it filling this one, with nothing that
+ * comes up on this page pushed a page further by it. `following` is the run
+ * of the book, read from `from`; `room` the lines the page can still take;
+ * `pageSlots` the lines of an empty page.
  *
  * Waiting, the picture heads the next page, so nothing else may need that
  * page first. It may wait when a chapter opens or the book ends before the
  * next picture or plate, or when the lines before that one are more than the
- * page can take, so that it comes up on a later page; or when that one is a
- * picture that fits under it at the head of the next page. It may not when a
- * plate or a picture too tall to go under it would come up on this page: the
- * page would end there, the waiting picture would take the next, and that
- * one would land two pages from its place.
+ * page can take, so that it comes up on a later page. It may not when a
+ * plate would come up on this page: the page would end there, the waiting
+ * picture would take the next, and the plate the one after, two pages from
+ * its place.
+ *
+ * When a picture comes up on this page, it goes under the waiting one at the
+ * head of the next, and so does every picture that shares its place in the
+ * text, with no text between them. The waiting picture may wait only if each
+ * of them fits under those above it, and no plate is among them: one that
+ * did not fit would end that page and take the one after, two pages from its
+ * place. The first text after them, a chapter opening or the end of the book
+ * closes the group.
  */
 export function mayWait(
   picture: Keepable,
@@ -93,16 +105,27 @@ export function mayWait(
   pageSlots: number
 ): boolean {
   let lines = 0
-  for (let j = from; j < following.length; j++) {
+  let j = from
+  for (; j < following.length; j++) {
     const next = following[j]!
     if (next.startsChapter) return true
     if (next.ownPage) return false
-    if (next.floats) {
-      const under = picture.lines.length + picture.spaceAfter
-      return fitsInRest(next, under, picture.spaceAfter, pageSlots)
-    }
+    if (next.floats) break
     lines += next.lines.length
     if (lines > room) return true
+  }
+  // The group that would go under the waiting picture, read item by item:
+  // `pile` is the slot below what is stacked so far, as `layout` counts it.
+  let pile = picture.lines.length + picture.spaceAfter
+  let spacedAfter = picture.spaceAfter
+  for (; j < following.length; j++) {
+    const next = following[j]!
+    if (next.startsChapter) return true
+    if (next.ownPage) return false
+    if (!next.floats && next.lines.length > 0) return true
+    if (next.floats && !fitsInRest(next, pile, spacedAfter, pageSlots)) return false
+    pile += Math.max(0, next.spaceBefore - spacedAfter) + next.lines.length + next.spaceAfter
+    spacedAfter = next.spaceAfter
   }
   return true
 }
