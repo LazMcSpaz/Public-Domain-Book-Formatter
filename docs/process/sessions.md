@@ -23,8 +23,11 @@ On the shelf, today: `books/<dir>/book.json` is the book and every decision;
 (ledger, corrections, queries, rulings, glossary, introduction); the `*.pdf`
 beside it is the **exported** edition, not the scan. The scan is
 `scans/<sha256>.pdf`, named in `book.json` under `scan.path`. The voice card
-is `voice/etsu-t-dhent.json`; `RULINGS.md` holds the standing rulings every
-book inherits. `work/runs/` holds the status notes, one file per run of an
+is `voice/etsu-t-dhent.json`; beside it are the owner's judgments on the
+writing (`voice/judgments.md`), the writing method (`voice/writing-method.md`)
+and the press's counted habits (`voice/counted.json`)
+([writing.md](./writing.md#the-writing-method)). `RULINGS.md` holds the
+standing rulings every book inherits. `work/runs/` holds the status notes, one file per run of an
 agent ([below](#status-notes-what-you-are-doing-on-the-shelf)).
 
 ## Before you start
@@ -251,6 +254,18 @@ launched: [README.md](./README.md#the-team).
 - **Questions go to the owner as the role raised them**, with its suggested
   answers and none chosen. His answer goes back to the role in its next run.
   Sign-off lines in the ledger are written only on his word.
+- **Record every reaction the owner gives to a piece of writing**, for or
+  against, in the shelf's `voice/judgments.md` the same day, as its head
+  says: the passage quoted exactly, his words exactly, the date and where he
+  said them. Never tidy his words into a rule or record your own taste as
+  his; your reading of what he meant goes on its own line, marked as yours.
+  A bare "better" is still recorded against the piece it was said about: ask
+  him once what made it work, and carry on if he does not say. A new
+  judgment that contradicts an old one stands, and the old is moved to
+  Superseded, never deleted. Commit it with the ledger entry.
+- **Brief Etsu with the facts and the reader, never with the gap** ("the
+  chapter leaves this out, supply it"): a writer narrates its brief back as
+  an opening ([writing.md](./writing.md), step 2).
 - **Your own work leaves notes too**, as `--role managing-editor`: putting
   a passed draft, the fact-check flags or the listing pack to the owner is an
   `ask` naming the file he must open.

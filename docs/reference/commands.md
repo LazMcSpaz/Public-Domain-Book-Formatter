@@ -364,6 +364,18 @@ because }`. Not rulings: only the editor picking one files anything. Write
   the tradition, dismissals, banned phrases, reading directions, dashes, the
   reading grade and flat stretches; exit 1 means a person reads the flagged
   passages.
+- `python3 scripts/writing/prose_lint.py <piece> [more …] --counted <shelf>/voice/counted.json --against '<shelf>/books/*/introduction.md'`:
+  the project's copy of the owner's writing skill's check
+  (`.claude/skills/writing-without-tells/`). Fails an opening that restates,
+  announces, names a gap or counts ahead, and a piece that opens with the
+  same three words as one before it; counts the skill's habits and the
+  shelf's own (`--counted`), per piece and across the set; lists every first
+  sentence so the openings are read as a set. `--against` adds approved
+  pieces for the set rules only (quote the pattern; repeat it for each more).
+  Reads plain-text drafts, introduction sheets, a glossary draft (a piece per
+  entry) and a notes list (a piece per note). Exit 1: a new piece failed;
+  2: a file it could not read. How it is used: `docs/process/writing.md`,
+  step 5.
 - `node scripts/drive.mjs answers a.json`: merges design and edition answers
   into the open book. `save` writes them to `book.json`. Refuses design
   answers that would replace the house look a book with no design inherits

@@ -21,9 +21,9 @@ over an existing one (start from the glossary in `book.json`).
 - **Etsu's editor**: the `etsu-editor` agent
   ([.claude/agents/etsu-editor.md](../../.claude/agents/etsu-editor.md)).
   Runs every checking pass on each round's draft of the whole glossary (the
-  merge check, the audit, flatness, plain language, the quotations and facts
-  against the packets, the entry rules) and writes round notes. It never
-  edits the draft.
+  merge check, the audit, the tells across the glossary, flatness, plain
+  language, the quotations and facts against the packets, the entry rules)
+  and writes round notes. It never edits the draft.
 - **The owner** decides the cut list, approves the glossary and decides every
   fact-check flag.
 - The **typesetter** re-exports the book once the glossary is landed
@@ -91,7 +91,14 @@ rounds.
    the entry rules). Each returns `{ "<Head>": "<b>Head.</b> …" }` for every
    entry in its packet; one also writes `"__preamble__"` (G6). Each reply is
    kept as `drafts/glossary-replies/out-<k>.json`, `<k>` being its packet's
-   number.
+   number. Each writer works to the short form of the owner's writing method
+   ([writing.md](./writing.md#the-writing-method)), after reading
+   `voice/judgments.md`: the reader has just met the word in the author's
+   sentence and turned to the back; the material is the packet, and an entry
+   whose packet gives nothing beyond a dictionary sense is named in the run's
+   report, not padded; the stake shows in what the entry chooses and
+   stresses, since the first person is rare here; the plan is which of the
+   author's uses gets the room. The script is G5's.
 4. **G4, merge into the round's draft** (Etsu):
    `npx vite-node --config vitest.config.ts scripts/glossary-merge.ts <book.json> --out <book-dir>/drafts/glossary-round-<n>.txt --packets <book-dir>/drafts/glossary-packets [--drop "<Head>" …] <book-dir>/drafts/glossary-replies/out-*.json`,
    with a `--drop` for each cut on the owner's cut list.
@@ -112,6 +119,13 @@ rounds.
      changed after the merge, and is a note;
    - the audit:
      `node scripts/voice.mjs audit <book-dir>/drafts/glossary-round-<n>.txt --name "Etsu T. Dhent" --shelf ~/Public-Domain-Books-Storage`;
+   - **the tells across the glossary**, beside the audit:
+     `python3 scripts/writing/prose_lint.py <book-dir>/drafts/glossary-round-<n>.txt --counted ~/Public-Domain-Books-Storage/voice/counted.json`,
+     which reads each entry, and the preamble, as a piece. Its findings are
+     read as in [writing.md](./writing.md), step 5, against the voice card:
+     a shape the card's GLOSSARIES section asks for (a person's entry opening
+     on who they were, a second sentence on what the word means in this
+     author) is not a note, because the card wins;
    - **read the doctrinal entries end to end for flatness**;
    - **the plain-language pass**, given `docs/briefs/glossary-oblique.md`. It
      hunts one class only: lines that make the reader work out the point (the
