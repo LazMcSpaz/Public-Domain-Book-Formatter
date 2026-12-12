@@ -96,8 +96,20 @@ describe('the e-book and the house font', () => {
     )
   })
 
+  it("sets a Sanskrit letter a reader's face may lack, and a letter typed with its dot, in it", () => {
+    // The owner's ruling of 12 December 2026, as part 2 did for the signs.
+    const files = epubOf(['A made-up Nirvāṇa and a typed Chandraman\u0323am, in plain words.'])
+    expect(files.has('OEBPS/fonts/LibriVetusHouse-Regular.ttf')).toBe(true)
+    const chapter = [...files.entries()].find(([n]) => /c001\.xhtml$/u.test(n))![1].toString()
+    expect(chapter).toContain(
+      'A made-up Nirvā<span class="lvh">ṇ</span>a and a typed ' +
+        'Chandrama<span class="lvh">n\u0323</span>am, in plain words.'
+    )
+  })
+
   it('gives a book that uses none of them no font, no rule and no span', () => {
-    const files = epubOf(['Plain words, and Greek: λόγος.'])
+    // ā ī ū ñ ś are left to the reader's face, which has them.
+    const files = epubOf(['Plain words, Greek: λόγος, and Āśrama, Sūtra, Īśvara and Saññā.'])
     expect([...files.keys()].some((n) => n.includes('fonts/'))).toBe(false)
     expect(files.get('OEBPS/content.opf')!.toString()).not.toContain('font')
     expect(files.get('OEBPS/style.css')!.toString()).not.toContain('Libri Vetus House')
