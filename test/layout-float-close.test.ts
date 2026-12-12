@@ -1,9 +1,11 @@
 /**
  * `floatPictures` with pictures and plates reached close together
  * (docs/specs/glossary-layout.md). A picture waits for the next page only
- * where nothing else needs that page first, so each picture lands within one
- * page of where it lands with the setting off; and every picture stays inside
- * the text block, under no text, in the order of the text.
+ * where nothing else needs that page first: it heads that page, and all that
+ * comes up on the page it waited on lands there at the latest. In these books
+ * each picture lands within one page of where it lands with the setting off,
+ * and every picture stays inside the text block, under no text, in the order
+ * of the text.
  *
  * Made-up books, measured with the fixed-width measurer, each walked down the
  * page an entry at a time so every case is met wherever the page ends. The
