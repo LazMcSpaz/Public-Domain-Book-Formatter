@@ -4,18 +4,26 @@ It changes nothing. The skill, its method and its sources are in .claude/skills/
 (SKILL.md, references/research.md). This copy keeps the skill's patterns word for word
 (test/prose-lint.test.ts holds it to that) and adds what this press needs, each part marked "Project:":
 
-  --counted FILE  extra counted habits, read at run time. The shelf keeps the press's own in
+  --counted FILE  extra habits, read at run time. The shelf keeps the press's own in
                   voice/counted.json, so no editorial phrasing enters this public repository:
-                  {"counted": [{"name": "...", "pattern": "...", "allowance": 1, "pieces": 1}]}.
-                  "allowance" is per piece, as in COUNTED. "pieces", if given, is how many pieces of
-                  the whole run may use the habit before it is shown under ACROSS THE SET.
-                  "from" may say where the habit came from; the script does not read it.
+                  {"counted": [{"name": "...", "pattern": "...", "allowance": 1, "pieces": 1}],
+                   "opening": [{"name": "...", "pattern": "..."}]}.
+                  A "counted" habit is counted as in COUNTED: "allowance" is per piece; "pieces", if
+                  given, is how many pieces of the whole run may use it before it is shown under
+                  ACROSS THE SET. An "opening" fails a piece as the skill's own OPENING patterns do,
+                  when found in its first two sentences. "from" may say where an entry came from; the
+                  script does not read it. Either list may be left out, not both.
   --against PATH  approved pieces, a file or a pattern, as often as needed. They are listed among the
                   openings and take part in the set rules, but their own findings are not printed and
                   do not fail the run.
+  The skill's own counted habits are counted across the set too, as its "habits to watch, across a
+  set of pieces" ask: one is shown under ACROSS THE SET when SET_MIN or more pieces of the run use it
+  and they are at least SET_SHARE of all the pieces read (approved ones included), one of them new.
+  A new piece named under ACROSS THE SET is not counted clean.
   The shelf's own files are read as they are: a plain-text draft (a paragraph a line, <i> and <b>), an
   introduction sheet (its rule line, italic note and signature left out), a glossary draft (a piece
-  per "<b>Head.</b>" entry) and a list of notes in JSON (a piece per note).
+  per "<b>Head.</b>" entry) and a list of notes in JSON (a piece per note). A single capital and a full
+  stop, as in "Herbert A. Smith", is read as an initial, not as the end of a sentence.
 
     python3 scripts/writing/prose_lint.py [--counted counted.json] [--against 'books/*/introduction.md'] draft.txt [more ...]
 
@@ -24,9 +32,11 @@ Give it every piece of the project at once, so the openings can be read as a set
 
 A piece FAILS when an opening pattern is found in its first two sentences, or when it opens with the
 same three words as a piece before it. Everything else is counted and shown, because a contrast or a
-list of three is sometimes right. Exit code 1 when a piece fails; 2 when a file cannot be read.
+list of three is sometimes right. Exit code 1 when a new piece fails, and for nothing else; 2 when
+the script cannot judge (a file it cannot read, a counted file it cannot trust, or any error), so a 2
+is never a verdict on a piece. Its output is UTF-8 whatever the console's code page.
 """
-import argparse, glob, json, os, re, statistics, sys
+import argparse, glob, json, math, os, re, statistics, sys, traceback
 
 # Fatal in the first two sentences of a piece.
 OPENING = [
@@ -57,6 +67,10 @@ TAGS = re.compile(r"</?(i|b|sc)>|\*+")  # our own tags, and markdown emphasis
 ENTRY = re.compile(r"^<b>(.+?)\.?</b>\s*")  # a glossary entry's head
 STOP = re.compile(r"[.!?:;][\"'”’)\]]*\s*$")  # a line that ends a sentence
 FIELDS = ("name", "pattern", "allowance", "pieces", "from")
+OPENING_FIELDS = ("name", "pattern", "from")
+# Project: the skill's own counted habits, counted across the set (see the head of this file).
+SET_MIN, SET_SHARE = 3, 0.25
+NOW = []  # Project: the file being read, named if the script stops on an error
 
 
 def refuse(message):
@@ -111,17 +125,19 @@ def prose(lines):
 
 def sentences(text):
     text = re.sub(r"\s+", " ", text)
-    return [s.strip() for s in re.split(r"(?<=[.!?])[”\"]?\s+(?=[A-Z“\"])", text) if s.strip()]
+    # Project: (?<!\b[A-Z]\.) keeps an initial ("Herbert A. Smith") inside its sentence.
+    return [s.strip() for s in re.split(r"(?<=[.!?])(?<!\b[A-Z]\.)[”\"]?\s+(?=[A-Z“\"])", text) if s.strip()]
 
 
-def check(path, habits):
+def check(path, habits, openings):
+    NOW[:] = [path]
     rows = []
     for title, lines in pieces(path):
         paras = prose(lines)
         if not paras: continue
         sents = sentences(" ".join(paras))
         fails = []
-        for name, pat in OPENING:
+        for name, pat in openings:
             for s in sents[:2]:
                 if re.search(pat, s, re.I if not pat.startswith("^") else 0):
                     fails.append(name); break
@@ -148,34 +164,44 @@ def check(path, habits):
 
 
 def load_counted(path):
-    """Project: the extra counted habits in a JSON file, every one checked before any piece is read."""
+    """Project: the extra habits in a JSON file, every one checked before any piece is read. Gives the
+    counted habits and the openings."""
     try:
         with open(path, encoding="utf8") as f: data = json.load(f)
     except (OSError, ValueError) as e:
         refuse("cannot read the counted habits in %s: %s" % (path, e))
-    items = data.get("counted") if isinstance(data, dict) else None
-    if not isinstance(items, list): refuse('%s has no "counted" list' % path)
-    out, names = [], {name for name, _, _ in COUNTED}
-    for i, h in enumerate(items, 1):
-        at = "%s, habit %d" % (path, i)
-        if not isinstance(h, dict): refuse(at + " is not an object")
-        odd = sorted(set(h) - set(FIELDS))
-        if odd: refuse("%s has an unknown field: %s (the fields are %s)" % (at, ", ".join(odd), ", ".join(FIELDS)))
-        name, pat = h.get("name"), h.get("pattern")
-        if not isinstance(name, str) or not name.strip(): refuse(at + ' has no "name"')
-        if name in names: refuse('%s: the name "%s" is used twice' % (at, name))
-        names.add(name)
-        if not isinstance(pat, str) or not pat: refuse(at + ' has no "pattern"')
-        try:
-            if re.search(pat, "") is not None: refuse('%s: its "pattern" matches nothing at all, so it would count everywhere' % at)
-        except re.error as e:
-            refuse('%s: its "pattern" is not a regular expression (%s)' % (at, e))
+    if not isinstance(data, dict) or ("counted" not in data and "opening" not in data):
+        refuse('%s has no "counted" or "opening" list' % path)
+    names = {name for name, _, _ in COUNTED} | {name for name, _ in OPENING}
+
+    def entries(key, kind, fields):
+        items = data.get(key, [])
+        if not isinstance(items, list): refuse('%s: its "%s" is not a list' % (path, key))
+        for i, h in enumerate(items, 1):
+            at = "%s, %s %d" % (path, kind, i)
+            if not isinstance(h, dict): refuse(at + " is not an object")
+            odd = sorted(set(h) - set(fields))
+            if odd: refuse("%s has an unknown field: %s (the fields are %s)" % (at, ", ".join(odd), ", ".join(fields)))
+            name, pat = h.get("name"), h.get("pattern")
+            if not isinstance(name, str) or not name.strip(): refuse(at + ' has no "name"')
+            if name in names: refuse('%s: the name "%s" is used twice' % (at, name))
+            names.add(name)
+            if not isinstance(pat, str) or not pat: refuse(at + ' has no "pattern"')
+            try:
+                if re.search(pat, "") is not None: refuse('%s: its "pattern" matches nothing at all, so it would match every piece' % at)
+            except re.error as e:
+                refuse('%s: its "pattern" is not a regular expression (%s)' % (at, e))
+            yield at, h
+
+    habits = []
+    for at, h in entries("counted", "habit", FIELDS):
         for key in ("allowance", "pieces"):
             v = h.get(key)
             if (key == "allowance" or v is not None) and not (type(v) is int and v >= 0):
                 refuse('%s: its "%s" is not a whole number, 0 or more' % (at, key))
-        out.append((name, pat, h["allowance"], h.get("pieces")))
-    return out
+        habits.append((h["name"], h["pattern"], h["allowance"], h.get("pieces")))
+    openings = [(h["name"], h["pattern"]) for _, h in entries("opening", "opening", OPENING_FIELDS)]
+    return habits, openings
 
 
 def files(patterns):
@@ -188,16 +214,19 @@ def files(patterns):
 def main():
     ap = argparse.ArgumentParser(prog="prose_lint.py", description="Checks prose for the habits that make machine-written pieces read alike.")
     ap.add_argument("pieces", nargs="*", metavar="piece")
-    ap.add_argument("--counted", metavar="FILE", help="extra counted habits, in JSON")
+    ap.add_argument("--counted", metavar="FILE", help="extra counted habits and openings, in JSON")
     ap.add_argument("--against", action="append", default=[], metavar="PATH", help="approved pieces, read for the set rules only")
     a = ap.parse_args()
     paths = files(a.pieces)
     if not paths: refuse("usage: python3 scripts/writing/prose_lint.py [--counted FILE] [--against PATH] draft.md [more.md ...]")
     mine = {os.path.realpath(p) for p in paths}
     approved = [p for p in files(a.against) if os.path.realpath(p) not in mine]
-    habits = [(n, p, allow, None) for n, p, allow in COUNTED] + (load_counted(a.counted) if a.counted else [])
-    rows = [dict(r, approved=True) for p in approved for r in check(p, habits)]
-    rows += [dict(r, approved=False) for p in paths for r in check(p, habits)]
+    extra, more = load_counted(a.counted) if a.counted else ([], [])
+    habits = [(n, p, allow, None) for n, p, allow in COUNTED] + extra
+    openings = OPENING + more
+    rows = [dict(r, approved=True) for p in approved for r in check(p, habits, openings)]
+    rows += [dict(r, approved=False) for p in paths for r in check(p, habits, openings)]
+    NOW.clear()
     titles = [r["title"] for r in rows]
     for r in rows:  # Project: a heading every introduction shares is named by its folder instead
         where = os.path.basename(os.path.dirname(os.path.abspath(r["file"])))
@@ -219,18 +248,40 @@ def main():
         for f in r["fails"]: print("      opening: " + f); bad += 1
         for c in r["counted"]: print("      over allowance: " + c)
         for s in r["shape"]: print("      shape: " + s)
-    across = []  # Project: a counted habit with "pieces" is counted across the whole set too
+    # Project: counted across the whole set: the skill's own habits by SET_MIN and SET_SHARE, the
+    # shelf's by their "pieces", where the file gives it.
+    skill, across = {name for name, _, _ in COUNTED}, []
+    share = max(SET_MIN, math.ceil(SET_SHARE * len(rows))) - 1
     for name, _, _, most in habits:
+        if name in skill: most = share
         if most is None: continue
         users = [r for r in rows if r["uses"][name]]
         if len(users) > most and any(not r["approved"] for r in users):
-            across.append("%s: in %d pieces (allowance %d): %s" % (name, len(users), most, ", ".join(r["label"] for r in users)))
+            for r in users: r["across"] = True
+            across.append("%s: in %d of %d pieces (allowance %d): %s" % (name, len(users), len(rows), most, ", ".join(r["label"] for r in users)))
     if across:
         print(); print("ACROSS THE SET")
         for line in across: print("  note  " + line)
-    clean = sum(1 for r in new if not (r["fails"] or r["counted"] or r["shape"]))
-    print(); print("%d pieces, %d clean, %d with a failed opening." % (len(new), clean, sum(1 for r in new if r["fails"]))
+    clean = sum(1 for r in new if not (r["fails"] or r["counted"] or r["shape"] or r.get("across")))
+    named = sum(1 for r in new if r.get("across"))
+    print(); print("%d pieces, %d clean, %d with a failed opening%s." % (len(new), clean, sum(1 for r in new if r["fails"]),
+                                                                      ", %d named across the set" % named if named else "")
                    + (" %d approved pieces read for the set rules." % (len(rows) - len(new)) if approved else ""))
     sys.exit(1 if bad else 0)
 
-main()
+
+def run():
+    """Project: output in UTF-8 whatever the console's code page, and exit 2, never 1, on any error,
+    so that 1 means only that a new piece failed."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"): stream.reconfigure(encoding="utf-8")
+    try:
+        main()
+    except Exception as e:
+        traceback.print_exc()
+        print("prose_lint.py stopped%s: %s: %s. Exit 2: no piece was judged."
+              % (" while reading " + NOW[0] if NOW else "", type(e).__name__, e), file=sys.stderr)
+        sys.exit(2)
+
+
+run()

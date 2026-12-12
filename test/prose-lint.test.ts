@@ -4,11 +4,13 @@
  * editor runs it, on made-up pieces in a temporary folder. It needs
  * `python3`, which CI has for `harness/check.py`.
  *
- * Each addition the project made is held here: the extra counted habits read
- * from a file, approved pieces read for the set rules only, and the shelf's
- * own files (introduction sheets, glossary drafts, notes) read as prose. The
- * skill's own patterns stay word for word, and Etsu and Etsu's editor preload
- * a skill that is really there.
+ * Each addition the project made is held here: the extra counted habits and
+ * openings read from a file, the skill's own habits counted across the set,
+ * approved pieces read for the set rules only, the shelf's own files
+ * (introduction sheets, glossary drafts, notes) read as prose, initials kept
+ * inside their sentence, UTF-8 output and exit 2 on any error. The skill's own
+ * patterns stay word for word, and Etsu and Etsu's editor preload a skill that
+ * is really there.
  */
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
@@ -38,6 +40,12 @@ function lint(args: string[]) {
   const r = spawnSync('python3', ['-I', SCRIPT, ...args], { cwd: dir, encoding: 'utf8' })
   expect(r.error, 'python3 must be on the path').toBeUndefined()
   return { status: r.status, out: r.stdout, err: r.stderr }
+}
+
+/** The lines of the ledger of openings that name a piece. */
+function ledger(out: string, name: string): string[] {
+  const head = out.split('\n\n').slice(1, 2).join('')
+  return head.split('\n').filter((line) => line.slice(2).startsWith(name))
 }
 
 // A piece that breaks no rule: varied sentences, a named case, no tidy closer.
@@ -74,6 +82,9 @@ describe('the project copy of prose_lint.py', () => {
     expect(r.status).toBe(1)
     expect(r.out).toMatch(/^FAIL {2}restating\.txt/mu)
     expect(r.out).toContain('opening: looks back at what was read')
+    // Only the second sentence names the gap and says what the page supplies.
+    expect(r.out).toContain('opening: names the gap')
+    expect(r.out).toContain('opening: announces what the piece will do')
     expect(r.out).toContain('1 pieces, 0 clean, 1 with a failed opening.')
   })
 
@@ -103,7 +114,7 @@ describe('the project copy of prose_lint.py', () => {
     const piece = put('set/new.txt', `${LANTERN}\n`)
     const r = lint(['--counted', habits, '--against', old, piece])
     expect(r.out).toContain(
-      'ACROSS THE SET\n  note  made-up habit: the lantern: in 2 pieces (allowance 1): approved.txt, new.txt'
+      'ACROSS THE SET\n  note  made-up habit: the lantern: in 2 of 2 pieces (allowance 1): approved.txt, new.txt'
     )
     expect(r.status).toBe(0)
     // Used by approved pieces alone, it is their history, not the new piece's.
@@ -112,6 +123,128 @@ describe('the project copy of prose_lint.py', () => {
     expect(
       lint(['--counted', habits, '--against', old, '--against', other, plain]).out
     ).not.toContain('ACROSS THE SET')
+  })
+
+  it('does not count a new piece clean when it is named across the set', () => {
+    const habits = put(
+      'counted-clean.json',
+      JSON.stringify({ counted: [{ ...COUNTED.counted[0], allowance: 2, pieces: 1 }] })
+    )
+    const once = CLEAN.replace(
+      'Each spring he counted the queens.',
+      'Each spring he lit a lantern.'
+    )
+    const old = put('clean-set/old.txt', `${once.replace('Brother Anselm', 'Sister Agnes')}\n`)
+    const piece = put('clean-set/new.txt', `${once}\n`)
+    const r = lint(['--counted', habits, '--against', old, piece])
+    expect(r.out).not.toMatch(/^(FAIL|note) /mu)
+    expect(r.out).toContain('made-up habit: the lantern: in 2 of 2 pieces (allowance 1)')
+    expect(r.out).toContain('1 pieces, 0 clean, 0 with a failed opening, 1 named across the set.')
+    expect(r.status).toBe(0)
+  })
+
+  it("counts the skill's own habits across the set, though each piece keeps its allowance", () => {
+    // The skill's warning: "a man who kept a journal" and "I would" in every
+    // piece, each within its allowance for one piece.
+    const names = ['Brother Anselm', 'Sister Agnes', 'Old Tobit', 'Father Ivo', 'Mother Ruth']
+    const notes = put(
+      'witness-notes.json',
+      JSON.stringify(
+        names.map((name, i) => ({
+          blockId: `p1b${i}`,
+          anchorText: 'the hives',
+          noteId: `made${i}`,
+          text: `${name} moved the hives in the flood year. A man who kept a journal saw it done. I would have watched from the loft.`
+        }))
+      )
+    )
+    const r = lint([notes])
+    expect(r.out).not.toContain('over allowance')
+    expect(r.out).toContain(
+      'ACROSS THE SET\n  note  an unnamed witness brought in (a man who kept a journal, one maker, a teacher of ...): in 5 of 5 pieces (allowance 2): made0, made1, made2, made3, made4\n  note  I would ...: in 5 of 5 pieces (allowance 2)'
+    )
+    expect(r.out).toContain('5 pieces, 0 clean, 0 with a failed opening, 5 named across the set.')
+    expect(r.status).toBe(0)
+    // Two pieces of five are under the line: three pieces, and a quarter of the run.
+    const two = put(
+      'witness-two.json',
+      JSON.stringify(
+        names.map((name, i) => ({
+          blockId: `p2b${i}`,
+          anchorText: 'the hives',
+          noteId: `two${i}`,
+          text:
+            i < 2
+              ? `${name} moved the hives in the flood year. A man who kept a journal saw it done.`
+              : `${name} moved the hives in the flood year, and the bees lived.`
+        }))
+      )
+    )
+    expect(lint([two]).out).not.toContain('ACROSS THE SET')
+  })
+
+  it('fails an opening pattern read from the counted file, and only with the file', () => {
+    const habits = put(
+      'counted-opening.json',
+      JSON.stringify({
+        opening: [
+          { name: 'made-up opening: the bee-book', pattern: '\\bthe bee-book (?:will|tells)\\b' }
+        ]
+      })
+    )
+    const piece = put('opening.txt', `The bee-book will tell you of a flood. ${CLEAN}\n`)
+    const r = lint(['--counted', habits, piece])
+    expect(r.out).toMatch(/^FAIL {2}opening\.txt/mu)
+    expect(r.out).toContain('opening: made-up opening: the bee-book')
+    expect(r.status).toBe(1)
+    expect(lint([piece]).status).toBe(0)
+    // Past the first two sentences, it is not an opening.
+    const later = put('later.txt', `${CLEAN} The bee-book tells the rest.\n`)
+    expect(lint(['--counted', habits, later]).status).toBe(0)
+  })
+
+  it('lists a new piece once when an --against pattern matches it too', () => {
+    put('both/old.txt', `${CLEAN.replace('Brother Anselm', 'Sister Agnes')}\n`)
+    put('both/new.txt', `${CLEAN}\n`)
+    // The new piece by its full path, the approved ones by a pattern that matches it as well.
+    const r = lint(['--against', 'both/*.txt', join(dir, 'both', 'new.txt')])
+    expect(ledger(r.out, 'old.txt')).toHaveLength(1)
+    const mine = ledger(r.out, 'new.txt')
+    expect(mine).toHaveLength(1)
+    expect(mine[0]).toMatch(/^> new\.txt +Brother Anselm kept his bees/u)
+    expect(r.out).not.toContain('same three words')
+    expect(r.out).toContain('1 pieces, 1 clean, 0 with a failed opening. 1 approved pieces read')
+    expect(r.status).toBe(0)
+  })
+
+  it('keeps an initial inside its sentence', () => {
+    const piece = put(
+      'initial.txt',
+      `${CLEAN.replace('Brother Anselm kept', 'In 1900 Herbert A. Smith kept')}\n`
+    )
+    const r = lint([piece])
+    expect(r.out).toMatch(/^ {2}initial\.txt +In 1900 Herbert A\. Smith kept his bees in seven/mu)
+    expect(r.status).toBe(0)
+  })
+
+  it('writes UTF-8 whatever the console takes, and exits 2, never 1, when it stops on an error', () => {
+    // A Windows console's code page cannot print "ā"; PYTHONIOENCODING stands
+    // in for it here, so this run is not isolated (-I would ignore it).
+    const piece = put('macron.txt', `${CLEAN.replace('Brother Anselm', 'Brother Ānanda')}\n`)
+    const narrow = spawnSync('python3', ['-s', SCRIPT, piece], {
+      cwd: dir,
+      encoding: 'utf8',
+      env: { ...process.env, PYTHONIOENCODING: 'cp1252' }
+    })
+    expect(narrow.stderr).toBe('')
+    expect(narrow.stdout).toMatch(/^ {2}macron\.txt +Brother Ānanda kept his bees/mu)
+    expect(narrow.status).toBe(0)
+    // A file that is not UTF-8 text stops the script: exit 2, naming the file.
+    const garbled = join(dir, 'garbled.txt')
+    writeFileSync(garbled, Buffer.from([0x42, 0x65, 0xff, 0xfe, 0x0a]))
+    const r = lint([garbled])
+    expect(r.err).toContain(`prose_lint.py stopped while reading ${garbled}: UnicodeDecodeError`)
+    expect(r.status).toBe(2)
   })
 
   it('reads approved pieces for the set rules only', () => {
@@ -208,7 +341,15 @@ describe('the project copy of prose_lint.py', () => {
     expect(bad('count.json', { ...habit, allowance: -1 }).err).toContain('not a whole number')
     expect(bad('twice.json', { ...habit, name: 'I would ...' }).err).toContain('used twice')
     expect(lint(['--counted', put('none.json', '{"about": "no list"}'), piece]).err).toContain(
-      'no "counted" list'
+      'no "counted" or "opening" list'
+    )
+    const opening = (name: string, entry: object) =>
+      lint(['--counted', put(name, JSON.stringify({ opening: [entry] })), piece])
+    const counted = opening('opening-count.json', { ...habit })
+    expect(counted.status).toBe(2)
+    expect(counted.err).toContain('opening 1 has an unknown field: allowance')
+    expect(opening('opening-twice.json', { name: 'names the gap', pattern: 'x' }).err).toContain(
+      'used twice'
     )
   })
 
