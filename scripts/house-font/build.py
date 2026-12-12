@@ -44,7 +44,7 @@ LICENSE = (
     "This license is available with a FAQ at: https://openfontlicense.org"
 )
 
-# The signs of Part 1 of the brief: code point, glyph name, how it is made.
+# The signs of the brief: code point, glyph name, how it is made.
 # A traced sign is read from outlines/<name>.json when that file exists,
 # and drawn by its rule (or a placeholder square) until it does.
 SIGNS = [
@@ -66,6 +66,14 @@ SIGNS = [
     (0x27B0, "uni27B0", signs.placeholder),  # traced: outlines/uni27B0.json
     (0x2B2D, "uni2B2D", signs.ru),
     (0x20DE, "uni20DE", signs.enclosing_square),
+    # Part 2: the signs that printed in Cardo, now drawn ahead of it.
+    (0x2295, "uni2295", signs.circle_cross),
+    (0x2297, "uni2297", signs.circle_saltire),
+    (0x2234, "uni2234", "therefore"),
+    (0x221E, "uni221E", signs.infinity),
+    (0x2132, "uni2132", "turned_f"),
+    (0x2032, "uni2032", signs.prime),
+    (0x2192, "uni2192", "arrow"),
 ]
 
 # Letters and figures that take a precomposed barred glyph.
