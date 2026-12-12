@@ -34,12 +34,12 @@ libraries are approved for this folder only.
 - `caslon.py`: letters copied from Libre Caslon Text; small capitals and
   raised letters (scaled, then strokes thickened back); barred letters.
 - `cyrillic.py`: part 1's seven Russian letters, kept exactly as they were.
-- `russian.py`: the rest of the Russian alphabet, from Caslon's letters and
-  parts.
-- `sanskrit.py`: the Sanskrit letters Caslon lacks, from its letters and its
-  own dot and bar.
+- `russian.py`: the rest of the Russian alphabet, from Caslon's letters and parts.
+- `sanskrit.py`: the Sanskrit letters Caslon lacks, from its letters, dot and bar.
 - `signs.py`: the signs drawn by rule, and the reader for traced outlines.
 - `features.py`: `smcp`, `c2sc`, `ccmp` and `mark`, as feature-file text.
+  Each mark has a lookup of its own: fontkit fails inside `layout()` on an
+  empty anchor, where HarfBuzz skips it (`test/house-font-coverage.test.ts`).
 - `outlines/*.json`: traced signs, in TrueType points (on and off curve).
 - `trace_sign.py`: a crop turned into an outline file. `specimen.py`: the sheet.
 
@@ -58,7 +58,3 @@ libraries are approved for this folder only.
   "about 60% of the letter"; measured on eight letters it is 82% to 108%.
 - `test/house-font-winding.test.ts` rasterises every glyph and pins each
   sign's holes from its page: a new sign needs its line in `SIGN_HOLES`.
-- Each mark has its own lookup under `mark`, listing only the bases with an
-  anchor for it: fontkit fails inside `layout()` on an empty anchor, where
-  HarfBuzz skips it (`test/house-font-coverage.test.ts`, "a mark after any
-  character").
