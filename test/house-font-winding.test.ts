@@ -298,6 +298,7 @@ function expected(code: number): [number, string] | null {
   const twin = LATIN_TWINS[ch]
   if (twin) return [holesOf(CASLON, CASLON.glyphForCodePoint(cp(twin))), `Caslon's ${twin}`]
   if (code === 0x0304) return [0, 'a bar']
+  if (code === 0x0307 || code === 0x0323) return [0, 'a dot']
   if (CASLON.hasGlyphForCodePoint(code)) {
     return [holesOf(CASLON, CASLON.glyphForCodePoint(code)), `Caslon's ${ch}`]
   }
@@ -381,6 +382,21 @@ describe('the house font has no sign or letter filled in', () => {
       const want = holesOf(HOUSE, HOUSE.glyphForCodePoint(cp(ch)))
       const got = holesOf(HOUSE, barred[0]!)
       if (barred.length !== 1 || got !== want) wrong.push(`${ch}: ${got}, not ${want}`)
+    }
+    expect(wrong).toEqual([])
+  })
+
+  it('keeps the holes of a letter when a dot or a bar is typed after it', () => {
+    // Each letter and mark the font sets as one (core's isMarkedLetter): the
+    // dot or bar must stand clear of the letter, not close a space or open one.
+    const wrong: string[] = []
+    for (const ch of 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz') {
+      for (const mark of ['\u0323', '\u0307', ...(ch === ch.toLowerCase() ? ['\u0304'] : [])]) {
+        const run = HOUSE.layout(`${ch}${mark}`).glyphs
+        const want = holesOf(HOUSE, HOUSE.glyphForCodePoint(cp(ch)))
+        const got = run.length === 1 ? holesOf(HOUSE, run[0]!) : -1
+        if (got !== want) wrong.push(`${ch} ${hex(cp(mark))}: ${got}, not ${want}`)
+      }
     }
     expect(wrong).toEqual([])
   })

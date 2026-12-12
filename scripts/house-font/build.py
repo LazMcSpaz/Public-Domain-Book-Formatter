@@ -21,6 +21,7 @@ from fontTools.fontBuilder import FontBuilder  # noqa: E402
 import caslon  # noqa: E402
 import features  # noqa: E402
 import geom  # noqa: E402
+import marks  # noqa: E402
 import russian  # noqa: E402
 import sanskrit  # noqa: E402
 import signs  # noqa: E402
@@ -157,9 +158,25 @@ def collect():
         x0, _, x1, top = geom.bounds(path)
         bases.append((base, round((x0 + x1) / 2), round(max(top, signs.CAP))))
 
+    # A letter and the mark typed after it (U+0304, U+0323, U+0307), set as
+    # one letter: the font's own where it has one, else drawn in marks.py.
+    for mark in (0x0307, 0x0323):
+        glyphs[f"uni{mark:04X}"] = marks.lone_mark(gset, mark)
+        cmap_out[mark] = f"uni{mark:04X}"
+    marked, new = marks.sequences(cmap_out, cmap)
+    for name, ch, mark in new:
+        glyphs[name] = marks.composed(gset, font, ch, mark)
+    # The same pairs under smcp and c2sc, straight to the small capital of
+    # the letter they make, where it has one.
+    to_smcp, to_c2sc = dict(smcp), dict(c2sc)
+    marked_smcp = [(seq, to_smcp[g]) for seq, g in marked if g in to_smcp]
+    marked_c2sc = [(seq, to_c2sc[g]) for seq, g in marked if g in to_c2sc and g not in to_smcp]
+
     tri = geom.bounds(glyphs["uni25B3"][0])
     enclose = ("uni25B3", round((tri[0] + tri[2]) / 2), 0)
-    fea = features.feature_text(smcp, c2sc, barred, bases, (0, signs.CAP), enclose)
+    fea = features.feature_text(
+        smcp, c2sc, barred, bases, (0, signs.CAP), enclose, marked, (marked_smcp, marked_c2sc)
+    )
     return font, glyphs, cmap_out, fea
 
 
