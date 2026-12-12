@@ -19,7 +19,8 @@ Heading: `paginate.ts` (about 4,800 lines) is to be split along clear responsibi
 - `break-lines.ts`: `breakParagraph`, Knuth-Plass line breaking with hyphenation.
 - `footnotes.ts`: `prepareFootnotes`, finding reference marks and pairing them with notes.
 - `measure.ts`: `TextMeasurer`, `cachedMeasurer`, and `fixedWidthMeasurer` for tests; the glyph fallbacks `GLYPH_FALLBACK_FAMILY` (Cardo) and `HOUSE_FONT_FAMILY`, tried in that order by `faceRuns`.
-- `house-font.ts`: what the house font is for: a barred capital or figure (`isBarredCluster`, sent to it ahead of any face) and a raised letter the book face lacks (`isRaisedLetter`, sent to it ahead of Cardo) and the characters the EPUB sets in it (`houseStretches`).
+- `house-font.ts`: what the house font is for: a barred capital or figure (`isBarredCluster`, sent to it ahead of any face), a raised letter or one of the signs Cardo used to draw that the book face lacks (`isHouseFirst`, sent to it ahead of Cardo), and the characters the EPUB sets in it (`houseStretches`).
+- `break-lines.ts` `lineFaceRuns`: a line set whole (a running head) cut into the faces the fallback finds; null when its own face sets all of it.
 - `frames.ts`: `frameFor`, page geometry and the running head's rise (`runningHeadRise`, standard `RUNNING_HEAD_RISE`).
 - `furniture.ts`: the running head's face and the page number's place (`folioFromFootPt` sets it from the foot; `folioMirrorsHead` mirrors the head's cap height).
 - `runts.ts`: no scrap at the end of a paragraph (`avoidShortLastLines`).
@@ -42,3 +43,4 @@ Heading: `paginate.ts` (about 4,800 lines) is to be split along clear responsibi
 - Every guard fallback must add a warning to the laid-out book; a fallback beside "warnings: 0" is the failure mode.
 - Figure width is inches (`widthIn`) at its cut DPI, never a share of the measure; an unhonoured placement falls back and is reported.
 - Every consumer of note pairing (galley, `pairs`, EPUB, checks) reads `prepareFootnotes`' output; never write a second pairing rule.
+- A line built from `breakParagraph`'s words draws each word in `PlacedWord.font` when it is set (`wordRuns`), and anything sized from that line (centring, the rule under a title) measures it the same way (`drawnSpan`): the breaker measured it in that face, and a title page drawn in the entry's face printed a fallback sign as a box.

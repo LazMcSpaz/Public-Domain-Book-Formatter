@@ -17,6 +17,8 @@ from pathlib import Path
 from fontTools.ttLib import TTFont
 from PIL import Image, ImageDraw, ImageFont
 
+import signs as rules  # this folder: the bar's height and weight
+
 ROOT = Path(__file__).resolve().parents[2]
 HOUSE = ROOT / "public/fonts/libri-vetus-house/LibriVetusHouse-Regular.ttf"
 CASLON = ROOT / "node_modules/@expo-google-fonts/libre-caslon-text/400Regular/LibreCaslonText_400Regular.ttf"
@@ -100,7 +102,8 @@ def signs(sheet, src, sources):
             sheet.page.paste(im, (M, y))
         else:
             sheet.d.rectangle((M, y, M + 760, y + crop_h), outline=170)
-            sheet.d.text((M + 20, y + 85), "page not reached", font=font(CASLON, 28), fill=120, anchor="ls")
+            missing = "printed by no edition" if s.get("leaf") == "none" else "page not reached"
+            sheet.d.text((M + 20, y + 85), missing, font=font(CASLON, 28), fill=120, anchor="ls")
         mixed(sheet.d, M + 800, y + 105, f"word {s['glyph']} word", 72)
         sheet.y = y + crop_h + 8
         cps = " ".join(f"U+{ord(c):04X}" for c in s["glyph"] if c not in " ")
@@ -153,6 +156,8 @@ def paragraph(sheet):
         "follow, then the cross ✕, the cube unfolded ✚ and the cross ✠.",
         "The monogram ⳨, the wedge ∨, the mouth 𓂋, the syllable ॐ,",
         "the loop ➰, the lens ⬭ and the boxed sign △⃞ close the list.",
+        "The cross ⊕ and the crossed circle ⊗, the three points ∴, the",
+        "double F Ⅎ, a minute of arc 7° 7′, and x → ∞ were in Cardo.",
         "As numerals, F̄ and K̄ stand for thousands, and 9̄0̄0̄ for more;",
         "the letter was signed by Mʳ Brown and dated at Sᵗ Albans.",
     ]
@@ -176,6 +181,103 @@ def heads(sheet):
         sheet.y += 20
 
 
+def bar_widths(sheet, src):
+    sheet.heading("5. The bar over a letter: as built, and at 60%")
+    sheet.note(
+        "Top: the page, eight letters of The Theosophical Glossary (leaves 121, 170, 198, 248, 320, 360, "
+        "376, 387). Measured, its bar spans 82% to 108% of the letter, 96% on average. Middle: the house "
+        "font as built, 86% of the letter. Bottom: the same letters with a bar of 60%."
+    )
+    crop = src / "crops" / "barred-widths.png"
+    if crop.exists():
+        im = Image.open(crop).convert("L")
+        im = im.resize((W - 2 * M, round(im.height * (W - 2 * M) / im.width)))
+        sheet.room(im.height + 20)
+        sheet.page.paste(im, (M, sheet.y))
+        sheet.y += im.height + 20
+    letters, px = "FKMPTVXZ", 96
+    house = font(HOUSE, px)
+    for label, share in (("house font, as built", None), ("a bar of 60%", 0.6)):
+        sheet.note(label)
+        sheet.room(px + 50)
+        x, base = M, sheet.y + px + 20
+        for ch in letters:
+            if share is None:
+                sheet.d.text((x, base), ch + "\u0304", font=house, fill=0, anchor="ls")
+            else:
+                sheet.d.text((x, base), ch, font=house, fill=0, anchor="ls")
+                x0, _, x1, _ = sheet.d.textbbox((x, base), ch, font=house, anchor="ls")
+                half = (x1 - x0) * share / 2
+                mid = (x0 + x1) / 2
+                top = base - (rules.BAR_Y + rules.BAR_THICK) * px / 1000
+                bottom = base - rules.BAR_Y * px / 1000
+                sheet.d.rectangle((mid - half, top, mid + half, bottom), fill=0)
+            x += sheet.d.textlength(ch, font=house) + 60
+        sheet.y += px + 50
+
+
+def russian(sheet):
+    sheet.heading("6. The Russian alphabet")
+    sheet.note(
+        "Capitals and small letters of the house font, then its small capitals, then Libre Caslon "
+        "Text's Latin letters of the same shapes, which the Russian ones are made from or beside."
+    )
+    rows = [
+        ("house font, capitals", "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ", None, HOUSE),
+        ("house font, small letters", "абвгдеёжзийклмнопрстуфхцчшщъыьэюя", None, HOUSE),
+        ("house font, small capitals", "абвгдеёжзийклмнопрстуфхцчшщъыьэюя", ["smcp"], HOUSE),
+        ("Libre Caslon Text", "ABCEHKMOPTX  aceopxy  Hamburg", None, CASLON),
+    ]
+    for label, text, feats, path in rows:
+        sheet.note(label)
+        sheet.room(90)
+        size = 50 if len(text) > 30 else 62
+        sheet.d.text((M, sheet.y + 66), text, font=font(path, size), fill=0, anchor="ls", features=feats)
+        sheet.y += 96
+    sheet.note("In a line of Libre Caslon Text (made-up text)")
+    for line in (
+        "The island the Russians call Тенерифы, and Москва, Щедрый and",
+        "Юность, are set here beside Hamburg, Paris and the Hidden Lodge.",
+    ):
+        sheet.room(60)
+        mixed(sheet.d, M, sheet.y + 44, line, 44)
+        sheet.y += 62
+
+
+def every_small_cap(sheet):
+    sheet.heading("7. A small capital for every letter Libre Caslon Text draws")
+    sheet.note(
+        "Each small letter under smcp (the few with no small capital, each with its reason, are listed in "
+        "test/house-font-letters.test.ts), then headings in Sanskrit set in small capitals."
+    )
+    house = TTFont(HOUSE)
+    smcp = {}
+    for record in house["GSUB"].table.FeatureList.FeatureRecord:
+        if record.FeatureTag == "smcp":
+            for index in record.Feature.LookupListIndex:
+                for table in house["GSUB"].table.LookupList.Lookup[index].SubTable:
+                    smcp.update(getattr(table, "mapping", {}))
+    cmap = house.getBestCmap()
+    letters = sorted(set(CASLON_CMAP) | {ord(c) for c in "ṇṃḷṝḹṁ"})
+    lower = "".join(chr(c) for c in letters if chr(c).islower() and cmap.get(c) in smcp)
+    f = font(HOUSE, 52)
+    line = ""
+    for ch in lower:
+        if sheet.d.textlength(line + ch, font=f, features=["smcp"]) > W - 2 * M:
+            sheet.room(70)
+            sheet.d.text((M, sheet.y + 52), line, font=f, fill=0, anchor="ls", features=["smcp"])
+            sheet.y += 70
+            line = ""
+        line += ch
+    sheet.room(70)
+    sheet.d.text((M, sheet.y + 52), line, font=f, fill=0, anchor="ls", features=["smcp"])
+    sheet.y += 90
+    for text in ("Prāṇāyāma and the Ṛṣis of the Āryāvarta", "Of Śiva, Kṛṣṇa and the Mahātmās"):
+        sheet.room(80)
+        sheet.d.text((M, sheet.y + 56), text, font=font(HOUSE, 56), fill=0, anchor="ls", features=["smcp"])
+        sheet.y += 80
+
+
 def main():
     if len(sys.argv) != 3:
         sys.exit(__doc__)
@@ -188,6 +290,11 @@ def main():
     paragraph(sheet)
     sheet.new()
     heads(sheet)
+    sheet.new()
+    bar_widths(sheet, src)
+    russian(sheet)
+    sheet.new()
+    every_small_cap(sheet)
     sheet.save()
     print(f"wrote {len(sheet.pages)} pages to {out}")
 

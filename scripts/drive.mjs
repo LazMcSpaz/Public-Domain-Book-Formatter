@@ -27,6 +27,7 @@
 import { readJson, readJsonSync, readText, stripBom } from './lib/json-file.mjs'
 import { findBookPictures, findPicture, picturePlaces } from './lib/book-pictures.mjs'
 import { houseLookBeside } from './lib/house-look.mjs'
+import { secondOptions } from './lib/second-options.mjs'
 import { tickRecon } from './lib/drive-ticker.mjs'
 import { toolsRefusal } from './lib/tools-guard.mjs'
 import { reconReport, statusReport } from './lib/recon-report.mjs'
@@ -451,7 +452,7 @@ async function serve() {
     } catch {
       /* no book file, or not one this reads */
     }
-    return where.split('/').pop()
+    return basename(where)
   }
 
   /**
@@ -658,7 +659,7 @@ async function serve() {
       const { stat } = await import('node:fs/promises')
       const meta = await stat(full)
       const file = {
-        name: full.split('/').pop(),
+        name: basename(full),
         size: meta.size,
         lastModified: Math.floor(meta.mtimeMs)
       }
@@ -932,7 +933,7 @@ async function serve() {
         },
         {
           url: `http://127.0.0.1:${PORT}/file?path=${encodeURIComponent(full)}`,
-          name: full.split('/').pop(),
+          name: basename(full),
           size: meta.size,
           lastModified: Math.floor(meta.mtimeMs)
         }
@@ -963,7 +964,7 @@ async function serve() {
       const { stat } = await import('node:fs/promises')
       const full = resolve(REPO, path)
       const meta = await stat(full)
-      const name = path.split('/').pop()
+      const name = basename(path)
       return page.evaluate(
         async ([repo, file, count]) => {
           const project = await import(`/@fs${repo}/src/core/project/index.ts`)
@@ -1033,7 +1034,7 @@ async function serve() {
       const json = stripBom(bytes.toString('utf8'))
       const scan = resolve(REPO, scanPath)
       const meta = await stat(scan)
-      const name = scanPath.split('/').pop()
+      const name = basename(scanPath)
 
       // Each picture is looked for where the app looks (core's rule, through
       // `lib/book-pictures.mjs`): beside the book, then at the top of the
@@ -1947,7 +1948,7 @@ async function serve() {
       if (scanPath !== '-') {
         const meta = await stat(resolve(REPO, scanPath))
         file = {
-          name: scanPath.split('/').pop(),
+          name: basename(scanPath),
           size: meta.size,
           lastModified: Math.floor(meta.mtimeMs)
         }
@@ -4383,7 +4384,7 @@ async function serve() {
      * The second reader over the named leaves (all by default), as the file
      * `witness` consumes.
      *
-     *   second [leaf…] [--out second.json] [--tier tiny|small] [--layer]
+     *   second [leaf…] [--out second.json] [--tier tiny|small] [--layer] [--boxes boxes.json]
      *
      * Writes `{ "<leaf>": "text" }` — exactly the contract `witness` already
      * takes — and reports per leaf the lines found and the time taken, naming
@@ -4403,24 +4404,17 @@ async function serve() {
      */
     second: async (args) => {
       const { writeFile } = await import('node:fs/promises')
-      const value = (flag) => {
-        const at = args.indexOf(flag)
-        return at === -1 ? null : (args[at + 1] ?? null)
-      }
-      const taken = new Set(
-        ['--out', '--tier'].flatMap((f) =>
-          args.indexOf(f) === -1 ? [] : [args[args.indexOf(f) + 1]]
-        )
-      )
-      const leaves = args
-        .filter((a) => !a.startsWith('--') && !taken.has(a))
-        .map(Number)
-        .filter(Number.isFinite)
-      const out = await workTarget('second.json', value('--out'))
-      const tier = value('--tier') ?? 'tiny'
-      const layer = args.includes('--layer')
+      // The arguments, `--boxes` and its rules included: `lib/second-options.mjs`.
+      const asked = secondOptions(args)
+      const { leaves, tier, layer, boxes, rereadCached } = asked
+      const out = await workTarget('second.json', asked.out)
+      // `--boxes <file>` also keeps each line's box, in recon pixels (the
+      // reader's own `{ text, x, y, width, height }`, by leaf), for cutting
+      // crops of the places this reading disagrees with another. A working
+      // file like `--out`, since it carries the lines' text too.
+      const boxesOut = boxes === null ? null : await workTarget('boxes.json', boxes)
       const built = await page.evaluate(
-        async ([repo, leaves, tier, layer]) => {
+        async ([repo, leaves, tier, layer, withBoxes, rereadCached]) => {
           const runStore = await import(`/@fs${repo}/src/platform/browser/run-store.ts`)
           const pdfMod = await import(`/@fs${repo}/src/platform/browser/pdf.ts`)
           const recon = await import(`/@fs${repo}/src/platform/browser/recon.ts`)
@@ -4448,10 +4442,12 @@ async function serve() {
           const wanted =
             leaves.length > 0 ? leaves : Array.from({ length: doc.numPages }, (_, i) => i)
           const per = []
+          const boxes = {}
           try {
             for (const n of wanted) {
               if (n < 0 || n >= doc.numPages) continue
-              if (typeof texts[n] === 'string') {
+              // The cache holds text alone: a leaf whose boxes are wanted is read again.
+              if (typeof texts[n] === 'string' && !rereadCached) {
                 per.push({ leaf: n, cached: true })
                 continue
               }
@@ -4469,6 +4465,7 @@ async function serve() {
                 try {
                   const read = await secondMod.readLeafSecond(rendered.canvas, n, tier)
                   texts[n] = read.text
+                  if (withBoxes) boxes[n] = read.lines
                   per.push({
                     leaf: n,
                     lines: read.lines.length,
@@ -4496,11 +4493,12 @@ async function serve() {
             model,
             per,
             texts,
+            boxes,
             leaves: doc.numPages,
             cachedOk
           }
         },
-        [REPO, leaves, tier, layer]
+        [REPO, leaves, tier, layer, boxesOut !== null, rereadCached]
       )
       // The contract `witness` takes: leaf → text, nothing else.
       const second = {}
@@ -4508,9 +4506,11 @@ async function serve() {
         if (leaves.length === 0 || leaves.includes(Number(n))) second[n] = built.texts[n]
       }
       await writeFile(out, JSON.stringify(second, null, 1))
+      if (boxesOut) await writeFile(boxesOut, JSON.stringify(built.boxes))
       const fresh = built.per.filter((p) => !p.cached)
       return {
         wrote: out,
+        ...(boxesOut ? { boxes: boxesOut } : {}),
         book: built.book,
         model: built.model,
         read: fresh.length,
@@ -4706,12 +4706,15 @@ async function serve() {
      * book up the other way: `save - <shelf>/books/<slug>/book.json` writes the
      * book and its pictures, and this writes the three files that go beside it.
      *
-     * Everything here comes out of the app's own functions — `catalogueCard`,
-     * `editorialSheets`, and `sync`'s path rules — because a shelf whose
-     * directories were written two ways would list the same book differently
-     * depending on which door it went up through. The card is built from the
+     * Everything here comes out of the app's own functions: core's
+     * `catalogueCard` and `cardText` (which `scripts/shelf-card.ts` and
+     * `scripts/shelf-new-book.ts` also write with), `editorialSheets`, and
+     * `sync`'s path rules. A shelf whose directories were written two ways
+     * would list the same book differently depending on which door it went
+     * up through. The card is built from the
      * `book.json` **on disk** rather than from the run in this browser, so it
-     * cannot describe a file that is not there.
+     * cannot describe a file that is not there. For the card alone, with no
+     * browser and no sheet touched, `shelf-card.ts`.
      */
     card: async ([dir]) => {
       if (!dir) throw new Error('card <shelf-book-directory>')
@@ -4741,6 +4744,7 @@ async function serve() {
         async ([repo, json, sheetTitle]) => {
           const shelfSave = await import(`/@fs${repo}/src/platform/browser/shelf-save.ts`)
           const project = await import(`/@fs${repo}/src/core/project/index.ts`)
+          const sync = await import(`/@fs${repo}/src/core/sync/index.ts`)
           const parsed = project.parseBookFile(json)
           const key = parsed.run.key
           // Everything both the card and the sheets read is in the book file
@@ -4753,8 +4757,10 @@ async function serve() {
           // without them, with nothing to say so. It also meant a book
           // whose scan no shelf can hold, and so has no run here at all
           // (Vol. I of *Isis Unveiled*), got a card and no sheets.
+          const card = sync.catalogueCard(key, json, parsed.scan?.path ?? null)
           return {
-            card: shelfSave.catalogueCard(key, json, parsed.scan?.path ?? null),
+            card,
+            cardText: sync.cardText(card),
             sheets: shelfSave.editorialSheets({
               ...parsed.run,
               identityAnswers: {
@@ -4768,10 +4774,10 @@ async function serve() {
         [REPO, json, sheetTitle]
       )
       const wrote = []
-      // Written exactly as the app writes it (`pushBook`: two spaces, no final
+      // Written exactly as the app writes it (`cardText`: two spaces, no final
       // newline), or every card this verb touches turns into a whole-file diff
       // the next time a ruling from the tablet rewrites it.
-      await writeFile(resolve(where, 'about.json'), JSON.stringify(built.card, null, 2))
+      await writeFile(resolve(where, 'about.json'), built.cardText)
       wrote.push('about.json')
       if (built.sheets) {
         for (const [name, text] of [
@@ -5507,6 +5513,151 @@ async function serve() {
     },
 
     /**
+     * Crop sheets cut from boxes, for places a witness and our reading differ.
+     *
+     *   boxsheets <list.json> <out-dir> [per-sheet=12]
+     *
+     * `sheet` finds a word by its spelling; this takes the box itself, because
+     * the places worth looking at are often the ones OCR spelt as nonsense or
+     * did not read at all. Each entry is `{ pageIndex, bbox, label }`, the box
+     * `{ x0, y0, x1, y1 }` in recon pixels (300 DPI), as OCR word boxes are.
+     * Each crop is the box widened to show its neighbours, with the box itself
+     * ringed in red and the label in blue above it: the shape the
+     * `sheet-reader` agent reads. The label is a hint and the ring is the
+     * question; the print decides. The arithmetic (which entries are sound,
+     * which sheet each goes on, where a crop and its ring sit) is core's
+     * `witness/box-sheets.ts`.
+     *
+     * A list with any unsound entry is refused whole, each fault named. Each
+     * leaf is rendered once per sheet, its crops cut, and released before the
+     * next (core's `cutLeafByLeaf`). Sheets are written as
+     * `<out-dir>/sheet-001.png` and on, in list order, the folder made with
+     * the first; they show the book's print, so the folder is never inside
+     * this repository (`workTarget`).
+     */
+    boxsheets: async ([listPath, outDir, perArg]) => {
+      if (!listPath || !outDir) throw new Error('boxsheets <list.json> <out-dir> [per-sheet]')
+      const { writeFile, mkdir: mk } = await import('node:fs/promises')
+      const raw = await readJson(workInput(listPath))
+      const plan = await page.evaluate(
+        async ([repo, raw, perArg]) => {
+          const witness = await import(`/@fs${repo}/src/core/witness/box-sheets.ts`)
+          const read = witness.readBoxList(raw)
+          const numbered = read.entries.map((entry, i) => ({ at: i + 1, entry }))
+          return {
+            problems: read.problems,
+            sheets: witness.boxSheets(numbered, witness.perSheet(perArg))
+          }
+        },
+        [REPO, raw, perArg ?? null]
+      )
+      if (plan.problems.length > 0) {
+        throw new Error(`${listPath}: ${plan.problems.join('; ')}. Nothing was cut.`)
+      }
+      const dir = await workTarget('boxsheets', outDir)
+      const written = []
+      for (const sheet of plan.sheets) {
+        let dataUrl
+        try {
+          dataUrl = await page.evaluate(
+            async ([repo, items]) => {
+              const runStore = await import(`/@fs${repo}/src/platform/browser/run-store.ts`)
+              const pdf = await import(`/@fs${repo}/src/platform/browser/pdf.ts`)
+              const recon = await import(`/@fs${repo}/src/platform/browser/recon.ts`)
+              const witness = await import(`/@fs${repo}/src/core/witness/box-sheets.ts`)
+              const S = witness.BOX_SHEET
+              const newest = await window.__pdbfPickBook(runStore)
+              if (!newest) throw new Error('No book open on this device.')
+              const file = await runStore.loadSourceFile(newest.key)
+              if (!file) throw new Error('The scan is not stored on this device.')
+              const doc = await pdf.openPdf(file)
+              let cut
+              try {
+                // Each leaf rendered once and let go before the next, each
+                // crop cut out small first: the order is core's, and tested.
+                cut = await witness.cutLeafByLeaf(items, doc.numPages, {
+                  render: async (leaf) => (await pdf.renderPage(doc, leaf, recon.RECON_DPI)).canvas,
+                  cut: (src, i) => {
+                    const crop = witness.boxCrop(i.entry.bbox, src)
+                    if (!crop) return null
+                    const piece = document.createElement('canvas')
+                    piece.width = Math.round(crop.width * crop.scale)
+                    piece.height = Math.round(crop.height * crop.scale)
+                    piece
+                      .getContext('2d')
+                      .drawImage(
+                        src,
+                        crop.x0,
+                        crop.y0,
+                        crop.width,
+                        crop.height,
+                        0,
+                        0,
+                        piece.width,
+                        piece.height
+                      )
+                    return { crop, piece, label: i.entry.label }
+                  },
+                  release: (src) => {
+                    src.width = 0
+                    src.height = 0
+                  }
+                })
+              } finally {
+                await doc.destroy()
+              }
+              const { pieces, off } = cut
+              if (off.length > 0) throw new Error(off.join('; '))
+              const ordered = items.map((i) => pieces.get(i.at))
+              const size = witness.sheetSize(ordered.map((p) => p.crop))
+              const canvas = document.createElement('canvas')
+              canvas.width = size.width
+              canvas.height = size.height
+              const ctx = canvas.getContext('2d')
+              ctx.fillStyle = '#fff'
+              ctx.fillRect(0, 0, canvas.width, canvas.height)
+              let y = S.top
+              for (const p of ordered) {
+                ctx.fillStyle = '#1a4fd6'
+                ctx.font = 'bold 20px monospace'
+                ctx.fillText(p.label, S.margin, y + 22)
+                y += S.labelHeight
+                ctx.drawImage(p.piece, S.margin, y)
+                ctx.strokeStyle = '#e00'
+                ctx.lineWidth = 2
+                const ring = p.crop.ring
+                ctx.strokeRect(S.margin + ring.x, y + ring.y, ring.width, ring.height)
+                y += p.crop.height * p.crop.scale + S.gap
+                p.piece.width = 0
+                p.piece.height = 0
+              }
+              const url = canvas.toDataURL('image/png')
+              canvas.width = 0
+              canvas.height = 0
+              return url
+            },
+            [REPO, sheet.entries]
+          )
+        } catch (err) {
+          // The page's own words, without the browser's wrapping and stack.
+          const said = String(err?.message ?? err)
+            .replace(/^page\.evaluate: (Error: )?/u, '')
+            .split('\n')[0]
+          const so = written.length > 0 ? ` Written before it: ${written.join(', ')}.` : ''
+          throw new Error(`${sheet.file}: ${said}. Nothing more was cut.${so}`)
+        }
+        const file = resolve(dir, sheet.file)
+        // Made with its first sheet, so a call that stops before one leaves
+        // no empty folder behind to look like a finished one.
+        if (written.length === 0) await mk(dir, { recursive: true })
+        await writeFile(file, Buffer.from(dataUrl.split(',')[1], 'base64'))
+        written.push(file)
+      }
+      const crops = plan.sheets.reduce((n, s) => n + s.entries.length, 0)
+      return { sheets: written.length, crops, first: written[0], last: written.at(-1) }
+    },
+
+    /**
      * The recon store's own records, read raw: every key, and the stamp on
      * each. `loadReconCache` *deletes* a record whose stamp does not match
      * what it was asked for, so asking through it is not a way to find out
@@ -5712,7 +5863,7 @@ async function serve() {
         const doc = await getDocument({ data: new Uint8Array(readFileSync(path)) }).promise
         const pages = doc.numPages
         await doc.destroy()
-        const prefix = `${path.split('/').pop()}\u0000${statSync(path).size}\u0000`
+        const prefix = `${basename(path)}\u0000${statSync(path).size}\u0000`
         return page.evaluate(
           async ([prefix, pages]) => {
             const db = await new Promise((ok, no) => {

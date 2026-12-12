@@ -17,17 +17,19 @@
  * `shelfSlug` computes from the key, so a readable name still carries the
  * key's fingerprint as the renamed directories on this shelf do.
  *
- * The book file is built with the same core functions a save uses and the card
- * from the same summary the app's card uses, so neither can describe a book
- * that would not load. Refuses to overwrite a directory that already holds a
- * `book.json`: this is for a book the shelf has never held.
+ * The book file is built with the same core functions a save uses, and the
+ * card by core's `catalogueCard` and `cardText`, as the app's save writes it,
+ * so neither can describe a book that would not load. Refuses to overwrite a
+ * directory that already holds a `book.json`: this is for a book the shelf has
+ * never held.
  */
 import { readJsonSync, stripBom } from './lib/json-file.mjs'
 import { createHash } from 'node:crypto'
 import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { basename, dirname, resolve } from 'node:path'
-import { createSavedRun, parseBookFile, serializeBookFile, summarizeBookFile } from '@core/project'
+import { createSavedRun, parseBookFile, serializeBookFile } from '@core/project'
 import { defaultVoice } from '@core/annotate/voice'
+import { cardText, catalogueCard } from '@core/sync'
 import { scanPath, shelfSlug } from '@core/sync/shelf'
 
 const args = process.argv.slice(2).filter((a) => !a.endsWith('shelf-new-book.ts'))
@@ -80,22 +82,11 @@ const json = serializeBookFile({
   voice,
   scan: { path: scan, fileName, bytes: bytes.length, key }
 })
-const summary = summarizeBookFile(parseBookFile(json))
-const card = {
-  key,
-  fileName: summary.fileName,
-  savedAt: new Date().toISOString(),
-  pageCount: summary.pageCount,
-  notes: summary.notes,
-  corrections: summary.corrections,
-  marked: summary.marked,
-  facts: summary.facts,
-  complete: summary.complete,
-  read: summary.read,
-  queries: summary.queries,
-  scanPath: scan
-}
+// Built and laid out by core, as every other door builds and writes a card
+// (`test/card-wired.test.ts`), so a card this script writes is the one the
+// app's next save would write.
+const card = catalogueCard(key, json, scan)
 mkdirSync(dir, { recursive: true })
 writeFileSync(resolve(dir, 'book.json'), json.endsWith('\n') ? json : `${json}\n`)
-writeFileSync(resolve(dir, 'about.json'), `${JSON.stringify(card, null, 1)}\n`)
+writeFileSync(resolve(dir, 'about.json'), cardText(card))
 console.log(`${basename(dir)}  ${leaves} leaves  ${scan}  from ${basename(source)}`)

@@ -149,8 +149,12 @@ a block of kind `caption`), the back of a plate or its tissue guard that
 prints nothing is `blank`, and the title page is `title-page`. A `plate` or
 `blank` leaf may come back with no blocks at all.
 
-`kind` on a block is one of `paragraph`, `heading`, `blockquote`, `verse`,
-`epigraph`, `footnote`, `caption`, `list-item`, `table`. `kind` on a query is one of
+`kind` on a block is one of `paragraph`, `heading`, `blockquote`, `commentary`,
+`verse`, `epigraph`, `footnote`, `caption`, `list-item`, `table`. `commentary` is
+a passage of comment the book sets in smaller type under the text it comments
+on, in the body (a translator's notes under each numbered paragraph): it has no
+mark, so it is not a `footnote`, and it is the book's own comment, not a quotation,
+so it is not a `blockquote`. There is no kind `note`. `kind` on a query is one of
 `printers-error`, `inconsistent`, `unclear`. Omit `uncertain` and `queries`
 when there are none. Drop `structural` and `hyphens` — they are input, not
 output.

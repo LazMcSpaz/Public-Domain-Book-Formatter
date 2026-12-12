@@ -283,3 +283,27 @@ describe('per-book tweaks sit on top of the look, not inside it', () => {
     expect(appliedLook(state, { profile: banked.id }).style.gutter).toBe(0.13)
   })
 })
+
+describe('the small-capitals face', () => {
+  const question = (families?: { value: string; label: string }[]) =>
+    styleQuestions(defaultStyleProfile(), families ? { families } : {}).find(
+      (q) => q.id === 'smallCapsFont'
+    ) as { options: { value: string; label: string }[] }
+
+  it('offers the house font, once, beside the text faces', () => {
+    // docs/specs/house-font.md, part 2: the house look names it, so the
+    // questions must offer it too.
+    const offered = question([
+      { value: 'EB Garamond', label: 'EB Garamond' },
+      { value: 'Libri Vetus House', label: 'Libri Vetus House' }
+    ]).options.map((o) => o.value)
+    expect(offered.filter((v) => v === 'Libri Vetus House')).toHaveLength(1)
+    expect(offered).toContain('EB Garamond')
+    expect(question().options.map((o) => o.value)).toContain('Libri Vetus House')
+  })
+
+  it('takes the answer onto the look', () => {
+    const next = applyStyleAnswers(defaultStyleProfile(), { smallCapsFont: 'Libri Vetus House' })
+    expect(next.smallCapsFont).toBe('Libri Vetus House')
+  })
+})

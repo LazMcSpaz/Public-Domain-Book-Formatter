@@ -34,6 +34,7 @@ import {
   partsAfterDeleting,
   settleParts,
   shiftEmphasis,
+  withCurrentKind,
   wordCount,
   type BlockKind,
   type InlinePart,
@@ -521,7 +522,13 @@ function cleaned(block: BookBlock): BookBlock {
 }
 
 /** Blocks whose second half can arrive under another name. See `shouldJoin`. */
-const RUNS_ON: readonly BlockKind[] = ['paragraph', 'verse', 'list-item', 'blockquote']
+const RUNS_ON: readonly BlockKind[] = [
+  'paragraph',
+  'verse',
+  'list-item',
+  'blockquote',
+  'commentary'
+]
 
 /**
  * True when two blocks should be joined into one. The model's own
@@ -692,7 +699,10 @@ export function assembleBook(
     const pictures = byPage.get(page.pageIndex) ?? []
     let nextPicture = 0
 
-    for (const [blockIndex, block] of page.blocks.entries()) {
+    for (const [blockIndex, stored] of page.blocks.entries()) {
+      // A script reading a book file's leaves raw has not been through
+      // `migrateSavedRun`; a block stored as `note` is commentary all the same.
+      const block = withCurrentKind(stored)
       if (block.kind === 'caption' && nextPicture < pictures.length) {
         const picture = pictures[nextPicture++]!
         illustrations.push({ ...picture, caption: stripSoftHyphens(block.text.trim()) })

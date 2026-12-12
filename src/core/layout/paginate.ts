@@ -38,6 +38,8 @@ import {
 import {
   breakParagraph,
   fontForWord,
+  lineFaceRuns,
+  lineWidth,
   sizeForWord,
   type Alignment,
   type Attachment,
@@ -244,6 +246,12 @@ const ORNAMENT_WIDTH_RATIO = 0.45
  */
 const LIST_INDENT_EMS = 2.4
 const LIST_HANG_EMS = 1.4
+
+/**
+ * Running prose: hyphenated, kept from ending on a scrap (`proseBreaks`), and
+ * built round a figure set into it.
+ */
+const PROSE_FLOW: ReadonlySet<string> = new Set(['paragraph', 'blockquote', 'commentary'])
 
 /**
  * A table is set a little smaller than the body it interrupts.
@@ -567,6 +575,16 @@ function blockStyle(block: BookBlock, profile: StyleProfile): BlockStyle {
         firstLineIndentEms: 0,
         spaceBefore: 1,
         spaceAfter: 1
+      }
+    // Reduced type, full measure, no indent: the commentary under a passage,
+    // set apart by its size rather than by a margin.
+    case 'commentary':
+      return {
+        ...base,
+        scale: 0.85,
+        firstLineIndentEms: 0,
+        spaceBefore: 0.5,
+        spaceAfter: 0.5
       }
     case 'verse':
       return {
@@ -1542,7 +1560,7 @@ function buildFlowable(block: BookBlock, ctx: BuildContext, opts: FlowableOption
   // A paragraph with a figure in it or beside it is built round the figure.
   // The drop capital gives way: both change the measure of the opening lines,
   // and a paragraph that has an engraving set into it has its ornament already.
-  if (opts.figure && (block.kind === 'paragraph' || block.kind === 'blockquote')) {
+  if (opts.figure && PROSE_FLOW.has(block.kind)) {
     return withBlockId(
       block.id,
       buildFigureFlowable(block, text, opts.figure, {
@@ -1595,7 +1613,7 @@ function buildFlowable(block: BookBlock, ctx: BuildContext, opts: FlowableOption
       alignment: opts.alignment ?? style.alignment,
       firstLineIndentPt: firstIndent,
       ...(attachments.length > 0 ? { attachments } : {}),
-      ...(block.kind === 'paragraph' || block.kind === 'blockquote' ? proseBreaks(ctx) : {}),
+      ...(PROSE_FLOW.has(block.kind) ? proseBreaks(ctx) : {}),
       ...(spans.length > 0 ? { spans } : {})
     })
     // A chapter opener may carry a flourish under its title. It belongs to the
@@ -1892,7 +1910,7 @@ function buildFigureFlowable(
   }
   const { ctx, font, sizePt, indentLeft, measure } = p
   const optical = ctx.profile.opticalMargins ? ctx.measurer : undefined
-  const breaks = block.kind === 'paragraph' || block.kind === 'blockquote' ? proseBreaks(ctx) : {}
+  const breaks = PROSE_FLOW.has(block.kind) ? proseBreaks(ctx) : {}
 
   const ratio =
     figure.sourceWidth > 0 && figure.sourceHeight > 0 ? figure.sourceHeight / figure.sourceWidth : 1
@@ -3852,7 +3870,10 @@ export function fitRunningHead(
   sizePt: number,
   maxWidth: number
 ): string {
-  const fits = (candidate: string): boolean => measurer.widthOf(candidate, font, sizePt) <= maxWidth
+  // Measured as drawn: a sign the head's face lacks is set in the face the
+  // fallback finds for it (`lineWidth`), so it is measured in that face too.
+  const fits = (candidate: string): boolean =>
+    lineWidth(candidate, font, sizePt, measurer) <= maxWidth
 
   const trimmed = text.trim()
   if (!trimmed || fits(trimmed)) return trimmed
@@ -3882,6 +3903,39 @@ export function fitRunningHead(
     if (fits(candidate)) return candidate
   }
   return ''
+}
+
+/**
+ * A broken line's words as runs in `font` at `sizePt`, moved right by `dx`.
+ * A stretch the breaker set in another face (a sign the face lacks, through
+ * the fallback; `PlacedWord.font`) is drawn in that face, as it was measured.
+ */
+function wordRuns(line: BrokenLine, font: FontRef, sizePt: number, dx: number): TextRun[] {
+  return line.words.map((w) => ({
+    text: w.text,
+    font: w.font ?? font,
+    sizePt: w.font ? sizePt * (w.scale ?? 1) : sizePt,
+    xPt: w.xPt + dx
+  }))
+}
+
+/**
+ * How far a broken line runs, from the start of its first word to the end of
+ * its last, as `wordRuns` draws it: the last word in the face and size the
+ * breaker set it in. Zero for an empty line.
+ */
+function drawnSpan(
+  line: BrokenLine,
+  font: FontRef,
+  sizePt: number,
+  measurer: TextMeasurer
+): number {
+  const first = line.words[0]
+  const last = line.words[line.words.length - 1]
+  if (!first || !last) return 0
+  const lastFont = last.font ?? font
+  const lastSize = last.font ? sizePt * (last.scale ?? 1) : sizePt
+  return last.xPt + measurer.widthOf(last.text, lastFont, lastSize) - first.xPt
 }
 
 function furnitureLine(
@@ -3915,7 +3969,14 @@ function furnitureLine(
   // Furniture never spills into the margins. A folio always fits; a running
   // head carrying a long title does not, and is cut down until it does.
   const fitted = fitRunningHead(set, measurer, font, sizePt, opts.frame.widthPt)
-  const width = measurer.widthOf(fitted, font, sizePt)
+  // Through the fallback, as the text is: a sign the head's face lacks is
+  // set in Cardo or the house font. A head its face sets whole is one run,
+  // as it always was.
+  const hasGlyph = measurer.hasGlyph
+    ? (f: FontRef, cp: number) => measurer.hasGlyph!(f, cp)
+    : undefined
+  const stretches = lineFaceRuns(fitted, font, hasGlyph)
+  const width = lineWidth(fitted, font, sizePt, measurer)
 
   let x: number
   if (opts.placement === 'center') {
@@ -3926,11 +3987,20 @@ function furnitureLine(
     x = page.side === 'verso' ? opts.frame.xPt : opts.frame.xPt + opts.frame.widthPt - width
   }
 
-  return {
-    kind: 'line',
-    baselinePt: opts.baseline,
-    runs: fitted ? [{ text: fitted, font, sizePt, xPt: Math.round(x * 1000) / 1000 }] : []
+  if (!stretches) {
+    return {
+      kind: 'line',
+      baselinePt: opts.baseline,
+      runs: fitted ? [{ text: fitted, font, sizePt, xPt: Math.round(x * 1000) / 1000 }] : []
+    }
   }
+  const runs: TextRun[] = []
+  let at = x
+  for (const stretch of stretches) {
+    runs.push({ text: stretch.text, font: stretch.font, sizePt, xPt: Math.round(at * 1000) / 1000 })
+    at += measurer.widthOf(stretch.text, stretch.font, sizePt)
+  }
+  return { kind: 'line', baselinePt: opts.baseline, runs }
 }
 
 /**
@@ -4062,15 +4132,10 @@ function buildContents(
     page.lines.push({
       slot,
       line: {
-        runs: line.words.map((w) => ({
-          text: w.text,
-          // `titleFont`, not `heading`: measured and drawn must be the same
-          // reference, or the centring is computed for one face and set in
-          // another.
-          font: titleFont,
-          sizePt: titleSize,
-          xPt: w.xPt
-        }))
+        // `titleFont`, not `heading`: measured and drawn must be the same
+        // reference, or the centring is computed for one face and set in
+        // another.
+        runs: wordRuns(line, titleFont, titleSize, 0)
       }
     })
     slot += 1
@@ -4245,24 +4310,19 @@ function buildContents(
       page.lines.push({
         slot,
         line: {
-          runs: line.words.map((w) => ({
-            text: w.text,
-            font: body,
-            sizePt: entryLabelSize,
-            xPt: w.xPt + indent
-          }))
+          runs: wordRuns(line, body, entryLabelSize, indent)
         }
       })
       slot += 1
     }
 
     broken.forEach((line, lineIndex) => {
-      const runs: TextRun[] = line.words.map((w) => ({
-        text: w.text,
-        font: descriptive ? entryTitleFont : body,
-        sizePt: descriptive ? entryTitleSize : sizePt,
-        xPt: w.xPt + indent + (lineIndex === 0 ? 0 : hang)
-      }))
+      const runs: TextRun[] = wordRuns(
+        line,
+        descriptive ? entryTitleFont : body,
+        descriptive ? entryTitleSize : sizePt,
+        indent + (lineIndex === 0 ? 0 : hang)
+      )
 
       // In a plain list the number sits on the entry's *last* line, which is
       // where a reader looks for it when a title has wrapped. A descriptive
@@ -4316,12 +4376,7 @@ function buildContents(
     // page with no page numbers, printed in silence. The guard was right; what
     // was wrong was giving it something to catch.
     const tail: TextRun[][] = synopsisLines.map((line) =>
-      line.words.map((w) => ({
-        text: w.text,
-        font: body,
-        sizePt: synopsisSize,
-        xPt: w.xPt + synopsisIndent
-      }))
+      wordRuns(line, body, synopsisSize, synopsisIndent)
     )
     if (descriptive && synopsisLines.length > 0) {
       const label = entry.folio ? folioLabel(entry.folio) : ''
@@ -4463,11 +4518,9 @@ function buildFrontMatter(
        */
       const centreOf = (line: BrokenLine): number => {
         const first = line.words[0]
-        const last = line.words[line.words.length - 1]
-        if (!first || !last) return 0
-        const lineWidth =
-          last.xPt + ctx.measurer.widthOf(last.text, entry.font, entry.sizePt) - first.xPt
-        return (width - lineWidth) / 2 - first.xPt
+        if (!first) return 0
+        const span = drawnSpan(line, entry.font, entry.sizePt, ctx.measurer)
+        return (width - span) / 2 - first.xPt
       }
       // Slots are one *body* leading apart, and a title page sets type at up
       // to 1.6 times the body size. Advancing one slot a line put the second
@@ -4480,11 +4533,12 @@ function buildFrontMatter(
         page.lines.push({
           slot,
           line: {
-            runs: line.words.map((w) => ({
-              text: w.text,
-              font: entry.font,
-              sizePt: entry.sizePt,
-              xPt: w.xPt + centreOf(line) + inset + dx
+            // Placed at 0 and moved after, so a line with no fallback adds its
+            // numbers in the same order as before and published title pages
+            // stay byte for byte the same.
+            runs: wordRuns(line, entry.font, entry.sizePt, 0).map((r) => ({
+              ...r,
+              xPt: r.xPt + centreOf(line) + inset + dx
             }))
           }
         })
@@ -4671,12 +4725,10 @@ function buildFrontMatter(
         lineWidths: maxWidth,
         alignment: 'center'
       })
-      const widths = broken.map((line) => {
-        const first = line.words[0]
-        const last = line.words[line.words.length - 1]
-        if (!first || !last) return 0
-        return last.xPt + ctx.measurer.widthOf(last.text, font, sizePt) - first.xPt
-      })
+      // Measured as drawn: a sign at the end of the title that its face
+      // lacks is set in the face the fallback finds, and the rule under it
+      // spans that face's width.
+      const widths = broken.map((line) => drawnSpan(line, font, sizePt, ctx.measurer))
       return {
         widestPt: widths.length > 0 ? Math.max(...widths) : maxWidth,
         lineCount: Math.max(1, broken.length)
@@ -4828,7 +4880,7 @@ function buildFrontMatter(
       for (const line of broken) {
         page.lines.push({
           slot,
-          line: { runs: line.words.map((w) => ({ text: w.text, font: body, sizePt, xPt: w.xPt })) }
+          line: { runs: wordRuns(line, body, sizePt, 0) }
         })
         slot += 1
       }

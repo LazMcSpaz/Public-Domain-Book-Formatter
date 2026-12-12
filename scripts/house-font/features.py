@@ -34,11 +34,20 @@ def feature_text(smcp, c2sc, barred, bases, mark_anchor, enclose):
     mx, my = mark_anchor
     lines.append(f"markClass uni0304 <anchor {mx} {my}> @TOP;")
     lines.append(f"markClass uni20DE <anchor {ENCLOSE_X} 0> @BOX;\n")
+    # One lookup per mark, so each lookup lists only the bases that have an
+    # anchor for its mark. In one lookup every base needs an anchor for every
+    # mark class; a missing one is left empty, and fontkit fails on it (A
+    # followed by U+20DE, or the triangle followed by U+0304) where HarfBuzz
+    # skips it. The anchors themselves are as they were.
     lines.append("feature mark {")
+    lines.append("    lookup mark_bar {")
     for g, x, y in bases:
-        lines.append(f"    pos base {g} <anchor {x} {y}> mark @TOP;")
+        lines.append(f"        pos base {g} <anchor {x} {y}> mark @TOP;")
+    lines.append("    } mark_bar;")
     g, x, y = enclose
-    lines.append(f"    pos base {g} <anchor {x} {y}> mark @BOX;")
+    lines.append("    lookup mark_box {")
+    lines.append(f"        pos base {g} <anchor {x} {y}> mark @BOX;")
+    lines.append("    } mark_box;")
     lines.append("} mark;\n")
     base_names = " ".join(sorted({g for g, _, _ in bases} | {b for _, b in barred}))
     lines.append("table GDEF {")

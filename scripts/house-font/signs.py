@@ -239,6 +239,92 @@ BAR_Y = 877  # the bottom of the bar: the Glossary leaves a gap of about a seven
 BAR_THICK = 88  # the page prints it near the weight of a stem
 
 
+# --- Part 2: the signs that printed in Cardo --------------------------------
+
+# The Glossary sets its circle signs (leaves 285 and 376) a little larger than
+# a capital and low in the line: about 1.05 cap heights across, a fifth of a
+# cap height below the line. The ring is near two thirds of the page's stem.
+GLOSS_R, GLOSS_CY, GLOSS_LINE = 400, 245, 70
+
+
+def circle_cross():
+    """⊕ The Glossary (leaf 285): a circle cut into four by an upright cross,
+    the cross running from rim to rim. A Modern Panarion (leaf 412) prints the
+    same sign larger, as a figure; the line's size is the Glossary's."""
+    r, cy, t = GLOSS_R, GLOSS_CY, GLOSS_LINE
+    ring = geom.ring(0, cy, r, r - t)
+    inside = geom.circle(0, cy, r - t / 2)
+    cross = geom.union(geom.rect(-t / 2 + 3, cy - r, t / 2 - 3, cy + r), geom.rect(-r, cy - t / 2 + 3, r, cy + t / 2 - 3))
+    return _fit(geom.union(ring, geom.intersect(cross, inside)))
+
+
+def circle_saltire():
+    """⊗ The Glossary (leaf 376) prints it badly, a closed loop with a stroke
+    through it; the words beside it describe a circle with the cross of the
+    letter X inside, and it is drawn so: the circle of ⊕ with a saltire."""
+    r, cy, t = GLOSS_R, GLOSS_CY, GLOSS_LINE
+    ring = geom.ring(0, cy, r, r - t)
+    inside = geom.circle(0, cy, r - t / 2)
+    d = r * 0.75
+    cross = geom.union(geom.bar((-d, cy - d), (d, cy + d), t - 6), geom.bar((-d, cy + d), (d, cy - d), t - 6))
+    return _fit(geom.union(ring, geom.intersect(cross, inside)))
+
+
+def therefore(gset, font):
+    """∴ The Glossary (leaf 211, after a word): three of Caslon's full stops,
+    two on the line about two thirds of a capital apart and one over their
+    middle, its centre at three fifths of the cap height."""
+    dot = geom.from_glyph(gset, "period")
+    x0, y0, x1, y1 = geom.bounds(dot)
+    dot = geom.translate(dot, -(x0 + x1) / 2, -y0)
+    h = y1 - y0
+    return _fit(geom.union(geom.translate(dot, -265, 0), geom.translate(dot, 265, 0), geom.translate(dot, 0, 444 - h / 2)))
+
+
+def infinity():
+    """∞ No edition on the shelf prints it (it appears only in our notes), so
+    it is drawn to the house face: two loops on the line of the minus sign,
+    heavy at their sides and light where they cross, as a broad pen draws."""
+    cy = 340
+    outer = geom.union(geom.ellipse(-222, cy, 235, 190), geom.ellipse(222, cy, 235, 190))
+    holes = geom.union(geom.ellipse(-210, cy, 148, 140), geom.ellipse(210, cy, 148, 140))
+    return _fit(geom.minus(outer, holes))
+
+
+def turned_f(gset, font):
+    """Ⅎ The Glossary (leaf 121) sets its double F as an F and then the same
+    sort turned upside down in the line: as tall as the F, but hanging, its
+    head about three eighths of the cap height below the F's and its foot as
+    far below the line. Caslon's F, turned by half a circle (so its strokes
+    keep their stress) and hung the same way."""
+    f = geom.from_glyph(gset, "F")
+    x0, y0, x1, y1 = geom.bounds(f)
+    f = geom.rotate(f, 180, (x0 + x1) / 2, (y0 + y1) / 2)
+    return _fit(geom.translate(f, 0, -TURNED_DROP), 50)
+
+
+TURNED_DROP = 280  # leaf 121: the turned F's head 25 pixels below the F's, of 68
+
+
+def prime():
+    """′ A Modern Panarion (leaf 330, the minutes of a latitude): a straight
+    wedge, heavy at the top and leaning right, from the cap height down to half
+    of it."""
+    return _fit(geom.polygon([(118, 770), (232, 770), (66, 380), (28, 386)]), 40)
+
+
+def arrow(gset, font):
+    """→ No edition on the shelf prints it (it appears only in our notes), so
+    it is drawn to the house face: Caslon's minus sign for the shaft, with a
+    solid head at the stem's weight."""
+    m = geom.from_glyph(gset, "minus")
+    _, y0, _, y1 = geom.bounds(m)
+    cy, t = (y0 + y1) / 2, y1 - y0
+    shaft = geom.rect(0, cy - t / 2, 700, cy + t / 2)
+    head = geom.polygon([(820, cy), (560, cy + 170), (610, cy), (560, cy - 170)])
+    return _fit(geom.union(shaft, head))
+
+
 def placeholder():
     """A plain square outline, for a glyph not drawn yet (and .notdef)."""
     return _fit(geom.minus(geom.rect(0, 0, 600, CAP), geom.rect(LINE, LINE, 600 - LINE, CAP - LINE)))

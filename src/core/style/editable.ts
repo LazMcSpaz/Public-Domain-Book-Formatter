@@ -32,6 +32,7 @@ import type {
 } from '@core/model'
 import type { Answers, ChoiceOption, Question } from '@core/wizard/questions'
 import { BUILTIN_ORNAMENTS, type OrnamentKind } from '@core/ornament'
+import { HOUSE_FONT_FAMILY } from '@core/layout/measure'
 
 /** The value meaning "no ornament here", since a choice cannot answer null. */
 export const NO_ORNAMENT = 'none'
@@ -137,6 +138,17 @@ export interface StyleQuestionOptions {
  */
 /** The answer that means "the text's own face" for the small-capitals face. */
 const SAME_FACE = 'same'
+
+/**
+ * The house font, offered for small capitals only: it is not a text face, but
+ * its small capitals are made from Libre Caslon Text's capitals
+ * (docs/specs/house-font.md), and the house look names it.
+ */
+const HOUSE_SMALL_CAPS: ChoiceOption = {
+  value: HOUSE_FONT_FAMILY,
+  label: 'Libri Vetus House',
+  description: 'The house small capitals, made from Libre Caslon Text’s capitals'
+}
 
 export function styleQuestions(
   profile: StyleProfile,
@@ -401,9 +413,14 @@ export function styleQuestions(
         'Not every typeface has small capitals, and they are never faked by shrinking ' +
         'capitals. A face that has none can borrow them from one that does; they are ' +
         'sized to stand as tall as the text’s lower case. Without either, small ' +
-        'capitals print as full capitals.',
+        'capitals print as full capitals. The house font’s are drawn from Libre ' +
+        'Caslon Text’s own capitals, for a book set in it.',
       defaultValue: profile.smallCapsFont || SAME_FACE,
-      options: [{ value: SAME_FACE, label: 'The text’s own face' }, ...families]
+      options: [
+        { value: SAME_FACE, label: 'The text’s own face' },
+        HOUSE_SMALL_CAPS,
+        ...families.filter((f) => f.value !== HOUSE_FONT_FAMILY)
+      ]
     },
     {
       id: 'quoteIndentEms',

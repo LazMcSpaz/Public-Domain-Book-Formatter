@@ -16,6 +16,8 @@ export {
   normalizeTable,
   normalizeMarkup,
   settleBlockParts,
+  withCurrentKind,
+  currentKindName,
   transcriptionText,
   checkableText,
   type PageTranscription,

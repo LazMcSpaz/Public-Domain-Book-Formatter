@@ -8,13 +8,18 @@ The house font of Libri Vetus editions. It draws what no other face here can:
   point);
 - capitals and figures with a bar over them (a letter followed by U+0304),
   set as one glyph with the bar centred above;
+- the seven signs that printed in Cardo in the middle of Caslon text (⊕ ⊗ ∴
+  ∞ Ⅎ ′ →), drawn ahead of Cardo when the book's face lacks them;
 - raised small letters a to z, at their Unicode modifier-letter code points;
-- the seven Russian letters Т е и н р ф ы;
+- the Russian alphabet, 33 capitals and 33 small letters;
+- the Sanskrit letters Libre Caslon Text lacks (ṇ ṃ ḷ ṝ ḹ ṁ and their
+  capitals);
 - small capitals (`smcp` from the lower case, `c2sc` from capitals) made
-  from Libre Caslon Text's capitals.
+  from Libre Caslon Text's capitals, for every letter it draws, the Sanskrit
+  letters and the Russian alphabet.
 
-It also carries Libre Caslon Text's Latin letters, figures and punctuation, so
-a line set in small capitals comes from one font. Its units per em and
+It also carries every Latin letter Libre Caslon Text draws, its figures and
+punctuation, so a line set in small capitals comes from one font. Its units per em and
 vertical metrics are Libre Caslon Text's, so a sign that falls back to it
 never moves a line.
 
@@ -34,4 +39,6 @@ built from Libre Caslon Text, whose copyright notice the font keeps. The
 font does not use the name "Libre Caslon".
 
 `test/house-font-coverage.test.ts` fails if the file, this README, the
-licence, a promised code point or a promised feature goes missing.
+licence, a promised code point or a promised feature goes missing;
+`test/house-font-letters.test.ts` if a letter has no small capital, and
+`test/house-font-winding.test.ts` if a sign or letter is drawn filled in.

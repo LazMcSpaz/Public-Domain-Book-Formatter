@@ -59,3 +59,72 @@ What does not change: a published book that uses none of these characters lays o
 - Changing any book, any export on the shelf, or `imprint/house-look.json`.
 - Greek and Hebrew, which stay in Cardo.
 - Signs in running heads and on title-page lines: those lines do not go through the fallback (nor does Cardo today), so a sign there still prints as a box. The export's unprintable report names it.
+
+---
+
+# Part 2
+
+Asked for by the owner on 12 December 2026 ("you have work to do with the font that you could do on your own"), which approved the outline this part is written from. It covers the brief's Part 2 and what part 1 left undone.
+
+## What it does (plain English, for the owner)
+
+The house font grows, and the places that still printed boxes go through it:
+
+- **Small capitals for every letter the house face draws.** The house look now sets running heads and chapter titles in the house small capitals, so a letter with no small capital would print as a box there. Today none of your headings has one; new books will, above all Sanskrit words in Theosophical titles (ḍ ṅ ṛ ṣ ṭ ā ī ū, and the rest). Every accented letter Libre Caslon Text draws gets one, made from Caslon's own capitals as before. The Sanskrit letters Caslon lacks (ṇ ṃ ḷ ṝ ḹ ṁ) are added, made from Caslon's letters and its own dot and bar, with their capitals and small capitals.
+- **The whole Russian alphabet,** capitals and small letters, 33 of each, and their small capitals. Letters that look like Latin ones are Caslon's own; the rest are put together from Caslon's strokes. The seven letters part 1 made stay exactly as they are.
+- **Seven signs that print today in a second face (Cardo)** in the middle of Caslon text: ⊕ ⊗ ∴ ∞ Ⅎ ′ →. Each is drawn from the page where your editions print it, and the house font now draws them ahead of Cardo. A book whose own face has the sign (a book set in Cardo, for one) keeps its own. Two of them, ∞ and →, are printed by none of your editions (they appear only in our notes), so they are drawn to the house face and marked "not compared with its page".
+- **The bar over a letter** is drawn as _The Theosophical Glossary_ prints it. You were told the page prints it over about 60% of the letter. Measured on the page, on all eight barred letters the book prints, it spans 82% to 108% of the letter, 96% on average; part 1 draws it at 86%, which is within that, so it is left as it is. The specimen shows the page, the bar as built and a bar of 60% side by side, so you can rule.
+- **One question for you: Sanskrit letters in running text.** The Sanskrit letters Libre Caslon Text lacks (ṇ ṃ ḷ ṝ ḹ ṁ) are now in the house font, which sets them in small-capital headings. In running text they are still set in Cardo, a second face in the middle of a word, because the outline you approved did not ask to move them. Should they switch to the house font there too? Until you say so, they stay in Cardo.
+- **Running heads, title pages and contents lines** now go through the same fallback as the text, so a sign there prints instead of being named as a box.
+- **The design questions offer the house font** as a small-capitals face.
+- **A new test catches a sign drawn filled in** where the page has an open space inside it. Part 1 had such a fault and every test passed.
+
+What does not change: a book that uses none of the new characters lays out exactly as before, page for page. That is proved by exporting the shelf's editions before and after.
+
+## Done when (how we'll know it works; how the owner can try it)
+
+- A test lists every letter Libre Caslon Text draws and fails if the house font has no small capital for it (under `smcp` for a small letter, `c2sc` for a capital), unless the letter is on a short list of exclusions, each with its reason.
+- A test checks the Russian alphabet: 33 capitals and 33 small letters, each with a small capital under both features, the seven letters of part 1 unchanged.
+- The seven signs are in the font; set in Libre Caslon Text they are drawn from the house font, not Cardo; set in a face that has them, from that face. Greek and Hebrew still go to Cardo.
+- A test rasterises every glyph of the font, compares its holes with what the page or Caslon's own letter has, and fails on a sign or letter drawn filled in. With part 1's winding fault put back, it fails.
+- The bar over a capital is measured on the page, and the specimen sets the page, the bar as built and a 60% bar side by side; the bar is changed only if the owner rules so.
+- A sign in a running head, on a title page or in the contents prints from the house font, and the export names nothing as a box; a head with no such sign is set exactly as before.
+- The small-capitals question offers the house font.
+- **Nothing else moves.** Every public-domain edition on the shelf is exported before and after and compared page by page (the text and the place of every line); the published ones (named in the shelf's `KDP-listings.md`) are among them. Any book that changes is named, with the reason; a published one is reported to the owner, not re-exported.
+- The specimen on the shelf (`imprint/house-font/`) shows each new sign beside the page it was drawn from, the new small capitals, the Russian alphabet beside Caslon, and the two bar widths side by side.
+- Each new test fails with its fault put back. `npm run verify` passes.
+- **The owner tries it:** he opens the specimen on the shelf, looks at the two bar widths and says which is right, and says whether the Sanskrit letters in running text should move from Cardo to the house font.
+
+## Modules touched
+
+- `scripts/house-font/`: the letters, the Russian alphabet, the signs, the bar, the specimen.
+- `public/fonts/libri-vetus-house/`: the font and its README.
+- `src/core/layout/` (`house-font.ts`, `break-lines.ts`, `paginate.ts`): the seven signs ahead of Cardo; running heads, title-page and contents lines through the fallback.
+- `src/core/style/editable.ts`: the small-capitals question.
+- `scripts/lib/epub-house-font.ts` (through `houseStretches`): the e-book sets the seven signs in the house font too.
+- `test/`: the tests above.
+- The shelf's `imprint/house-font/`: crops, `sources.json` and the specimen, and nothing else there.
+
+## Rules/decisions that apply
+
+- Part 1's, above; above all 0053 (built only by `build.py`, building twice gives the same file) and 0016 (report, never drop).
+- Published books must not change. Re-exporting a live book is the owner's call.
+- This repository is public: no book text and no crops here.
+
+## What the build found (12 December 2026)
+
+- **The bar.** The Glossary's bar spans 82% to 108% of the letter (leaves 121, 170, 198, 248, 320, 360, 376, 387), not about 60%. The font's 86% is kept until the owner rules.
+- **∞ and →** are printed by no edition on the shelf: they appear only in readers' notes and rulings. They are drawn to the house face and marked "not compared with its page".
+- **Ⅎ** is set on its page (Glossary, leaf 121) as a turned sort, hanging below the line, and is drawn so.
+- **⊗** is printed badly on its page (leaf 376); it is drawn as the text describes it, a cross within the circle.
+- **Live books.** None of the four published books (shelf `KDP-listings.md`) prints one of the seven signs in a face that lacks it: _The Mahatma Letters_ is set in Cardo, which keeps its own.
+- **Kra.** Part 1 made the small capital of ĸ from the small letter, so it stood short; it is now a small K. No book prints it.
+- **A mark after a capital.** Part 1's font could not lay out a capital or figure followed by U+20DE (A⃞), or the triangle followed by U+0304 (△̄): the export stopped. No book prints either. Each mark now has a lookup of its own; every glyph, and every sequence that laid out before, is unchanged.
+
+## Out of scope
+
+- Moving the Sanskrit letters Caslon lacks (ṇ and the rest) from Cardo to the house font in running text. The brief asks for it ("a letter from a second font in the middle of a word shows"), but the outline the owner approved does not, so in the text they stay in Cardo for now; the house font draws them in small-capital headings. It is put to the owner above, beside the bar width.
+- The bar over a small letter, from the brief's Part 2: no edition on the shelf prints one today.
+- The planets, the zodiac and the alchemical signs (the brief's Part 3).
+- Greek and Hebrew, which stay in Cardo.
+- Opening the e-book on a device.

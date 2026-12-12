@@ -406,6 +406,33 @@ describe('migrateSavedRun — a picture’s placement, which came with v17', () 
     expect(migrateSavedRun(JSON.parse(JSON.stringify(original))).edits).toEqual(original.edits)
   })
 
+  it('keeps a retype and an insert to commentary, which came with v24', () => {
+    // Dropped by an app from before, as a kind it does not know; this app
+    // keeps them, and writes them at 24, which that app refuses to read.
+    const original = run({
+      edits: [
+        { kind: 'retype', blockId: 'p0b1', blockKind: 'commentary' },
+        {
+          kind: 'insert',
+          insertId: 'c1',
+          afterBlockId: 'p0b1',
+          blockKind: 'commentary',
+          text: 'A made-up comment under the passage.'
+        }
+      ]
+    })
+    expect(original.schemaVersion).toBe(24)
+    expect(migrateSavedRun(JSON.parse(JSON.stringify(original))).edits).toEqual(original.edits)
+  })
+
+  it('still reads a run saved at 23, the version before commentary', () => {
+    const v23 = JSON.parse(JSON.stringify(run())) as Record<string, unknown>
+    v23['schemaVersion'] = 23
+    const restored = migrateSavedRun(v23)
+    expect(restored.schemaVersion).toBe(CURRENT_SCHEMA_VERSION)
+    expect({ ...restored, schemaVersion: 23 }).toEqual(v23)
+  })
+
   it('drops a placement it cannot size, and the picture keeps its place in the book', () => {
     // `widthIn` is what the engine sizes by; a placement without one would set
     // the figure at NaN inches, which lays out as nothing and reports no fault.

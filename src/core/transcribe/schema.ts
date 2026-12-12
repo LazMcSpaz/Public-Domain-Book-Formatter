@@ -22,6 +22,17 @@ export type BlockKind =
   | 'paragraph'
   | 'heading'
   | 'blockquote'
+  /**
+   * Commentary set in reduced type under the passage it comments on, in the
+   * body rather than at the foot: Giles's notes under each numbered paragraph
+   * of Sun Tzŭ. Not a `footnote`, which hangs from a mark and goes to the foot,
+   * and not a `blockquote`, which is somebody else's words.
+   *
+   * Never called `note`: in a book file a `note` is the editor's own footnote,
+   * an edit (`BookEdit`), and one word must not mean two things in one file.
+   * See `withCurrentKind` for the blocks first stored under that name.
+   */
+  | 'commentary'
   | 'verse'
   | 'epigraph'
   | 'caption'
@@ -248,6 +259,7 @@ export const BLOCK_KINDS: readonly BlockKind[] = [
   'paragraph',
   'heading',
   'blockquote',
+  'commentary',
   'verse',
   'epigraph',
   'caption',
@@ -255,6 +267,46 @@ export const BLOCK_KINDS: readonly BlockKind[] = [
   'list-item',
   'table'
 ]
+
+/**
+ * A stored block under the kind it is read as today.
+ *
+ * `commentary` was first added under the name `note`, on the tools branch the
+ * reading of _Sun Tzŭ on the Art of War_ was made with, and that book's file
+ * carries hundreds of blocks of kind `note`. The kind was renamed before it
+ * reached `main`, because a `note` in a book file is already the editor's own
+ * footnote (an edit, `BookEdit`). No other block can have been a `note`: the
+ * parser has always refused a kind it does not know. So a *block* of that kind
+ * is commentary, wherever a stored reading is read: in `migrateSavedRun`, so
+ * the next save writes the new name, and in `assembleBook`, for the scripts
+ * that read a book file's leaves without it. A batch is not a stored reading:
+ * `parsePageTranscription` refuses `note` and names the kind to use.
+ *
+ * The edits that name a block kind (`retype`, `insert`) are read through the
+ * same rename, by `currentKindName`.
+ */
+export function withCurrentKind<T extends { kind: string }>(block: T): T {
+  const kind = currentKindName(block.kind)
+  return kind === block.kind ? block : ({ ...block, kind } as T)
+}
+
+/**
+ * A block kind as a stored edit names it (`retype`'s and `insert`'s
+ * `blockKind`), under the name it is read by today: `note` is `commentary`,
+ * for the reason `withCurrentKind` gives, and anything else is as it was.
+ *
+ * Only ever a block kind. The editor's own footnote is an edit whose *own*
+ * kind is `note` (`{ kind: 'note', noteId, … }`); it names no block kind and
+ * never comes here.
+ */
+export function currentKindName<T>(name: T): T | 'commentary' {
+  return name === 'note' ? 'commentary' : name
+}
+
+/** Said when a batch names a block `note`, a kind that never was one. */
+const NOT_A_NOTE =
+  "commentary set in small type under its passage is `commentary`; an editor's note is not " +
+  'a block (`drive.mjs annotate`)'
 
 /**
  * The separator between cells in a table's flattened text.
@@ -675,7 +727,10 @@ export function parsePageTranscription(raw: unknown, pageIndex: number): PageTra
     const kind = b['kind']
     const text = b['text']
     if (typeof kind !== 'string' || !BLOCK_KINDS.includes(kind as BlockKind)) {
-      throw new Error(`Page ${pageIndex + 1}: block ${i} has unknown kind ${JSON.stringify(kind)}`)
+      throw new Error(
+        `Page ${pageIndex + 1}: block ${i} has unknown kind ${JSON.stringify(kind)}` +
+          (kind === 'note' ? `: ${NOT_A_NOTE}` : '')
+      )
     }
     if (typeof text !== 'string') {
       throw new Error(`Page ${pageIndex + 1}: block ${i} has no text`)

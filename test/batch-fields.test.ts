@@ -1,5 +1,9 @@
-import { readFileSync } from 'node:fs'
-import { describe, it, expect } from 'vitest'
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { afterAll, describe, it, expect } from 'vitest'
 import { ALL_PAGE_ROLES } from '@core/pages'
 import { PAGE_FIELDS, BLOCK_FIELDS, BLOCK_KINDS } from '@core/transcribe/schema'
 // @ts-expect-error — a plain Node module with no types. `batch.mjs` has no
@@ -36,5 +40,48 @@ describe('the reader brief', () => {
   it('names every role and block kind the parser accepts', () => {
     for (const role of ALL_PAGE_ROLES) expect(brief, role).toContain(`\`${role}\``)
     for (const kind of BLOCK_KINDS) expect(brief, kind).toContain(`\`${kind}\``)
+  })
+})
+
+/**
+ * `note` was never a block kind: in a book file it is the editor's own
+ * footnote, an edit. A reader who reaches for it almost always means the small
+ * type under a passage, so `batch --check` refuses it and names `commentary`;
+ * any other unknown kind is refused plainly. This runs the check itself, on a
+ * made-up batch.
+ */
+describe('batch --check on a block named `note`', () => {
+  const REPO = fileURLToPath(new URL('..', import.meta.url))
+  const dir = mkdtempSync(join(tmpdir(), 'batch-check-'))
+  afterAll(() => rmSync(dir, { recursive: true, force: true }))
+
+  function check(kind: string) {
+    const done = join(dir, `${kind}-done.json`)
+    const blocks = [
+      { kind: 'paragraph', text: 'A made-up passage of the text.' },
+      { kind, text: 'A made-up comment on it, set small.' }
+    ]
+    writeFileSync(done, JSON.stringify([{ pageIndex: 0, role: 'body', blocks }]))
+    return spawnSync(process.execPath, [join(REPO, 'scripts', 'batch.mjs'), '--check', done], {
+      cwd: REPO,
+      encoding: 'utf8'
+    })
+  }
+
+  it('refuses it and names `commentary`', () => {
+    const run = check('note')
+    expect(run.status).toBe(1)
+    expect(run.stdout).toContain(
+      'leaf 0 block 1: kind `note` (small type under a passage is `commentary`)'
+    )
+  })
+
+  it('refuses another unknown kind with no such hint, and lands `commentary`', () => {
+    const other = check('aside')
+    expect(other.status).toBe(1)
+    expect(other.stdout).toContain('leaf 0 block 1: kind `aside`\n')
+    expect(other.stdout).not.toContain('commentary')
+    const commentary = check('commentary')
+    expect(commentary.status, commentary.stdout).toBe(0)
   })
 })

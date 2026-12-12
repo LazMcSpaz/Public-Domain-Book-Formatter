@@ -19,9 +19,10 @@ from fontTools.feaLib.builder import addOpenTypeFeaturesFromString  # noqa: E402
 from fontTools.fontBuilder import FontBuilder  # noqa: E402
 
 import caslon  # noqa: E402
-import cyrillic  # noqa: E402
 import features  # noqa: E402
 import geom  # noqa: E402
+import russian  # noqa: E402
+import sanskrit  # noqa: E402
 import signs  # noqa: E402
 
 ROOT = HERE.parents[1]
@@ -43,7 +44,7 @@ LICENSE = (
     "This license is available with a FAQ at: https://openfontlicense.org"
 )
 
-# The signs of Part 1 of the brief: code point, glyph name, how it is made.
+# The signs of the brief: code point, glyph name, how it is made.
 # A traced sign is read from outlines/<name>.json when that file exists,
 # and drawn by its rule (or a placeholder square) until it does.
 SIGNS = [
@@ -65,6 +66,14 @@ SIGNS = [
     (0x27B0, "uni27B0", signs.placeholder),  # traced: outlines/uni27B0.json
     (0x2B2D, "uni2B2D", signs.ru),
     (0x20DE, "uni20DE", signs.enclosing_square),
+    # Part 2: the signs that printed in Cardo, now drawn ahead of it.
+    (0x2295, "uni2295", signs.circle_cross),
+    (0x2297, "uni2297", signs.circle_saltire),
+    (0x2234, "uni2234", "therefore"),
+    (0x221E, "uni221E", signs.infinity),
+    (0x2132, "uni2132", "turned_f"),
+    (0x2032, "uni2032", signs.prime),
+    (0x2192, "uni2192", "arrow"),
 ]
 
 # Letters and figures that take a precomposed barred glyph.
@@ -83,28 +92,47 @@ def collect():
             glyphs[name] = caslon.copy(gset, font, name)
         cmap_out[cp] = name
 
-    # Small capitals.
+    # Letters drawn here from Caslon's parts: the Sanskrit letters it lacks,
+    # and the Russian alphabet.
+    drawn = {}
+    for cp, glyph in [*sanskrit.letters(gset, font).items(), *russian.alphabet(gset, font).items()]:
+        name = f"uni{cp:04X}"
+        glyphs[name] = drawn[name] = glyph
+        cmap_out[cp] = name
+
+    # Small capitals, for every letter with a capital, made from the capital.
     smcp, c2sc = [], []
-    for lower, upper in caslon.small_cap_pairs(cmap):
-        lname, uname = cmap[lower], cmap[upper]
+    for lower, upper in caslon.small_cap_pairs(cmap, [int(n[3:], 16) for n in drawn]):
+        lname, uname = cmap_out[lower], cmap_out[upper]
         sc = lname + ".sc"
-        glyphs[sc] = caslon.small_cap(gset, font, uname)
+        glyphs[sc] = caslon.small_cap_from(*drawn[uname]) if uname in drawn else caslon.small_cap(gset, font, uname)
         smcp.append((lname, sc))
         c2sc.append((uname, sc))
+    for upper in caslon.lone_capitals(cmap, [int(n[3:], 16) for n in drawn]):
+        uname = cmap_out[upper]
+        glyphs[uname + ".sc"] = caslon.small_cap_from(*drawn[uname]) if uname in drawn else caslon.small_cap(gset, font, uname)
+        c2sc.append((uname, uname + ".sc"))
     glyphs["ampersand.sc"] = caslon.small_cap(gset, font, "ampersand")
     smcp.append(("ampersand", "ampersand.sc"))
     c2sc.append(("ampersand", "ampersand.sc"))
+    # Small letters with no capital of their own: ß, the ligatures, and the rest.
+    for cp, caps in sorted(caslon.SMALL_CAP_AS.items()):
+        lname = cmap[cp]
+        if len(caps) == 1:
+            smcp.append((lname, caps[0].lower() + ".sc"))
+            continue
+        sc = lname + ".sc"
+        glyphs[sc] = caslon.small_cap_run(gset, font, caps, {})
+        smcp.append((lname, sc))
+    # Title-case digraphs: the small capital of the digraph, under both.
+    for cp, lower in sorted(caslon.TITLE_CASE.items()):
+        smcp.append((cmap[cp], cmap[lower] + ".sc"))
+        c2sc.append((cmap[cp], cmap[lower] + ".sc"))
 
     # Raised letters.
     for letter, cp in caslon.RAISED.items():
         name = f"uni{cp:04X}" if cp <= 0xFFFF else f"u{cp:05X}"
         glyphs[name] = caslon.raised(gset, font, letter)
-        cmap_out[cp] = name
-
-    # Russian letters.
-    for cp, (path, adv) in cyrillic.letters(gset, font).items():
-        name = f"uni{cp:04X}"
-        glyphs[name] = (path, adv)
         cmap_out[cp] = name
 
     # The signs.

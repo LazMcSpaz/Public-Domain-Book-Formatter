@@ -216,3 +216,17 @@ export function joinsSettled(report: WitnessReport): { at: number; was: string; 
     .map((d) => ({ at: d.at, was: d.first, joined: d.second }))
 }
 export { checkCoverage, type LayerLeaf, type CoverageFinding, type CoverageKind } from './coverage'
+export {
+  BOX_SHEET,
+  boxCrop,
+  boxSheets,
+  cutLeafByLeaf,
+  perSheet,
+  readBoxList,
+  sheetSize,
+  type BoxCrop,
+  type BoxSheetEntry,
+  type LeafBox,
+  type LeafCutter,
+  type NumberedBoxEntry
+} from './box-sheets'

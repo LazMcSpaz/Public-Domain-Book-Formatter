@@ -56,8 +56,9 @@ Never report a book checked or ready to upload without this report's verdict. `d
   output path you name must be outside this repository: a path inside it is
   refused, and so is `card` or `corrections` pointed at a folder inside it.
 - **Working files go to a scratch folder, never into this repository.**
-  `body`, `truth`, `chunks`, `concordance`, `witness`, `second` and
-  `cleantrial` write files that carry the book's text. With no output path
+  `body`, `truth`, `chunks`, `concordance`, `witness`, `second` (its
+  `--boxes` file too), `boxsheets` and `cleantrial` write files that carry the
+  book's text or show its print. With no output path
   they are written to `pdbf-work` in the computer's temporary folder, and the
   result names the file (`wrote`). An output path you name must be outside
   this repository, as for a sheet. A later verb given a bare name
@@ -208,7 +209,27 @@ builds its own copy.
   (PaddleOCR) over the named leaves (all by default), as `second.json` in the
   scratch folder (`--out <path>` puts it elsewhere), the file `witness`
   reads. `--layer` takes the scan's own OCR layer instead. `--tier small` uses
-  the larger model, which is on disk.
+  the larger model, which is on disk. `--boxes <path>` also writes each line's
+  box, by leaf, as the reader gives it
+  (`{ text, x, y, width, height, confidence }`: the box in pixels at 300 DPI,
+  and the reader's confidence in the line, from 0 to 1), for cutting crops of
+  the places two readings disagree;
+  the named leaves are read again rather than taken from the cache, which
+  holds text only. It cannot go with `--layer`, and a flag with no value is
+  refused.
+- `node scripts/drive.mjs boxsheets <list.json> <out-dir> [per-sheet]`: crop
+  sheets cut from boxes rather than from spellings, for the places a second
+  reading and ours differ (often the ones OCR spelt as nonsense). Each entry
+  of the list is `{ pageIndex, bbox: { x0, y0, x1, y1 }, label }`, the box in
+  pixels at 300 DPI as OCR word boxes are.
+  Each crop is the box with its neighbours either side, ringed in red, its
+  label in blue above it; twelve to a sheet unless a number is given, written
+  as `sheet-001.png` and on, in list order. A list with any unsound entry is
+  refused whole, each fault named, before anything is cut; a box not on its
+  leaf stops the run and is named, and a run that stops before its first sheet
+  leaves no folder behind. The folder must be outside this repository. A
+  `sheet-reader` agent types what each ring holds; the label is a hint and the
+  print decides.
 - `node scripts/drive.mjs witness second.json`: the two readings side by side,
   as `witness.json` in the scratch folder (or the path given after the
   reading). Mechanical differences settled, real disagreements listed worst
@@ -474,8 +495,9 @@ left|right` with the text running past it. `figure list` and
   placement `wrap`.
 
 - `python3 scripts/house-font/build.py [--out <file.ttf>]`: builds the
-  Libri Vetus House font (the signs no other face can draw, the barred
-  letters, raised letters, seven Russian letters and the small capitals) into
+  Libri Vetus House font (the signs no other face can draw and the seven that
+  printed in Cardo, the barred letters, raised letters, the Russian alphabet,
+  the Sanskrit letters Caslon lacks and the small capitals) into
   `public/fonts/libri-vetus-house/`. Building twice gives the same file.
   Needs `fonttools` and `skia-pathops`; see `scripts/house-font/CLAUDE.md`.
   `python3 scripts/house-font/specimen.py <crops-folder> <out-folder>` makes
@@ -486,6 +508,18 @@ The PDF export (`drive.mjs proof`) and cover flattening
 
 ## Shelf maintenance
 
+- `npx vite-node --config vitest.config.ts scripts/shelf-card.ts <book-dir>`:
+  writes the book's catalogue card (`about.json`) from its `book.json`, and
+  nothing else, with no browser. The same card `drive.mjs card` and the app
+  write, to the byte, apart from the time it was written. Use it for a book
+  whose `book.json` reached the shelf through `drive.mjs save`, or whose
+  sheets are written by hand: `drive.mjs card` rewrites `queries.md`,
+  `rulings.md` and `proposals.md` as well. Refuses a folder inside this
+  repository.
+- `node scripts/drive.mjs card <book-dir>`: through the driver, writes the
+  same card and rewrites `queries.md`, `rulings.md` and `proposals.md` from
+  the book file on disk. Read the head of a hand-written sheet first (see
+  sessions.md, "Never").
 - `node scripts/book-files.mjs <book-dir> --check`: checks the readable files
   (`glossary.md`, `introduction.md`, `corrections.md`, `notes.md`, the ledger)
   still describe `book.json`. Without `--check` it rewrites them, keeping the
@@ -605,7 +639,7 @@ by subheadings, and tidy heads when the look sets `runningHeadTidy`;
 `chapters` gives every heading with its level and page; `askOwner` names a
 book whose chapters only open with lists of topics, and `headsShortened` every
 topic-heads book's running head too long for the page, which is not a warning
-and goes to a person under readiness R2), `querycrops` (each crop is the passage's lines and three whole lines either side, the passage marked; `--lines <n>` for more or fewer), `crops`, `card`, `shelf`, `section`,
+and goes to a person under readiness R2), `querycrops` (each crop is the passage's lines and three whole lines either side, the passage marked; `--lines <n>` for more or fewer), `crops`, `shelf`, `section`,
 `bare`, `query`, `truth` (the proofed text, leaf by leaf, as `truth.json` in
 the scratch folder); `scripts/flatten-cover.py <cover.pdf>
 <cover-flat.pdf>` (the cover copy KDP accepts);

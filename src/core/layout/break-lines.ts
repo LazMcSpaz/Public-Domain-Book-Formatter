@@ -37,7 +37,7 @@ import {
 } from 'tex-linebreak'
 import patterns from 'hyphenation.en-us'
 import { GLYPH_FALLBACK_FAMILY, HOUSE_FONT_FAMILY, type TextMeasurer } from './measure'
-import { isBarredCluster, isRaisedLetter } from './house-font'
+import { isBarredCluster, isHouseFirst } from './house-font'
 import { RUNT_TOLERANCE, endsOnRunt, withoutRunts, type RuntRule } from './runts'
 import type { FontRef } from './types'
 
@@ -228,9 +228,10 @@ export function visualOrder(word: string): string {
  * travel with it. A character no face can draw stays where it was, and the
  * writer reports it. Two exceptions: a capital or figure with a bar over it
  * (`isBarredCluster`) goes to the house font whenever it can draw it, since
- * only there is the bar set over a capital; and a raised small letter
- * (`isRaisedLetter`) the word's face lacks goes to the house font ahead of
- * Cardo, so a raised "ts" is never set from two faces.
+ * only there is the bar set over a capital; and a raised small letter or one
+ * of the signs the house font draws from the page (`isHouseFirst`) that the
+ * word's face lacks goes to the house font ahead of Cardo, so a raised "ts"
+ * is never set from two faces and ⊕ is drawn as the page prints it.
  */
 export function faceRuns(
   word: string,
@@ -250,11 +251,12 @@ export function faceRuns(
   }
   const HOUSE: FontRef = { family: HOUSE_FONT_FAMILY, style: 'regular' }
   // Sent to the house font ahead of Cardo: a barred capital or figure always,
-  // a raised letter only when the face it would be set in lacks it.
+  // a raised letter or a house-first sign only when the face it would be set
+  // in lacks it.
   const barred = (cluster: string, font: FontRef): boolean =>
     hasGlyph !== undefined &&
     font.family !== HOUSE_FONT_FAMILY &&
-    (isBarredCluster(cluster) || (isRaisedLetter(cluster) && !drawable(font, cluster))) &&
+    (isBarredCluster(cluster) || (isHouseFirst(cluster) && !drawable(font, cluster))) &&
     drawable(HOUSE, cluster)
   const clusters = word.match(/\P{M}\p{M}*|\p{M}+/gu) ?? []
   const wordFont = fontForWord(index, spans, fallback)
@@ -315,6 +317,62 @@ export function faceRuns(
   // off the end of `<i>Presence.</i>1` — names a face `fontForWord`, which
   // reads whole words only, would not find.
   return runs.map(({ span: _span, ...run }) => run)
+}
+
+/** A stretch of a line set in one face. */
+export interface LineStretch {
+  text: string
+  font: FontRef
+}
+
+/**
+ * A line set whole rather than broken (a running head), cut into the
+ * stretches each face sets: each word through `faceRuns`, the spaces between
+ * words in the line's own face. Null when the line's own face sets all of it,
+ * which is every line that set nothing in another face before heads went
+ * through the fallback: such a line is drawn exactly as it was.
+ */
+export function lineFaceRuns(
+  text: string,
+  font: FontRef,
+  hasGlyph?: (font: FontRef, codePoint: number) => boolean
+): LineStretch[] | null {
+  if (!hasGlyph) return null
+  const out: LineStretch[] = []
+  const push = (piece: string, face: FontRef): void => {
+    const last = out[out.length - 1]
+    if (last && sameFont(last.font, face)) last.text += piece
+    else out.push({ text: piece, font: face })
+  }
+  let index = 0
+  for (const token of text.split(/(\s+)/u)) {
+    if (token === '') continue
+    if (/^\s+$/u.test(token)) {
+      push(token, font)
+      continue
+    }
+    const runs = faceRuns(token, index++, undefined, font, hasGlyph)
+    if (!runs) push(token, font)
+    else for (const run of runs) push(token.slice(run.from, run.to), run.font)
+  }
+  return out.every((stretch) => sameFont(stretch.font, font)) ? null : out
+}
+
+/** How wide a line set by `lineFaceRuns` is, each stretch in its own face. */
+export function lineWidth(
+  text: string,
+  font: FontRef,
+  sizePt: number,
+  measurer: TextMeasurer
+): number {
+  const hasGlyph = measurer.hasGlyph
+    ? (f: FontRef, cp: number) => measurer.hasGlyph!(f, cp)
+    : undefined
+  const stretches = lineFaceRuns(text, font, hasGlyph)
+  if (!stretches) return measurer.widthOf(text, font, sizePt)
+  let width = 0
+  for (const stretch of stretches) width += measurer.widthOf(stretch.text, stretch.font, sizePt)
+  return width
 }
 
 /** The size a word is set at: the paragraph's, scaled where a span says so. */

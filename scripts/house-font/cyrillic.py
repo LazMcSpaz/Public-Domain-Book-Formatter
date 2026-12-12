@@ -1,4 +1,7 @@
-"""The seven Russian letters, built from Libre Caslon Text.
+"""The seven Russian letters of part 1, built from Libre Caslon Text.
+
+The rest of the alphabet is `russian.py`'s; these seven are kept exactly as
+they were, since _The People of the Blue Mountains_ prints them.
 
 Т, е and р are Caslon's T, e and p. н, и, ы and ф are put together from
 Caslon's own parts, at x-height, with Caslon's stress: heavy uprights and
@@ -24,7 +27,7 @@ NARROW = 0.88  # H's stems (105) brought to the lower case's (93)
 
 
 def letters(gset, font):
-    """{code point: (path, advance)} for the seven letters."""
+    """{code point: (path, advance)} for the seven letters of part 1."""
     return {
         0x0422: caslon.copy(gset, font, "T"),
         0x0435: caslon.copy(gset, font, "e"),

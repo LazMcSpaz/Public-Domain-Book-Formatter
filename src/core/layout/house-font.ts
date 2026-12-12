@@ -4,8 +4,9 @@
  *
  * The font is the third face a character is tried in: the book's own face,
  * then Cardo (`GLYPH_FALLBACK_FAMILY`), then this one (`HOUSE_FONT_FAMILY`).
- * That order is decided in `faceRuns`; this file holds the one exception to it
- * and the list the e-book wraps.
+ * That order is decided in `faceRuns`; this file holds the exceptions to it
+ * (a barred letter, and the characters drawn ahead of Cardo) and the list the
+ * e-book wraps.
  *
  * Pure: strings and code points.
  */
@@ -50,6 +51,17 @@ export const HOUSE_SIGNS: readonly number[] = [
   0x2228, 0x1308b, 0x0950, 0x27b0, 0x2b2d, 0x20de
 ]
 
+/**
+ * The signs that printed in Cardo in the middle of Caslon text, until the
+ * house font drew them from the pages that print them (part 2 of the spec):
+ * ⊕ ⊗ ∴ ∞ Ⅎ ′ →. A book face that has one keeps it (a book set in Cardo,
+ * EB Garamond's ∞ ′ →); one that lacks it gets the house font's ahead of
+ * Cardo's (`isHouseFirst`).
+ */
+export const HOUSE_FIRST_SIGNS: readonly number[] = [
+  0x2295, 0x2297, 0x2234, 0x221e, 0x2132, 0x2032, 0x2192
+]
+
 /** The raised small letters a to z, at their modifier-letter code points. */
 export const HOUSE_RAISED: readonly number[] = [
   0x1d43, 0x1d47, 0x1d9c, 0x1d48, 0x1d49, 0x1da0, 0x1d4d, 0x02b0, 0x2071, 0x02b2, 0x1d4f, 0x02e1,
@@ -58,7 +70,18 @@ export const HOUSE_RAISED: readonly number[] = [
 ]
 
 const RAISED = new Set<number>(HOUSE_RAISED)
-const FOR_EBOOK = new Set<number>([...HOUSE_SIGNS, ...HOUSE_RAISED])
+const FIRST = new Set<number>([...HOUSE_RAISED, ...HOUSE_FIRST_SIGNS])
+const FOR_EBOOK = new Set<number>([...HOUSE_SIGNS, ...HOUSE_RAISED, ...HOUSE_FIRST_SIGNS])
+
+/**
+ * Whether a cluster is one character the house font draws ahead of Cardo
+ * when the word's own face lacks it: a raised small letter
+ * (`isRaisedLetter`) or one of `HOUSE_FIRST_SIGNS`.
+ */
+export function isHouseFirst(cluster: string): boolean {
+  const cp = cluster.codePointAt(0)!
+  return String.fromCodePoint(cp) === cluster && FIRST.has(cp)
+}
 
 /** A stretch of text, and whether the e-book sets it in the house font. */
 export interface HouseStretch {
@@ -72,9 +95,9 @@ export interface HouseStretch {
  * On a reader's device the body is set in whatever face the reader chose, and
  * few of those carry these signs, so the e-book carries the house font and
  * applies it to these characters only: the signs, the raised letters, and a
- * capital or figure with its bar. The seven Russian letters are left to the
- * device, which has Cyrillic, rather than setting a word partly in one face
- * and partly in another.
+ * capital or figure with its bar. Russian letters are left to the device,
+ * which has Cyrillic, rather than setting a word partly in one face and
+ * partly in another.
  */
 export function houseStretches(text: string): HouseStretch[] {
   const out: HouseStretch[] = []

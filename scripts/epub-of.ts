@@ -243,6 +243,8 @@ function blockHtml(block: Block, html: string, id?: string, cellsHtml?: string[]
       return `<p class="verse"${idAttr}>${html}</p>`
     case 'caption':
       return `<p class="caption"${idAttr}>${html}</p>`
+    case 'commentary':
+      return `<p class="commentary"${idAttr}>${html}</p>`
     case 'list-item':
       return `<p class="item"${idAttr}>${html}</p>`
     case 'table': {
@@ -556,6 +558,15 @@ const named = await findBookPictures(bookFile, used)
 const lost = named.lost.join(', ')
 if (lost) throw new Error(`Pictures found neither beside the book nor at the top: ${lost}`)
 for (const p of named.found) copyFileSync(p.file, join(out, 'OEBPS', p.path))
+
+// Commentary's rule only in a book that has some, so a book without it is the
+// same file it always was; the house font's rule below is added the same way.
+if (doc.blocks.some((b) => b.kind === 'commentary')) {
+  appendFileSync(
+    join(out, 'OEBPS', 'style.css'),
+    'p.commentary { font-size: 0.85em; text-indent: 0; margin: 0.3em 0; }\n'
+  )
+}
 
 if (houseFontUsed) {
   copyHouseFont(join(out, 'OEBPS'))
