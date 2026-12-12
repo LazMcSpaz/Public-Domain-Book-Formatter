@@ -145,6 +145,10 @@ describe('the e-book and the house font', () => {
     expect(marked('<body><img src="x" alt="ṇ"/><br/><hr/><i/>ṇ</body>')).toBe(
       '<body><img src="x" alt="ṇ"/><br/><hr/><i/><span class="lvh">ṇ</span></body>'
     )
+    // An empty tag written with a space opens nothing either.
+    expect(marked('<p><i />ṇ <b />ṇ</p>')).toBe(
+      '<p><i /><span class="lvh">ṇ</span> <b /><span class="lvh">ṇ</span></p>'
+    )
     // A typed pair and a sign keep the house font in a bold run.
     expect(marked('<b>n\u0323 △ ṇ</b>')).toBe(
       '<b><span class="lvh">n\u0323</span> <span class="lvh">△</span> ṇ</b>'
