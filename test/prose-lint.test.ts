@@ -255,10 +255,38 @@ describe('the project copy of prose_lint.py', () => {
       'title.txt',
       `${CLEAN.replace('Brother Anselm kept his', 'Mme. Agnes kept her')}\n`
     )
-    const r = lint([initial, title])
+    const initials = put(
+      'initials.txt',
+      `${CLEAN.replace('Brother Anselm kept', 'The letters of A. P. Tobit say Brother Anselm kept')}\n`
+    )
+    const r = lint([initial, title, initials])
     expect(r.out).toMatch(/^ {2}initial\.txt +In 1900 Herbert A\. Smith kept his bees in seven/mu)
     expect(r.out).toMatch(/^ {2}title\.txt +Mme\. Agnes kept her bees in seven/mu)
+    expect(r.out).toMatch(
+      /^ {2}initials\.txt +The letters of A\. P\. Tobit say Brother Anselm kept/mu
+    )
     expect(r.status).toBe(0)
+  })
+
+  it('ends a sentence at a capital that is not an initial in a name', () => {
+    // Before a common first word, or after a word that is not a name, a
+    // capital and a full stop end the sentence, so the opening window stays two sentences.
+    const war = put(
+      'war.txt',
+      `Brother Anselm came home after World War I. The hives were empty. ${CLEAN}\n`
+    )
+    const appendix = put(
+      'appendix.txt',
+      `His weights are in Appendix B. Then come the swarms. ${CLEAN}\n`
+    )
+    const vitamin = put(
+      'vitamin.txt',
+      `Old Tobit fed his bees sugar and vitamin C. Agnes sold him the sugar. ${CLEAN}\n`
+    )
+    const r = lint([war, appendix, vitamin])
+    expect(r.out).toMatch(/^ {2}war\.txt +Brother Anselm came home after World War I\.$/mu)
+    expect(r.out).toMatch(/^ {2}appendix\.txt +His weights are in Appendix B\.$/mu)
+    expect(r.out).toMatch(/^ {2}vitamin\.txt +Old Tobit fed his bees sugar and vitamin C\.$/mu)
   })
 
   it('names pieces that share a heading by as much of their path as tells them apart', () => {
@@ -341,6 +369,78 @@ describe('the project copy of prose_lint.py', () => {
     expect(r.out).toMatch(/^ {2}Made-Up-BookB\/introduction\.md +In the autumn the hives slept\./mu)
     expect(r.out).toContain('shape: last sentence opens like a summing-up: So the bees came home.')
     expect(r.status).toBe(0)
+  })
+
+  it('reads an introduction sheet with subheadings as one piece, its subheadings left out', () => {
+    const sheet = (opening: string, sections: string[]) =>
+      [
+        '# Before You Begin',
+        '',
+        '*Editor’s introduction, set as front matter.*',
+        '',
+        '---',
+        '',
+        opening,
+        ...sections.flatMap((section) => ['', section]),
+        '',
+        'Etsu T. Dhent',
+        ''
+      ].join('\n')
+    const one = put(
+      'Made-Up-BookE/introduction.md',
+      sheet(CLEAN, [
+        '## What serves as a hive',
+        '',
+        'Two things are worth knowing before you lift a lid: the smoke and the hour.',
+        'The bees are calmer in the evening, when the foragers are home and the air has cooled.'
+      ])
+    )
+    const r = lint([one])
+    // One piece: the second section's opening is not the piece's, and its
+    // heading is not read as prose ("serves as" is allowed no use).
+    expect(ledger(r.out, 'Before You Begin')).toHaveLength(1)
+    expect(r.out).not.toContain('What serves as a hive')
+    expect(r.out).toContain('1 pieces, 1 clean, 0 with a failed opening.')
+    expect(r.status).toBe(0)
+    // Nine subsections do not make nine more pieces, which would raise the
+    // share line and hide a habit the new piece shares with two others.
+    const months = [...'123456789'].map(
+      (n) =>
+        `## Month ${n}\n\nIn month ${n} the hives were weighed, and the figure went in the margin.`
+    )
+    const long = put(
+      'sheet-set/introduction.md',
+      sheet('In the spring the hives woke, all seven of them, one after another.', months)
+    )
+    const would = (from: string) =>
+      CLEAN.replace('Brother Anselm', from).replace(
+        'The bees lived.',
+        'The bees lived. I would have done the same.'
+      )
+    const agnes = put('sheet-set/agnes.txt', `${would('Sister Agnes')}\n`)
+    const tobit = put('sheet-set/tobit.txt', `${would('Old Tobit')}\n`)
+    const fresh = put('sheet-set/new.txt', `${would('Brother Anselm')}\n`)
+    const set = lint(['--against', long, '--against', agnes, '--against', tobit, fresh])
+    expect(set.out).toContain('THE LEDGER OF OPENINGS (4 pieces: 1 new')
+    expect(set.out).toContain(
+      'I would ...: in 3 of 4 pieces (allowance 2): agnes.txt, tobit.txt, new.txt'
+    )
+  })
+
+  it('shows a label in the ledger whole, however long', () => {
+    const folder = 'Made-Up-Author-TheLongestTitleOnTheShelf'
+    const a = put(`${folder}-aaa111/introduction.md`, `# Before You Begin\n\n${CLEAN}\n`)
+    const b = put(
+      `${folder}-bbb222/introduction.md`,
+      `# Before You Begin\n\n${CLEAN.replace('Brother Anselm', 'Old Tobit')}\n`
+    )
+    const r = lint([a, b])
+    expect(r.out).toMatch(
+      new RegExp(`^ {2}${folder}-aaa111/introduction\\.md +Brother Anselm kept`, 'mu')
+    )
+    expect(r.out).toMatch(
+      new RegExp(`^ {2}${folder}-bbb222/introduction\\.md +Old Tobit kept`, 'mu')
+    )
   })
 
   it('reads a glossary draft as a piece per entry and a list of notes as a piece per note', () => {

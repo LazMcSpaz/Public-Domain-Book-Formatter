@@ -21,15 +21,18 @@ It changes nothing. The skill, its method and its sources are in .claude/skills/
   and they are at least SET_SHARE of all the pieces read (approved ones included), one of them new.
   A new piece named under ACROSS THE SET is not counted clean.
   The shelf's own files are read as they are: a plain-text draft (a paragraph a line, <i> and <b>), an
-  introduction sheet (its rule line, italic note and signature left out), a glossary draft (a piece
-  per "<b>Head.</b>" entry) and a list of notes in JSON (a piece per note). A single capital and a full
-  stop, as in "Herbert A. Smith", is read as an initial, and a title such as "Mrs." or "Mme." as part
-  of the name, not as the end of a sentence. Pieces with the same heading (every introduction is
-  "Before You Begin", every blurb file blurb.txt) are named by as much of their path as tells them apart.
+  introduction sheet (a file with one "# " heading: one piece, its subheadings, rule line, italic note
+  and signature left out), a glossary draft (a piece per "<b>Head.</b>" entry) and a list of notes in
+  JSON (a piece per note). A title such as "Mrs." or "Mme." is read as part of the name, not as the end
+  of a sentence, and so is an initial inside a name ("Herbert A. Smith", "A. P. Sinnett"); a capital
+  before a common first word ("World War I. The") or after a word that is not a name still ends one.
+  Pieces with the same heading (every introduction is "Before You Begin", every blurb file blurb.txt)
+  are named by as much of their path as tells them apart, and shown whole in the ledger.
 
     python3 scripts/writing/prose_lint.py [--counted counted.json] [--against 'books/*/introduction.md'] draft.txt [more ...]
 
-A markdown file is split into pieces at its headings (any level); a file with no heading is one piece.
+A markdown file is split into pieces at its headings (any level), unless it has exactly one "# "
+heading (an introduction sheet, above); a file with no heading is one piece.
 Give it every piece of the project at once, so the openings can be read as a set.
 
 A piece FAILS when an opening pattern is found in its first two sentences, or when it opens with the
@@ -73,8 +76,18 @@ OPENING_FIELDS = ("name", "pattern", "from")
 # Project: the skill's own counted habits, counted across the set (see the head of this file).
 SET_MIN, SET_SHARE = 3, 0.25
 NOW = []  # Project: the file being read, named if the script stops on an error
-# Project: a full stop that ends an initial or a title is not the end of a sentence.
-NAMED = r"(?<!\b[A-Z]\.)" + "".join(r"(?<!\b%s\.)" % t for t in ("Mr", "Mrs", "Ms", "Dr", "St", "Rev", "Prof", "Mme", "Mlle"))
+# Project: a full stop that ends a title is not the end of a sentence...
+TITLED = "".join(r"(?<!\b%s\.)" % t for t in ("Mr", "Mrs", "Ms", "Dr", "St", "Rev", "Prof", "Mme", "Mlle"))
+# ...nor one that ends an initial inside a name: after a capitalised word, an initial or a title, and
+# before another initial or a capitalised word that is not a common first word of a sentence. So
+# "Herbert A. Smith", "A. P. Sinnett" and "Mr. W. Q. Judge" are one sentence; "World War I. The war"
+# and "Appendix B. Then" are two.
+INITIAL = re.compile(r"(?:^|[\s(“\"])[A-Z]\.$")  # a sentence so far that ends in an initial
+NAME = re.compile(r"(?:^|[\s(“\"])[A-Z][\w’'-]*\.?\s[A-Z]\.$")  # ...after a capitalised word, an initial or a title
+AFTER = re.compile(r"[A-Z]\.(?:\s|$)|([A-Z][a-z][\w’'-]*)")  # what follows: an initial, or a capitalised word
+OPENERS = set("""An And As At Before But By Each Every For From He Her Here His How If In It Its Many
+    Most My No Not Now Of On One Or Our She So Some Still Such That The Their Then There These They This
+    Those To We What When Where Which While Who Why With Yet You Your""".split())
 
 
 def refuse(message):
@@ -86,7 +99,11 @@ def pieces(path):
     if path.endswith(".json"):
         return notes(path)
     out, title, buf = [], None, []
-    for line in open(path, encoding="utf8").read().split(chr(10)):
+    lines = open(path, encoding="utf8").read().split(chr(10))
+    # Project: a file with one "# " heading is an introduction sheet, one piece: its subheadings are dropped.
+    sheet = sum(1 for line in lines if line.startswith("# ")) == 1
+    for line in lines:
+        if sheet and re.match(r"#{2,6} ", line): continue
         entry = ENTRY.match(line)  # Project: a glossary entry is a piece of its own
         if re.match(r"#{1,6} ", line) or entry:
             if title and any(l.strip() for l in buf): out.append((title, buf))
@@ -129,8 +146,15 @@ def prose(lines):
 
 def sentences(text):
     text = re.sub(r"\s+", " ", text)
-    # Project: NAMED keeps an initial ("Herbert A. Smith") or a title ("Mme. Blavatsky") inside its sentence.
-    return [s.strip() for s in re.split(r"(?<=[.!?])" + NAMED + r"[”\"]?\s+(?=[A-Z“\"])", text) if s.strip()]
+    # Project: TITLED keeps a title ("Mme. Blavatsky") inside its sentence, and INITIAL and NAME an initial.
+    out = []
+    for s in [s.strip() for s in re.split(r"(?<=[.!?])" + TITLED + r"[”\"]?\s+(?=[A-Z“\"])", text) if s.strip()]:
+        after = AFTER.match(s)
+        if out and after and (INITIAL.search(out[-1]) if after.group(1) is None
+                              else NAME.search(out[-1]) and after.group(1) not in OPENERS):
+            out[-1] += " " + s
+        else: out.append(s)
+    return out
 
 
 def check(path, habits, openings):
@@ -246,8 +270,9 @@ def main():
     new = [r for r in rows if not r["approved"]]
     print("THE LEDGER OF OPENINGS (%d pieces%s)" % (len(rows), ": %d new, marked >, and %d approved" % (len(new), len(rows) - len(new)) if approved else ""))
     print()
+    width = max(48, max(len(r["label"]) for r in rows))  # Project: a label is never cut
     for r in rows:
-        print("%s%-48s %s" % ("  " if r["approved"] or not approved else "> ", r["label"][:48], r["first"][:110]))
+        print("%s%-*s %s" % ("  " if r["approved"] or not approved else "> ", width, r["label"], r["first"][:110]))
     print()
     for r in new:
         if not (r["fails"] or r["counted"] or r["shape"]): continue
