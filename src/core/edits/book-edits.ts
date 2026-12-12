@@ -31,6 +31,7 @@
 import type { ImageEditOp } from '@core/model'
 import { sizeAfterOps } from '@core/image'
 import {
+  currentKindName,
   moveParts,
   normalizeMarkup,
   normalizeTable,
@@ -565,7 +566,9 @@ export function applyEdits(doc: BookDocument, edits: readonly BookEdit[]): BookD
         const { level, ...rest } = block
         blocks[index] = normalizeTable({
           ...rest,
-          kind: edit.blockKind,
+          // Under today's name: a script that reads a book file raw has not
+          // been through `parseEdits` (`currentKindName`).
+          kind: currentKindName(edit.blockKind),
           // A level only means anything on a heading, and carrying a stale one
           // onto a paragraph would put it in the contents.
           ...(edit.blockKind === 'heading' ? { level: edit.level ?? level ?? 1 } : {})
@@ -787,7 +790,7 @@ export function applyEdits(doc: BookDocument, edits: readonly BookEdit[]): BookD
     const block = normalizeMarkup(
       normalizeTable({
         id: `ins/${edit.insertId}`,
-        kind: edit.blockKind,
+        kind: currentKindName(edit.blockKind),
         text: isTable ? edit.text.trim() : edit.text.replace(/\s+/gu, ' ').trim(),
         // Written, not read: there is no leaf behind it to point at.
         sourcePages: [],

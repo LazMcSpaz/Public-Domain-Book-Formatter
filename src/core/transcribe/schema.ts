@@ -281,9 +281,26 @@ export const BLOCK_KINDS: readonly BlockKind[] = [
  * the next save writes the new name, and in `assembleBook`, for the scripts
  * that read a book file's leaves without it. A batch is not a stored reading:
  * `parsePageTranscription` refuses `note` and names the kind to use.
+ *
+ * The edits that name a block kind (`retype`, `insert`) are read through the
+ * same rename, by `currentKindName`.
  */
 export function withCurrentKind<T extends { kind: string }>(block: T): T {
-  return block.kind === 'note' ? ({ ...block, kind: 'commentary' } as T) : block
+  const kind = currentKindName(block.kind)
+  return kind === block.kind ? block : ({ ...block, kind } as T)
+}
+
+/**
+ * A block kind as a stored edit names it (`retype`'s and `insert`'s
+ * `blockKind`), under the name it is read by today: `note` is `commentary`,
+ * for the reason `withCurrentKind` gives, and anything else is as it was.
+ *
+ * Only ever a block kind. The editor's own footnote is an edit whose *own*
+ * kind is `note` (`{ kind: 'note', noteId, … }`); it names no block kind and
+ * never comes here.
+ */
+export function currentKindName<T>(name: T): T | 'commentary' {
+  return name === 'note' ? 'commentary' : name
 }
 
 /** Said when a batch names a block `note`, a kind that never was one. */

@@ -24,7 +24,12 @@
  */
 import { BLOCK_KINDS, type PageTranscription } from '@core/transcribe'
 import { HIGHLIGHT_TAGS, isHighlightTag, type BookEdit } from '@core/edits'
-import { normalizeMarkup, settleBlockParts, withCurrentKind } from '@core/transcribe'
+import {
+  currentKindName,
+  normalizeMarkup,
+  settleBlockParts,
+  withCurrentKind
+} from '@core/transcribe'
 import type { ImageEditOp } from '@core/model'
 import type { IllustrationPlacement } from '@core/assemble'
 import { FOOTINGS, type Fact } from '@core/harvest'
@@ -688,8 +693,10 @@ export function parseEdits(raw: unknown): BookEdit[] {
       case 'retype': {
         // Checked against the real list rather than merely being a string: an
         // unknown kind would reach the layout engine's style table and be set
-        // as whatever its fallback happens to be.
-        const blockKind = BLOCK_KINDS.find((k) => k === value['blockKind'])
+        // as whatever its fallback happens to be. Read under today's name, so
+        // a retype to `note` made before the rename is kept as commentary
+        // (`currentKindName`), not dropped.
+        const blockKind = BLOCK_KINDS.find((k) => k === currentKindName(value['blockKind']))
         if (blockId && blockKind) {
           const level = value['level']
           out.push({
@@ -707,10 +714,11 @@ export function parseEdits(raw: unknown): BookEdit[] {
       case 'insert': {
         // Same care as `retype`: the block kind is checked against the real
         // list, because an unknown one reaches the layout engine's style table
-        // and is set as whatever its fallback happens to be.
+        // and is set as whatever its fallback happens to be; and under today's
+        // name, as `retype`'s is.
         const insertId = str(value['insertId'], '')
         const after = value['afterBlockId']
-        const blockKind = BLOCK_KINDS.find((k) => k === value['blockKind'])
+        const blockKind = BLOCK_KINDS.find((k) => k === currentKindName(value['blockKind']))
         if (
           insertId &&
           blockKind &&

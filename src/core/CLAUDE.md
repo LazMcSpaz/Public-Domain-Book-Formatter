@@ -50,4 +50,4 @@ All the book logic as pure code: reading shapes, assembly, edits, the checks, th
   - Words split on `\s`, U+00A0 included, everywhere; emphasis is by word index, so never treat a no-break space specially in one place.
   - A table's text is a derived view of its cells; reconcile the two only through `normalizeTable`, wherever a table enters.
   - Any text change carries emphasis, strong and parts by characters (`settleParts`, `spliceRunInto`); table cells fold parts to whole words.
-  - A block kind never takes a name an edit kind has: `note` is the editor's footnote, so the small type under a passage is `commentary`. A block stored under an old name is read through `withCurrentKind` (`test/commentary-block.test.ts`).
+  - A block kind never takes a name an edit kind has: `note` is the editor's footnote, so the small type under a passage is `commentary`. A block stored under an old name is read through `withCurrentKind`, and a `retype` or `insert` naming one through `currentKindName`; the editor's footnote edit is never renamed (`test/commentary-block.test.ts`).

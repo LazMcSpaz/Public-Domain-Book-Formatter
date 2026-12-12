@@ -276,6 +276,71 @@ describe('the name: `note` keeps the one meaning it has on the shelf', () => {
     expect(applied.footnotes.map((n) => n.text)).toEqual(['A made-up gloss.'])
   })
 
+  it('keeps a retype or an insert to `note`, made before the rename, as commentary', () => {
+    // Made on the branch the kind was first named on: a passage retyped as
+    // commentary, and a comment the editor wrote in. Dropping them would set
+    // the passage as body text and lose the comment, with nothing said. The
+    // editor's own note beside them keeps its kind and its every field.
+    const footnote = {
+      kind: 'note',
+      noteId: 'ed1',
+      blockId: 'p0b0',
+      at: 10,
+      text: 'A made-up gloss.'
+    }
+    const read = migrateSavedRun(
+      run(
+        [
+          { kind: 'paragraph', text: PASSAGE },
+          { kind: 'paragraph', text: COMMENT }
+        ],
+        [
+          { kind: 'retype', blockId: 'p0b1', blockKind: 'note' },
+          {
+            kind: 'insert',
+            insertId: 'i1',
+            afterBlockId: 'p0b1',
+            blockKind: 'note',
+            text: 'A made-up word from the editor.'
+          },
+          footnote
+        ]
+      )
+    )
+    expect(read.edits).toEqual([
+      { kind: 'retype', blockId: 'p0b1', blockKind: 'commentary' },
+      {
+        kind: 'insert',
+        insertId: 'i1',
+        afterBlockId: 'p0b1',
+        blockKind: 'commentary',
+        text: 'A made-up word from the editor.'
+      },
+      footnote
+    ])
+    const applied = applyEdits(assembleBook(read.transcriptions), read.edits)
+    expect(applied.blocks.map((b) => b.kind)).toEqual(['paragraph', 'commentary', 'commentary'])
+    expect(applied.footnotes.map((n) => n.text)).toEqual(['A made-up gloss.'])
+  })
+
+  it('applies a raw retype or insert to `note` as commentary, for a script reading raw', () => {
+    const raw = run([{ kind: 'paragraph', text: PASSAGE }]).transcriptions as PageTranscription[]
+    const edits = [
+      { kind: 'retype', blockId: 'p0b0', blockKind: 'note' },
+      {
+        kind: 'insert',
+        insertId: 'i1',
+        afterBlockId: 'p0b0',
+        blockKind: 'note',
+        text: 'A made-up word from the editor.'
+      }
+    ] as unknown as BookEdit[]
+    expect(applyEdits(assembleBook(raw), edits).blocks.map((b) => b.kind)).toEqual([
+      'commentary',
+      'commentary'
+    ])
+  })
+
   it('refuses a batch naming a block `note`, and says what to use', () => {
     expect(() =>
       parsePageTranscription({ role: 'body', blocks: [{ kind: 'note', text: COMMENT }] }, 4)
