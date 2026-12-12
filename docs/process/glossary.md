@@ -92,9 +92,10 @@ rounds.
    entry in its packet; one also writes `"__preamble__"` (G6). Each reply is
    kept as `drafts/glossary-replies/out-<k>.json`, `<k>` being its packet's
    number. Each writer works to the short form of the owner's writing method
-   ([writing.md](./writing.md#the-writing-method)), after reading
-   `voice/judgments.md`: the reader has just met the word in the author's
-   sentence and turned to the back; the material is the packet, and an entry
+   ([writing.md](./writing.md#the-writing-method)), which reads neither
+   `voice/judgments.md` nor `voice/writing-method.md` (the brief already
+   carries his words on glossaries): the reader has just met the word in the
+   author's sentence and turned to the back; the material is the packet, and an entry
    whose packet gives nothing beyond a dictionary sense is named in the run's
    report, not padded; the stake shows in what the entry chooses and
    stresses, since the first person is rare here; the plan is which of the
@@ -121,11 +122,20 @@ rounds.
      `node scripts/voice.mjs audit <book-dir>/drafts/glossary-round-<n>.txt --name "Etsu T. Dhent" --shelf ~/Public-Domain-Books-Storage`;
    - **the tells across the glossary**, beside the audit:
      `python3 scripts/writing/prose_lint.py <book-dir>/drafts/glossary-round-<n>.txt --counted ~/Public-Domain-Books-Storage/voice/counted.json`,
-     which reads each entry, and the preamble, as a piece. Its findings are
-     read as in [writing.md](./writing.md), step 5, against the voice card:
-     a shape the card's GLOSSARIES section asks for (a person's entry opening
-     on who they were, a second sentence on what the word means in this
-     author) is not a note, because the card wins;
+     which reads each entry, and the preamble, as a piece, and the glossary
+     as its own set. It takes no `--against`: as for notes, the set is the
+     book's own ([writing.md](./writing.md), step 5, which says what it
+     counts). Its findings are read as in step 5, against the voice card.
+     Some FAILs are expected in every glossary and do not count against an
+     entry, because the card wins: two people's entries opening on the same
+     words for who they were ("French writer and…"), which the script fails
+     as the same three words; an entry's second sentence saying what the
+     word means in this author ("The book names…", "The book tells…"),
+     which it fails as saying what a text does; and "takes for granted"
+     where the preamble or an entry says what the book assumes its reader
+     knows, which the skill's pattern reads as naming a gap. So a glossary
+     round usually exits 1: the round notes list each expected FAIL as read,
+     and only the others are notes;
    - **read the doctrinal entries end to end for flatness**;
    - **the plain-language pass**, given `docs/briefs/glossary-oblique.md`. It
      hunts one class only: lines that make the reader work out the point (the

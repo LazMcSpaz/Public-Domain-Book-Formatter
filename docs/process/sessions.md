@@ -262,7 +262,21 @@ launched: [README.md](./README.md#the-team).
   A bare "better" is still recorded against the piece it was said about: ask
   him once what made it work, and carry on if he does not say. A new
   judgment that contradicts an old one stands, and the old is moved to
-  Superseded, never deleted. Commit it with the ledger entry.
+  Superseded, never deleted. The file is kept to about 3,000 words: past
+  that, move the oldest judgments, whole and unchanged, to its "Kept for the
+  record" section. Commit it with the ledger entry.
+- **Hand each writing run the owner's judgments that bear on its piece**,
+  for an introduction or a blurb: six at most, pairs first, quoted from
+  `voice/judgments.md` as they stand, with their headings, and the same ones
+  to Etsu and to Etsu's editor. Neither reads the whole file; notes and a
+  glossary get none ([writing.md](./writing.md), "Before you start").
+- **Keep the writing method's files up to date.** When the owner approves
+  an introduction, add its first sentence and way in to the table of ways
+  in, in the shelf's `voice/writing-method.md`, and say there what the next
+  introduction should avoid. When Etsu's editor names a habit found
+  repeating that `voice/counted.json` lacks, add it to `counted.json`, as
+  the file's head says: a counted habit, or an opening that fails a piece.
+  Commit each with the ledger entry.
 - **Brief Etsu with the facts and the reader, never with the gap** ("the
   chapter leaves this out, supply it"): a writer narrates its brief back as
   an opening ([writing.md](./writing.md), step 2).

@@ -26,6 +26,11 @@ glossary has its own method: [glossary.md](./glossary.md).)
 - The **managing editor** launches each run with only its files, carries
   drafts and flags to the owner, writes the ledger, and records every
   reaction the owner gives to a piece in `voice/judgments.md` on the shelf.
+  For a piece written by the full method it chooses from that file the
+  judgments that bear on the piece, six at most, and hands the same ones to
+  Etsu and to Etsu's editor. It keeps the table of ways in
+  (`voice/writing-method.md`) and `voice/counted.json` up to date
+  ([sessions.md](./sessions.md#running-the-team-the-managing-editor)).
 
 In this document "the editor" is the owner, whose pen name is Etsu T. Dhent.
 The agent that checks the drafts is always called Etsu's editor.
@@ -99,30 +104,38 @@ method sits beside it on the shelf, in `voice/`:
 
 - `voice/judgments.md`: what the owner has said about the writing, in his
   own words, newest first, as pairs (the version he disliked, the one that
-  replaced it, what he said) where there are pairs. Read before planning.
+  replaced it, what he said) where there are pairs. It is kept to about
+  3,000 words; past that, the oldest judgments move whole to its "Kept for
+  the record" section. Nobody reads it whole to plan a piece: the managing
+  editor chooses the judgments that bear on the piece, six at most, as the
+  skill says, and hands them over.
 - `voice/writing-method.md`: the reader, the voice in his own words, the rule
   about first sentences with two pairs from the shelf's own drafts, the ways
   in, the ways in the approved introductions already use, and the models.
-- `voice/counted.json`: the press's counted habits, read by the script.
+- `voice/counted.json`: the press's counted habits, and openings that fail a
+  piece, read by the script (step 5).
 
 **The full method** is for an introduction and a blurb; **the short form**,
 the skill's steps 1, 3, 4, 5 and 8, for a note, a glossary entry and other
-short prose. Where each of the skill's steps is done:
+short prose. The short form reads neither `voice/judgments.md` nor
+`voice/writing-method.md`: the skill leaves its step 0 out of the short
+form, and the glossary's briefs already carry the owner's words on
+glossaries. Where each of the skill's steps is done:
 
-| The skill's step                                    | Here                      | Who                             |
-| --------------------------------------------------- | ------------------------- | ------------------------------- |
-| 0. The owner's judgments, read first                | Before you start          | Etsu                            |
-| 1. Who reads it, and what they already have         | step 2, the plan          | Etsu                            |
-| 2. Models, from real books                          | `voice/writing-method.md` | Etsu (full method)              |
-| 3. The material, found before any prose             | step 2, the plan          | Etsu                            |
-| 4. The narrator's stake                             | step 2, the plan          | Etsu                            |
-| 5. A plan                                           | step 2, the plan          | Etsu                            |
-| 6. Three openings, by three ways in, and one chosen | step 2, the plan          | Etsu (full method)              |
-| 7. The whole piece                                  | step 2                    | Etsu                            |
-| 8. The script, over the piece and its set           | step 5                    | Etsu's editor                   |
-| 9. A reader who did not write it                    | step 2, the cold read     | a cold reader (an introduction) |
-| 10. The facts checked separately                    | step 4                    | Etsu's editor                   |
-| 11. The owner's words recorded                      | step 12                   | the managing editor             |
+| The skill's step                                    | Here                              | Who                                                                           |
+| --------------------------------------------------- | --------------------------------- | ----------------------------------------------------------------------------- |
+| 0. The owner's judgments, read first                | Before you start                  | the managing editor chooses them, Etsu reads them (full method)               |
+| 1. Who reads it, and what they already have         | step 2, the plan                  | Etsu                                                                          |
+| 2. Models, from real books                          | `voice/writing-method.md`         | Etsu (full method)                                                            |
+| 3. The material, found before any prose             | step 2, the plan                  | Etsu                                                                          |
+| 4. The narrator's stake                             | step 2, the plan                  | Etsu                                                                          |
+| 5. A plan                                           | step 2, the plan                  | Etsu                                                                          |
+| 6. Three openings, by three ways in, and one chosen | step 2, the plan                  | Etsu (full method)                                                            |
+| 7. The whole piece                                  | step 2                            | Etsu                                                                          |
+| 8. The script, over the piece and its set           | step 5                            | Etsu's editor                                                                 |
+| 9. A reader who did not write it                    | step 8, the skill's six questions | Etsu's editor (full method); an introduction is also read cold first (step 2) |
+| 10. The facts checked separately                    | step 4                            | Etsu's editor                                                                 |
+| 11. The owner's words recorded                      | step 12                           | the managing editor                                                           |
 
 ## Before you start
 
@@ -131,9 +144,13 @@ short prose. Where each of the skill's steps is done:
   `node scripts/voice.mjs card --name "Etsu T. Dhent" --shelf ~/Public-Domain-Books-Storage`.
   Without `--name` it refuses (the shelf holds two card files). Without
   `--shelf`, run from the formatter, it silently prints an empty default card.
-- **Read the owner's judgments, then the method**: `voice/judgments.md` and
-  `voice/writing-method.md` on the shelf, before planning anything. Show
-  yourself the pairs that bear on this piece, six at most.
+- **The owner's judgments, then the method** (the full method only). The
+  managing editor reads `voice/judgments.md` and hands Etsu the judgments
+  that bear on this piece, six at most, pairs first, quoted as they stand
+  there with their headings; it hands Etsu's editor the same ones. Etsu
+  reads them, then `voice/writing-method.md`, before planning, and neither
+  again in later rounds: the plan carries what it took from them. The short
+  form reads neither file.
 - **The `etsu` and `etsu-editor` agents load only at the start of a
   session.** If one was added or changed mid-session, start a new session,
   or point a general-purpose agent at its file and tell it to adopt it; that
@@ -163,11 +180,12 @@ per piece (`introduction`, `notes`, `edition-note` and the like):
    and events it names, each graded (Firm, Likely, Uncertain, Contested) with
    its sources, under the sources rule above. A fact not in the brief does not
    go in the prose.
-2. **Plan, then draft** (Etsu). The managing editor hands Etsu the brief and
-   the reading marks, nothing more, and briefs it with the facts and the
-   reader, never with the gap ("the chapter leaves this out, supply it"): a
-   writer narrates its brief back as an opening. Etsu reads the shelf's
-   `voice/` files itself (Before you start). For an introduction, the card's
+2. **Plan, then draft** (Etsu). The managing editor hands Etsu the brief,
+   the reading marks and, for the full method, the judgments that bear on
+   the piece (Before you start), nothing more, and briefs it with the facts
+   and the reader, never with the gap ("the chapter leaves this out, supply
+   it"): a writer narrates its brief back as an opening. For the full method
+   Etsu reads `voice/writing-method.md` itself. For an introduction, the card's
    angle and structure come first, as the card says. Then, before any prose,
    Etsu writes `drafts/<piece>-plan.md`:
    - **the reader**, in a sentence or two: who they are, what they already
@@ -251,7 +269,8 @@ per piece (`introduction`, `notes`, `edition-note` and the like):
    taken off doctrine. Etsu fixes the draft in the next round and the audit is
    run again; never loosen the audit to make a draft pass.
    **The tells across the set**, beside the audit, never in its place: the
-   skill's step 8, with the project's copy of its script.
+   skill's step 8, with the project's copy of its script. An introduction
+   is run with the approved introductions:
 
    ```bash
    python3 scripts/writing/prose_lint.py <book-dir>/drafts/<piece>-round-<n>.txt \
@@ -259,20 +278,53 @@ per piece (`introduction`, `notes`, `edition-note` and the like):
      --against '<shelf>/books/*/introduction.md'
    ```
 
-   Quote the `--against` pattern, so the script and not the shell expands it,
-   and add one `--against` for each approved introduction not yet landed
-   (the managing editor names them). Approved pieces count only for the set:
-   a new piece may not open with the same three words as one of them, and a
-   counted habit used past its allowance across the set is shown under
-   ACROSS THE SET with every piece that uses it. For notes, give the notes'
-   JSON without `--against`; each note is a piece. Each FAIL in the new piece
-   is a note, sent back with its reason and the next way in. Its other lines
-   (over allowance, shape) are notes where reading bears them out, since a
-   contrast or a list of three is sometimes right. Read the ledger of
-   openings as a set: neighbours that open the same way are a note even when
-   nothing fails. A habit found repeating that `counted.json` lacks is named
-   in the round notes for the managing editor, who adds it to the file.
-   Never loosen the script or `counted.json` to make a draft pass.
+   A blurb is run the same way with the approved blurbs,
+   `--against '<shelf>/books/*/covers/blurb.txt'`. Quote the pattern, so the
+   script and not the shell expands it, and add one `--against` for each
+   approved piece of the kind not yet landed (the managing editor names
+   them). **`--against` is for an introduction or a blurb only.** Notes are
+   given as the notes' JSON with no `--against`: the notes of one book are
+   the set, each note a piece. A glossary is the same, each entry a piece
+   ([glossary.md](./glossary.md), G5).
+
+   What the script does, exactly:
+   - **It fails** a new piece whose first two sentences restate what was
+     read, say what a text does, announce what the piece will do, name a
+     gap or count ahead (the skill's patterns), or match an opening listed
+     in `counted.json`; and a new piece that opens with the same three words
+     as any piece before it in the run, approved ones included.
+   - **It counts in each piece** the skill's habits (unnamed crowds, "not X
+     but Y" and "rather than", "which is to say", "serves", directions about
+     the book, "serves as", an unnamed witness, "I would", long dashes) and
+     the shelf's from `counted.json`, each against its allowance for one
+     piece, and the shape: sentences all of a length, no short or no long
+     one, a last sentence that sums up, three sentences running on one first
+     word.
+   - **It counts across the set**, under ACROSS THE SET, each of the skill's
+     habits used by three or more pieces of the run that are also at least
+     a quarter of all the pieces read, approved ones included; and each of
+     the shelf's habits that has a `pieces` number, once more pieces than
+     that use it. A habit is shown there only when a new piece uses it, with
+     every piece that does.
+   - **It lists** every first sentence, the ledger of openings, with the new
+     pieces marked `>` when approved ones are read with them.
+
+   Approved pieces count only for the set: their own findings are neither
+   printed nor failed. The last line counts the new pieces, those clean
+   (nothing failed, nothing over its allowance, no shape line, not named
+   across the set) and those with a failed opening. Exit 1 means a new piece failed, and nothing else;
+   exit 2 means the script could not judge (a file it could not read, a
+   `counted.json` it could not trust, an error), and it is run again once
+   that is mended.
+
+   Each FAIL in the new piece is a note, sent back with its reason and the
+   next way in. Its other lines (over allowance, shape, across the set) are
+   notes where reading bears them out, since a contrast or a list of three
+   is sometimes right. Read the ledger of openings as a set: neighbours that
+   open the same way are a note even when nothing fails. A habit found
+   repeating that `counted.json` lacks is named in the round notes for the
+   managing editor, who adds it to the file. Never loosen the script or
+   `counted.json` to make a draft pass.
 
 6. **The voice card and the "Never" lists** (Etsu's editor). The draft
    against the voice card (`voice.mjs card`, as in "Before you start"), the
@@ -293,9 +345,34 @@ per piece (`introduction`, `notes`, `edition-note` and the like):
    cut, or still there. Check the telling against the voice card's "How an
    introduction is told". Its points are aims, not counts: note where a
    first-time reader would be lost, not where a number is exceeded.
-   Then compare the draft with the passages the owner liked in
-   `voice/judgments.md` that bear on it, and say in sentences how it differs
-   from them, naming the judgment as the rule.
+   For an introduction or a blurb (the full method), Etsu's editor is also
+   the reader of the skill's step 9, one who did not write the piece:
+   - **The plan first.** `drafts/<piece>-plan.md`, handed over with the
+     draft, exists and was written before round 1; one answer of its stake
+     drives a paragraph of the draft, said outright with its reason; and the
+     particular it chose for the most room has it. Each one missing is a
+     note, with step 2 as its rule.
+   - **Then the skill's six questions**, each answered in a sentence in the
+     round notes. Strike the first sentence: is anything lost? Does any
+     sentence talk about the piece itself or say what it is about to do?
+     Does the last sentence add anything? Has it the same skeleton as its
+     neighbours (the same way in, the same paragraph count, the same kind
+     of ending)? Which sentence would you remember tomorrow? If none, say
+     so. What does the narrator care about in this piece? If you cannot
+     tell, say so. The neighbours are three approved pieces of its kind,
+     which the managing editor names (for an introduction, the first three
+     in `voice/writing-method.md`'s table of ways in). They are read in
+     round 1, and their skeletons written in that round's notes; later
+     rounds compare with those notes and do not read them again.
+   - **Then the owner's judgments** it was handed (Before you start): say in
+     sentences how the draft differs from the passages he liked, naming the
+     judgment as the rule.
+
+   An answer that finds a fault is a note, explaining what is wrong and
+   why, with this step as its rule. The cold read (step 2) does not stand in for these questions: it
+   sees one piece, not its neighbours, and asks whether a first-time reader
+   follows.
+
 9. **Round notes and verdict** (Etsu's editor), in
    `drafts/<piece>-round-<n>-notes.md`, the only file Etsu's editor writes.
    - Each note quotes the sentence exactly, says the problem, and names the
@@ -310,9 +387,13 @@ per piece (`introduction`, `notes`, `edition-note` and the like):
      the reader what they already have.
    - The fact-check flags stand in a section of their own, for the owner.
      They never hold up the verdict: they travel with the draft.
-   - The checks run are listed with what each said (the audit's summary
-     line, the script's last line and the new piece's lines, the notes
-     check's result).
+   - The checks run are listed with what each said: the audit's summary
+     line; the script's ledger of openings as it printed it, its lines on
+     the new piece, any ACROSS THE SET lines and its last line (for notes or
+     a glossary, which can run to a hundred pieces, the ledger's lines for
+     the pieces it named, not the whole ledger); the notes check's result.
+     For an introduction or a blurb, the plan check and the six answers of
+     step 8 stand in a section of their own.
    - The notes end in one of three verdicts: **passes** (no note is left for
      Etsu); **goes round again** (rounds 1 and 2 only); **does not pass after
      three rounds** (round 3 only: the draft goes to the owner with every
@@ -365,6 +446,8 @@ per piece (`introduction`, `notes`, `edition-note` and the like):
   the new piece, or each one noted, answered and put to the owner.
 - A plan (`drafts/<piece>-plan.md`) written before round 1, with at least
   one particular from the research brief.
+- For an introduction or a blurb: the plan checked, and the six questions
+  of step 8 answered, in the round notes that passed.
 - Etsu's editor's last round notes say the draft passes, or it went to the
   owner after round 3 with every round's notes.
 - Etsu's editor's fact-check flags each decided by the owner.

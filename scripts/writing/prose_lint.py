@@ -2,7 +2,7 @@
 
 It changes nothing. The skill, its method and its sources are in .claude/skills/writing-without-tells/
 (SKILL.md, references/research.md). This copy keeps the skill's patterns word for word
-(test/prose-lint.test.ts holds it to that) and adds what this press needs, each part marked "Project:":
+(test/writing-skill.test.ts holds it to that) and adds what this press needs, each part marked "Project:":
 
   --counted FILE  extra habits, read at run time. The shelf keeps the press's own in
                   voice/counted.json, so no editorial phrasing enters this public repository:
