@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest'
  * different edits. Every form of the verb reads its arguments through
  * `scripts/lib/section-options.mjs`, and `section drop` and the listing go
  * through core too, as does `book-files.mjs` finding the introduction.
- * `test/sections.test.ts` holds what the functions do;
+ * `test/sections.test.ts` and `test/section-list.test.ts` hold what the functions do;
  * `test/section-options.test.ts` the driver's arguments and file.
  */
 const read = (path: string): string => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')

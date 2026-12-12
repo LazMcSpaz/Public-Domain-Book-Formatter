@@ -33,7 +33,7 @@ Nothing changes in a published book: the same book file prints the same PDF, byt
 - `scripts/drive.mjs`: `section add`, `section drop`, the listing, and `section <id> --from` reading its file the same way.
 - `scripts/book-files.mjs`: finds the introduction through core.
 - `src/app/App.tsx`, `BookEditor.tsx`, `ProofSheet.tsx`: build a new section with `newSection` (the same edit as before).
-- Tests: `test/sections.test.ts`, `test/section-print.test.ts`, `test/section-options.test.ts`, `test/section-add-wired.test.ts`, `test/book-files-introduction.test.ts`.
+- Tests: `test/sections.test.ts`, `test/section-list.test.ts`, `test/section-print.test.ts`, `test/section-options.test.ts`, `test/section-add-wired.test.ts`, `test/book-files-introduction.test.ts`.
 - Docs: `docs/reference/commands.md`, `docs/process/writing.md` (step 13), `docs/process/glossary.md`.
 
 ## Rules/decisions that apply
