@@ -439,7 +439,11 @@ per piece (`introduction`, `notes`, `edition-note` and the like):
     An afterword is `--back`. Running it again is refused, and so is a title the
     book already has there; a later change to the text is
     `section intro --from <file> --lines`, and one phrase is
-    `section intro --was "…" --now "…"` (`section` alone lists the sections).
+    `section intro --was "…" --now "…"` (`section` alone lists the sections,
+    the front matter first, then the back, in the order they print). A section
+    added by mistake, or in the wrong place, is taken back with
+    `section drop <id>` (for example `section drop edition`), then added again;
+    if it was already saved, `save` again.
     A blurb is not in `book.json`: write the approved text to the book's
     `covers/blurb.txt`, with a blank line between paragraphs and `<i>` kept,
     and the same text as `content.blurb` in `covers/softcover.json` and

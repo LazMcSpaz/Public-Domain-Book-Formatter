@@ -29,7 +29,7 @@ All the book logic as pure code: reading shapes, assembly, edits, the checks, th
 - Prefer pure deterministic checks (no browser, no network) that judge work whoever wrote it, like `checkProposals` and `findAnchor`.
 - A pass that asks what the book prints reads `printedTexts`; never build its own list of the book's parts.
 - Place a note or highlight from its quoted words (`findQuote`, `findAnchor`), never from a typed offset; a quote not found is reported, never guessed.
-- Modules plain-Node scripts load through `scripts/resolve-ts.mjs` (`project/ledger.ts`, `queries/standing.ts`, `queries/key.ts`, `provenance/`) must not reach TS-only syntax such as parameter properties.
+- Modules plain-Node scripts load through `scripts/resolve-ts.mjs` (`project/ledger.ts`, `queries/standing.ts`, `queries/key.ts`, `provenance/`, `edits/sections.ts`) must not reach TS-only syntax such as parameter properties.
 - After fixing parse or engine code, re-export every shelf book the fault could reach and check the PDF bytes; shelf PDFs go stale silently.
 - **annotate/**: never loosen `audit.ts` limits, floors or lexicons to make a draft pass; fix the draft and re-run `voice.mjs audit`.
 - **assemble/**:
@@ -39,7 +39,7 @@ All the book logic as pure code: reading shapes, assembly, edits, the checks, th
 - **edits/**:
   - Corrections are an edit list over the pristine transcription; never alter the pristine text itself.
   - Memos and highlights never print (`applyEdits` skips them); tell them apart with `correctsTheBook`, never by `blockOf`.
-  - Sections print in the order their edits stand in the list, so `withEdit` keeps an amended one in place; a new one is built only by `newSection` and placed by `addSection` (`sections.ts`), at every door (`test/section-add-wired.test.ts`).
+  - Sections print in the order their edits stand in the list, so `withEdit` keeps an amended one in place; a new one is built only by `newSection` and placed by `addSection`, one is taken out by `dropSection`, and the introduction is `introductionSection` (`sections.ts`), at every door (`test/section-add-wired.test.ts`).
 - **image/**: ops are a non-destructive stack over the original pixels; an op that changes size must show in `sizeAfterOps` (the DPI check divides by it).
 - **project/**: bump `RECON_CACHE_VERSION` when a recon record gains a field, so an older reading is refused, not served as empty.
 - **provenance/**: a text layer is `converted` (needs reading) unless a typesetting producer is named; never default to `typeset`.

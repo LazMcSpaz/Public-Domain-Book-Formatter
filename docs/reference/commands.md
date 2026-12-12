@@ -423,21 +423,31 @@ because }`. Not rulings: only the editor picking one files anything. Write
   paragraph at each blank line, `<i>` kept. With `--lines`, each line is a
   paragraph instead, which is how Etsu's drafts are written. A file of several
   lines with no blank line between them is refused without `--lines`, because
-  it would print as one paragraph. `--front` puts the section last in the
+  it would print as one paragraph; if it really is one paragraph, join its
+  lines onto one line. `--front` puts the section last in the
   front matter: after the contents, before the body, numbered in roman, and
   listed in the contents and the e-book. `--back` puts it last in the back
   matter. `--before <id>` or `--after <id>` puts it next to a section the book
   has, in that section's matter. `--id` names the section: use `intro` for an
   introduction, `edition` for an edition note and `glossary` for a glossary,
   because the glossary tools look for that name. Without `--id` a name is made
-  up, as the galley makes one. It refuses a missing title, a place that names
-  no section, a name already taken, a missing or empty file, and a title the
+  up, as the galley makes one; an empty `--id ""` is refused, and so are the
+  names `add` and `drop`. It refuses a missing title, a place that names no
+  section, a name already taken, a missing or empty file, and a title the
   same matter already has. So running it twice adds one section, and the
   refusal names the section to replace instead. Then `save`.
 - `node scripts/drive.mjs section <id> --from <file> [--lines]`: replaces a
   section's text, reading the file the same way. `section <id> --was "…" --now "…"`
-  changes one phrase that the section holds once. `section` alone lists the
-  sections in the order they print. A changed section keeps its place.
+  changes one phrase that the section holds once (`--now ""` removes it). A
+  changed section keeps its place. A misspelt, repeated or empty flag is
+  refused, and so is `--from` with `--was`.
+- `node scripts/drive.mjs section`: lists the sections as the book prints
+  them: the front matter first, then the back matter, each in the order it
+  prints, with its name, title and word count.
+- `node scripts/drive.mjs section drop <id>`: takes a section out, such as one
+  added by mistake, and prints what it removed and the sections left in that
+  matter. It refuses a name the book has no section of, and a section that a
+  note, a highlight or a picture points into. Then `save`.
 - `node scripts/drive.mjs insert p640b3 table t.txt --id modern --header`: a
   block the editor wrote, after the named block: a table (rows on lines,
   cells split by `|`), a caption or a heading. `insert drop <id>` removes it.

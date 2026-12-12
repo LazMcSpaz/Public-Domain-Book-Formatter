@@ -225,8 +225,9 @@ export function mergeOutbox(shelf: ShelfState, entries: readonly OutboxEntry[]):
     const onShelf = edits.find((e) => sameTarget(e, entry.edit)) ?? null
     // Already exactly what the shelf holds: a flush whose response was lost,
     // re-sent. Checked before anything else and for every kind, because
-    // `withEdit` removes and re-appends, so re-applying a mark that is already
-    // up there would shuffle it to the end of the list and make a diff out of
+    // `withEdit` removes and re-appends every kind but a section (which it
+    // replaces where it stands), so re-applying a mark that is already up
+    // there would shuffle it to the end of the list and make a diff out of
     // nothing — on a shelf whose whole point is that git keeps every version.
     if (!entry.remove && same(onShelf, entry.edit)) {
       applied.push(entry)
