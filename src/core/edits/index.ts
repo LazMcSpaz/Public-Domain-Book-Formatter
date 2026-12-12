@@ -49,6 +49,9 @@ export {
 export { findMatches, sweepText, type SweepMatch } from './sweep'
 export {
   addSection,
+  dropSection,
+  introductionSection,
+  listSections,
   mintEditId,
   newSection,
   printOrder,
@@ -56,6 +59,7 @@ export {
   sectionFromFile,
   sectionsOf,
   type SectionAdded,
+  type SectionDropped,
   type SectionEdit,
   type SectionPlace,
   type SectionPlacement,

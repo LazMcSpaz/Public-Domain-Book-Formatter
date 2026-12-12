@@ -3,9 +3,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error: a plain Node module with no types, shared with drive.mjs.
-import { readSectionFile, sectionAddOptions } from '../scripts/lib/section-options.mjs'
+import * as options from '../scripts/lib/section-options.mjs'
 
-/** What `drive.mjs section add` reads off its arguments, and the file it lands. */
+const { readSectionFile, sectionAddOptions, sectionAmendOptions, sectionDropOptions } = options
+
+/** What `drive.mjs section` reads off its arguments, and the file it lands. */
 
 describe('section add: the arguments', () => {
   it('reads a title, a place, a file and an id', () => {
@@ -88,10 +90,110 @@ describe('section add: the arguments', () => {
     )
   })
 
-  it('refuses the id `add`, which would read as the verb', () => {
+  it('refuses the ids `add` and `drop`, which would read as the verb', () => {
     expect(() =>
       sectionAddOptions(['--title', 'A', '--front', '--from', 'i.txt', '--id', 'add'])
     ).toThrow(/`add` cannot name a section/u)
+    expect(() =>
+      sectionAddOptions(['--title', 'A', '--front', '--from', 'i.txt', '--id', 'drop'])
+    ).toThrow(/`drop` cannot name a section/u)
+  })
+
+  it('refuses an empty `--id`, never taking it for no id', () => {
+    for (const empty of ['', '  ']) {
+      expect(() =>
+        sectionAddOptions(['--title', 'A', '--front', '--from', 'i.txt', '--id', empty])
+      ).toThrow(/`--id` is empty/u)
+    }
+    expect(() => sectionAddOptions(['--title', 'A', '--before', '', '--from', 'i.txt'])).toThrow(
+      /`--before` is empty/u
+    )
+  })
+})
+
+describe('section <id>: the arguments', () => {
+  it('lists the sections when given nothing', () => {
+    expect(sectionAmendOptions([])).toEqual({
+      sectionId: null,
+      from: null,
+      was: null,
+      now: null,
+      lines: false
+    })
+  })
+
+  it('reads a file, and `--lines` with it', () => {
+    expect(sectionAmendOptions(['intro', '--from', 'i.txt'])).toEqual({
+      sectionId: 'intro',
+      from: 'i.txt',
+      was: null,
+      now: null,
+      lines: false
+    })
+    expect(sectionAmendOptions(['intro', '--from', 'i.txt', '--lines']).lines).toBe(true)
+    expect(sectionAmendOptions(['--lines', '--from', 'i.txt', 'intro'])).toEqual({
+      sectionId: 'intro',
+      from: 'i.txt',
+      was: null,
+      now: null,
+      lines: true
+    })
+  })
+
+  it('reads a phrase and what replaces it, which may be nothing', () => {
+    expect(sectionAmendOptions(['intro', '--was', 'Eighty', '--now', 'Eighty-one'])).toEqual({
+      sectionId: 'intro',
+      from: null,
+      was: 'Eighty',
+      now: 'Eighty-one',
+      lines: false
+    })
+    expect(sectionAmendOptions(['intro', '--was', 'very ', '--now', '']).now).toBe('')
+  })
+
+  it('wants a file or a phrase, not both and not neither', () => {
+    expect(() => sectionAmendOptions(['intro'])).toThrow(/Give `--from <file>` or `--was/u)
+    expect(() =>
+      sectionAmendOptions(['intro', '--from', 'i.txt', '--was', 'A', '--now', 'B'])
+    ).toThrow(/not both/u)
+    expect(() => sectionAmendOptions(['intro', '--was', 'A'])).toThrow(/`--was` needs `--now`/u)
+    expect(() => sectionAmendOptions(['intro', '--now', 'B'])).toThrow(/`--now` needs `--was`/u)
+    expect(() => sectionAmendOptions(['intro', '--was', '', '--now', 'B'])).toThrow(
+      /`--was` is empty/u
+    )
+    expect(() => sectionAmendOptions(['intro', '--from', ''])).toThrow(/`--from` is empty/u)
+  })
+
+  it('takes `--lines` only with a file', () => {
+    expect(() => sectionAmendOptions(['intro', '--was', 'A', '--now', 'B', '--lines'])).toThrow(
+      /`--lines` is how to read a file/u
+    )
+    expect(() => sectionAmendOptions(['--lines'])).toThrow(/Name the section first/u)
+  })
+
+  it('refuses a misspelt, repeated or valueless flag, and a second word', () => {
+    expect(() => sectionAmendOptions(['intro', '--from', 'i.txt', '--line'])).toThrow(
+      /`--line` is not a flag of `section`/u
+    )
+    expect(() => sectionAmendOptions(['intro', '--from', 'a.txt', '--from', 'b.txt'])).toThrow(
+      /given twice/u
+    )
+    expect(() => sectionAmendOptions(['intro', '--from'])).toThrow(/`--from` needs a value/u)
+    expect(() => sectionAmendOptions(['intro', 'edition', '--from', 'i.txt'])).toThrow(
+      /`edition` belongs to no flag/u
+    )
+    expect(() => sectionAmendOptions(['--from', 'i.txt'])).toThrow(/Name the section first/u)
+  })
+})
+
+describe('section drop: the arguments', () => {
+  it('takes one section, and nothing else', () => {
+    expect(sectionDropOptions(['edition'])).toEqual({ sectionId: 'edition' })
+    expect(() => sectionDropOptions([])).toThrow(/Name the one section/u)
+    expect(() => sectionDropOptions(['edition', 'intro'])).toThrow(/Name the one section/u)
+    expect(() => sectionDropOptions(['edition', '--lines'])).toThrow(
+      /`--lines` is not a flag of `section drop`/u
+    )
   })
 })
 

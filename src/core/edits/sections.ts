@@ -69,7 +69,8 @@ export function printedSectionTitle(title: string): string {
  * Refuses a file with no words, and one of several lines with no blank line
  * between any of them: read the usual way that is one paragraph, which is
  * never what a draft of several paragraphs meant, and it would print as one
- * block with nothing said.
+ * block with nothing said. A single paragraph broken over lines is refused
+ * too, since nothing tells it from that; the refusal says to join it.
  */
 export function sectionFromFile(
   fileText: string,
@@ -93,7 +94,8 @@ export function sectionFromFile(
       why:
         `The file has ${written} lines and no blank line between them, so it would print ` +
         'as one paragraph. Put a blank line between paragraphs, or give `--lines` if each ' +
-        'line is a paragraph (as Etsu’s drafts are written).'
+        'line is a paragraph (as Etsu’s drafts are written). If it is one paragraph, join ' +
+        'its lines onto one line.'
     }
   }
   return { ok: true, text }
@@ -242,14 +244,98 @@ export function addSection(edits: readonly BookEdit[], request: SectionRequest):
 }
 
 /**
- * The titles of the sections one matter prints, in order: as `applyEdits`
- * reads the list, a section stands where its id is first met and says what
- * its last edit says, and one with no words is left out.
+ * The sections as the book reads them: the front matter first, then the back,
+ * each in the order it prints. As `applyEdits` reads the list, a section
+ * stands where its id is first met and says what its last edit says. One with
+ * no words is listed too, though it does not print.
  */
-export function printOrder(edits: readonly BookEdit[], placement: SectionPlacement): string[] {
+export function listSections(edits: readonly BookEdit[]): SectionEdit[] {
   const byId = new Map<string, SectionEdit>()
   for (const section of sectionsOf(edits)) byId.set(section.sectionId, section)
-  return [...byId.values()]
+  const all = [...byId.values()]
+  return [
+    ...all.filter((s) => s.placement === 'front'),
+    ...all.filter((s) => s.placement === 'back')
+  ]
+}
+
+/**
+ * The titles of the sections one matter prints, in order, leaving out one with
+ * no words.
+ */
+export function printOrder(edits: readonly BookEdit[], placement: SectionPlacement): string[] {
+  return listSections(edits)
     .filter((s) => s.placement === placement && s.text.trim().length > 0)
     .map((s) => printedSectionTitle(s.title))
+}
+
+/**
+ * The book's introduction, which `book-files.mjs` writes to `introduction.md`:
+ * the section named `intro`, the name `section add --id intro` gives it, and
+ * only when there is none the first section of the front matter. Taking the
+ * first front section first would take a foreword added before the
+ * introduction.
+ */
+export function introductionSection(edits: readonly BookEdit[]): SectionEdit | null {
+  const sections = listSections(edits)
+  return (
+    sections.find((s) => s.sectionId === 'intro') ??
+    sections.find((s) => s.placement === 'front') ??
+    null
+  )
+}
+
+export type SectionDropped =
+  | {
+      ok: true
+      edits: BookEdit[]
+      /** The section as it stood, last edit and all, before it was taken out. */
+      section: SectionEdit
+      /** The titles of the sections left in its placement, in the order they print. */
+      order: string[]
+    }
+  | { ok: false; why: string }
+
+/** Whether any string in a record names one of the section's paragraphs (`intro/b0`). */
+function pointsInto(value: unknown, sectionId: string): boolean {
+  if (typeof value === 'string') {
+    return value.startsWith(`${sectionId}/b`) && /^\d+$/u.test(value.slice(sectionId.length + 2))
+  }
+  if (Array.isArray(value)) return value.some((v) => pointsInto(v, sectionId))
+  if (value !== null && typeof value === 'object') {
+    return Object.values(value).some((v) => pointsInto(v, sectionId))
+  }
+  return false
+}
+
+/**
+ * A section taken out of the edit list: every edit of it, so nothing of it is
+ * left to print. For a section added by mistake (`drive.mjs section drop`).
+ *
+ * Refuses an id the book has no section of, naming the ones it has, and a
+ * section another edit points into (a note, a highlight or a picture on one of
+ * its paragraphs), which would be left pointing at nothing.
+ */
+export function dropSection(edits: readonly BookEdit[], sectionId: string): SectionDropped {
+  const section = listSections(edits).find((s) => s.sectionId === sectionId)
+  if (!section) {
+    const there = listSections(edits)
+      .map((s) => `\`${s.sectionId}\``)
+      .join(', ')
+    return { ok: false, why: `No section \`${sectionId}\`. The sections are: ${there || 'none'}.` }
+  }
+  const ours = (e: BookEdit): boolean => e.kind === 'section' && e.sectionId === sectionId
+  const pointing = edits.filter((e) => !ours(e) && pointsInto(e, sectionId))
+  if (pointing.length > 0) {
+    const kinds = [...new Set(pointing.map((e) => e.kind))].join(', ')
+    return {
+      ok: false,
+      why:
+        `${pointing.length} other edit${pointing.length === 1 ? '' : 's'} (${kinds}) ` +
+        `point${pointing.length === 1 ? 's' : ''} into \`${sectionId}\`'s paragraphs. ` +
+        'Take those out first.'
+    }
+  }
+  const next = edits.filter((e) => !ours(e))
+  return { ok: true, edits: next, section, order: printOrder(next, section.placement) }
 }
