@@ -1,6 +1,6 @@
 # Spec: three layout faults that block _The Theosophical Glossary_
 
-Built on the managing editor's brief of 12 December 2026, from the checker's findings on the Glossary at 10 pt (the shelf's ledger, 28 November 2026). The owner has still to confirm the plain-English summary below.
+Built on the managing editor's brief of 12 December 2026, from the checker's findings on the Glossary at 10 pt (the shelf's ledger, 28 November 2026). The owner was told the summary below in chat on 12 December 2026 and ruled on its two questions the same day.
 
 ## What it does (plain English, for the owner)
 
@@ -52,9 +52,10 @@ A copy of the book in a scratch folder, proofed at 10 pt with its own design, th
 - The book's design answers live in its book file; a trial changes a copy in a scratch folder, never the shelf.
 - This repository is public: made-up text and made-up Hebrew in every test.
 
-## Questions for the owner
+## The owner's rulings (12 December 2026)
 
-- Should the house look carry the two settings, so every new book gets them? Neither touches a book already set.
+- A three-line entry with only two lines free moves whole to the next page, leaving that page about two lines short, rather than splitting and leaving its last line alone at the top of the next page: "Yes".
+- The house look carries both settings, so every new book gets them: "Yes". `imprint/house-look.json` on the shelf now names `floatPictures` and `keepFirstLines`; a book with a design of its own keeps its own.
 
 ## Out of scope
 
