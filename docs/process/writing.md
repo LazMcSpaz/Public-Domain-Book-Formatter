@@ -18,8 +18,9 @@ glossary has its own method: [glossary.md](./glossary.md).)
   ([.claude/agents/etsu-editor.md](../../.claude/agents/etsu-editor.md)).
   Runs every checking pass on each draft (the notes check, the fact-check,
   the bias audit, the tells across the set, the voice card and the "Never"
-  lists, flatness, plain language) and writes round notes. It never edits a
-  draft.
+  lists, flatness, plain language and, for an introduction or a blurb, the
+  plan and the skill's step 9 questions) and writes round notes. It never
+  edits a draft.
 - **The owner** approves the prose and decides every fact-check flag.
 - The **typesetter** re-exports the book once the prose is landed
   ([.claude/agents/typesetter.md](../../.claude/agents/typesetter.md)).
