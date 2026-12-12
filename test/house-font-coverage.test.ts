@@ -30,6 +30,12 @@ const RAISED = [
 ]
 /** Т е и н р ф ы */
 const CYRILLIC = [0x0422, 0x0435, 0x0438, 0x043d, 0x0440, 0x0444, 0x044b]
+/** Part 2: the signs that printed in Cardo, ⊕ ⊗ ∴ ∞ Ⅎ ′ →. */
+const CARDO_SIGNS = [0x2295, 0x2297, 0x2234, 0x221e, 0x2132, 0x2032, 0x2192]
+/** Part 2: the Russian alphabet, А to я and Ё ё. */
+const RUSSIAN = [...Array.from({ length: 64 }, (_, i) => 0x0410 + i), 0x0401, 0x0451]
+/** Part 2: the Sanskrit letters Libre Caslon Text lacks. */
+const SANSKRIT = [...'ṇṃḷṝḹṁṆṂḶṜḸṀ'].map((c) => c.codePointAt(0)!)
 const range = (a: string, b: string): number[] =>
   Array.from({ length: b.charCodeAt(0) - a.charCodeAt(0) + 1 }, (_, i) => a.charCodeAt(0) + i)
 const LATIN = [...range('A', 'Z'), ...range('a', 'z'), ...range('0', '9')]
@@ -71,11 +77,14 @@ describe('the house font file', () => {
   })
 })
 
-describe('the code points of part 1', () => {
+describe('the code points of parts 1 and 2', () => {
   const groups: [string, number[]][] = [
     ['signs', SIGNS],
+    ['signs that printed in Cardo', CARDO_SIGNS],
     ['raised letters', RAISED],
     ['Russian letters', CYRILLIC],
+    ['letters of the Russian alphabet', RUSSIAN],
+    ['Sanskrit letters Caslon lacks', SANSKRIT],
     ['letters and figures', LATIN],
     ['punctuation', PUNCTUATION],
     ['the combining bar', [0x0304]]

@@ -152,6 +152,14 @@ def small_cap_pairs(cmap, extra=()):
     return pairs
 
 
+def lone_capitals(cmap, extra=()):
+    """Capitals whose small letter is not one character (İ is i and a dot):
+    c2sc still turns each into its own small capital."""
+    copied = set(copied_codepoints(cmap)) | set(extra)
+    paired = {up for _, up in small_cap_pairs(cmap, extra)}
+    return [cp for cp in sorted(copied) if unicodedata.category(chr(cp)) == "Lu" and cp not in paired]
+
+
 # Small letters with no capital of their own in Caslon, and the small capital
 # each takes: the glyph names of the capitals it is set as.
 SMALL_CAP_AS = {

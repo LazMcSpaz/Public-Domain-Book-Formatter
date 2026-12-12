@@ -168,17 +168,61 @@ describe('a page of signs, written to a PDF', () => {
     for (const sign of SIGNS.split(' ')) expect(out.normalize('NFC'), sign).toContain(sign)
   })
 
-  it('names a sign in a running head, which the fallback does not reach', async () => {
-    // Out of scope (spec): heads are not set through the fallback, so the
-    // sign prints as a box there, and the report must say so (decision 0016).
+  it('prints a sign in a running head from the house font', async () => {
+    // Part 1 left heads outside the fallback, so the sign printed as a box
+    // there; part 2 sends them through it (docs/specs/house-font.md).
     const doc = book(['Words enough to need a second page. '.repeat(400)], 'The Sign △')
-    const headed = await renderPdf(set(doc, caslon({ runningHeadStyle: 'plain' }), fonts), fonts)
-    expect(headed.unprintable).toEqual(['△ U+25B3 in LibreCaslonText-Regular'])
+    const laid = set(doc, caslon({ runningHeadStyle: 'plain' }), fonts)
+    const headed = await renderPdf(laid, fonts)
+    expect(headed.unprintable).toEqual([])
+    const sign = runsOf(laid).filter((r) => r.text === '△')
+    expect(sign.length).toBeGreaterThan(1) // the heading, and the head over the page after
+    for (const r of sign) expect(r.font).toEqual({ family: HOUSE_FONT_FAMILY, style: 'regular' })
+  })
+
+  it('prints a sign on the title page from the house font', async () => {
+    const laid = layout(book(['Plain words.']), caslon(), fonts, {
+      edition: { title: 'The Cross ⊕ and the Sign △', author: 'An Invented Author' },
+      hyphenate: englishHyphenator()
+    })
+    const titled = await renderPdf(laid, fonts)
+    expect(titled.unprintable).toEqual([])
+    const title = laid.pages.find((p) => p.kind === 'title')!
+    const runs = title.items.flatMap((i) => (i.kind === 'line' ? i.runs : []))
+    for (const sign of ['⊕', '△']) {
+      expect(runs.find((r) => r.text === sign)?.font, sign).toEqual({
+        family: HOUSE_FONT_FAMILY,
+        style: 'regular'
+      })
+    }
   })
 
   it('names a character no face can draw, once', async () => {
     const lost = await renderPdf(set(book(['A snowman ☃ and △.']), caslon(), fonts), fonts)
     expect(lost.unprintable).toEqual(['☃ U+2603 in LibreCaslonText-Regular'])
+  })
+})
+
+describe('the signs that printed in Cardo', () => {
+  const SEVEN = '⊕ ⊗ ∴ ∞ Ⅎ ′ →'
+
+  it('are drawn from the house font in a Caslon book, ahead of Cardo', async () => {
+    const fonts = await table(['Libre Caslon Text'])
+    const laid = set(book([`Seven signs: ${SEVEN}.`]), caslon(), fonts)
+    for (const sign of SEVEN.split(' ')) {
+      const run = runsOf(laid).find((r) => r.text.includes(sign))
+      expect(run?.font, sign).toEqual({ family: HOUSE_FONT_FAMILY, style: 'regular' })
+    }
+    const pdf = await renderPdf(laid, fonts)
+    expect(pdf.unprintable).toEqual([])
+    const out = (await textOf(pdf.bytes)).normalize('NFC')
+    for (const sign of SEVEN.split(' ')) expect(out, sign).toContain(sign)
+  })
+
+  it('stay in Cardo in a book set in Cardo, which has them', async () => {
+    const fonts = await table(['Cardo'])
+    const laid = set(book([`Seven signs: ${SEVEN}.`]), caslon({ bodyFont: 'Cardo' }), fonts)
+    expect(runsOf(laid).some((r) => r.font.family === HOUSE_FONT_FAMILY)).toBe(false)
   })
 })
 

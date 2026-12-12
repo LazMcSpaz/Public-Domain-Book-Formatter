@@ -3,10 +3,12 @@ import {
   faceRuns,
   fixedWidthMeasurer,
   GLYPH_FALLBACK_FAMILY,
+  HOUSE_FIRST_SIGNS,
   HOUSE_FONT_FAMILY,
   houseStretches,
   isBarredCluster,
   layout,
+  lineFaceRuns,
   type FontRef,
   type TextMeasurer
 } from '@core/layout'
@@ -19,9 +21,11 @@ import { defaultStyleProfile } from '@core/style'
  * stand three made-up faces in for them, so the order is arithmetic:
  *
  * - the book face draws Latin letters and pointing (below U+0300);
- * - "Cardo" draws all that, Greek and the combining marks;
- * - the house font draws the signs, Latin capitals and figures, the bar, and
- *   (like the real one, which carries the Latin letters) a Greek alpha.
+ * - "Cardo" draws all that, Greek and the combining marks, and the seven
+ *   signs the real Cardo drew before the house font did (⊕ ⊗ ∴ ∞ Ⅎ ′ →);
+ * - the house font draws the signs, those seven too, Latin capitals and
+ *   figures, the bar, and (like the real one, which carries the Latin
+ *   letters) a Greek alpha.
  *
  * The alpha is the point of the last test: a character both later faces can
  * draw shows which was tried first.
@@ -39,11 +43,16 @@ function glyphs(withHouse: boolean) {
   return (font: FontRef, codePoint: number): boolean => {
     const ch = String.fromCodePoint(codePoint)
     if (ch === NOBODY) return false
-    if (font.family === GLYPH_FALLBACK_FAMILY) return codePoint < 0x0400
+    if (font.family === GLYPH_FALLBACK_FAMILY) {
+      return codePoint < 0x0400 || HOUSE_FIRST_SIGNS.includes(codePoint)
+    }
     if (font.family === HOUSE_FONT_FAMILY) {
       return (
         withHouse &&
-        (codePoint === 0x0304 || /[A-Z0-9α△☥\u{1308B}ʳˢᵗ]/u.test(ch) || codePoint < 0x80)
+        (codePoint === 0x0304 ||
+          /[A-Z0-9α△☥\u{1308B}ʳˢᵗ]/u.test(ch) ||
+          HOUSE_FIRST_SIGNS.includes(codePoint) ||
+          codePoint < 0x80)
       )
     }
     return codePoint < 0x0300
@@ -173,7 +182,71 @@ describe('a raised small letter', () => {
   })
 })
 
+describe('the signs that printed in Cardo (⊕ ⊗ ∴ ∞ Ⅎ ′ →)', () => {
+  it('go to the house font ahead of Cardo, which can draw them too, when the book face lacks them', () => {
+    for (const code of HOUSE_FIRST_SIGNS) {
+      expect(has(CARDO(), code)).toBe(true)
+      const sign = String.fromCodePoint(code)
+      const word = `(${sign})`
+      expect(cut(word, faceRuns(word, 0, undefined, BOOK, has)), sign).toEqual([
+        ['(', 'Book', 'regular'],
+        [sign, HOUSE_FONT_FAMILY, 'regular'],
+        [')', 'Book', 'regular']
+      ])
+    }
+  })
+
+  it('stay in a book face that has them, as a book set in Cardo has', () => {
+    const bookHasThem = (font: FontRef, cp: number): boolean =>
+      font.family === 'Book' ? cp < 0x0300 || HOUSE_FIRST_SIGNS.includes(cp) : has(font, cp)
+    expect(faceRuns('10° 24′', 0, undefined, BOOK, bookHasThem)).toBeNull()
+    expect(faceRuns('⊕', 0, undefined, BOOK, bookHasThem)).toBeNull()
+  })
+
+  it('stay in Cardo when the house font is not there', () => {
+    expect(faceRuns('⊕', 0, undefined, BOOK, glyphs(false))?.map((r) => r.font)).toEqual([CARDO()])
+  })
+
+  it('leave Greek in Cardo', () => {
+    expect(faceRuns('λόγος', 0, undefined, BOOK, has)?.map((r) => r.font)).toEqual([CARDO()])
+  })
+})
+
+describe('a line set whole, as a running head is', () => {
+  it('is left alone when its own face sets all of it', () => {
+    expect(lineFaceRuns('The Hidden Lodge', BOOK, has)).toBeNull()
+    // And when the measurer cannot say, as before.
+    expect(lineFaceRuns('The Sign △', BOOK)).toBeNull()
+  })
+
+  it('sets a sign its face lacks through the fallback, the spaces in its own face', () => {
+    expect(lineFaceRuns('Of the Sign △ and α', BOOK, has)).toEqual([
+      { text: 'Of the Sign ', font: BOOK },
+      { text: '△', font: HOUSE },
+      { text: ' and ', font: BOOK },
+      { text: 'α', font: CARDO() }
+    ])
+  })
+
+  it('keeps small capitals on the stretches its own face sets', () => {
+    const caps: FontRef = { family: 'Book', style: 'regular', smallCaps: true }
+    expect(lineFaceRuns('The Cross ⊕', caps, has)).toEqual([
+      { text: 'The Cross ', font: caps },
+      { text: '⊕', font: HOUSE }
+    ])
+  })
+})
+
 describe('what the e-book sets in the house font', () => {
+  it('the signs that printed in Cardo too', () => {
+    expect(houseStretches('in 10° 24′ S., a cross ⊕')).toEqual([
+      { text: 'in 10° 24', house: false },
+      { text: '′', house: true },
+      { text: ' S., a cross ', house: false },
+      { text: '⊕', house: true }
+    ])
+  })
+
   it('the signs, raised letters and barred capitals, and nothing around them', () => {
     expect(houseStretches('a △ b F̄ Mʳ 𓂋 Тени ā')).toEqual([
       { text: 'a ', house: false },

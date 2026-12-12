@@ -38,6 +38,8 @@ import {
 import {
   breakParagraph,
   fontForWord,
+  lineFaceRuns,
+  lineWidth,
   sizeForWord,
   type Alignment,
   type Attachment,
@@ -3852,7 +3854,10 @@ export function fitRunningHead(
   sizePt: number,
   maxWidth: number
 ): string {
-  const fits = (candidate: string): boolean => measurer.widthOf(candidate, font, sizePt) <= maxWidth
+  // Measured as drawn: a sign the head's face lacks is set in the face the
+  // fallback finds for it (`lineWidth`), so it is measured in that face too.
+  const fits = (candidate: string): boolean =>
+    lineWidth(candidate, font, sizePt, measurer) <= maxWidth
 
   const trimmed = text.trim()
   if (!trimmed || fits(trimmed)) return trimmed
@@ -3882,6 +3887,20 @@ export function fitRunningHead(
     if (fits(candidate)) return candidate
   }
   return ''
+}
+
+/**
+ * A broken line's words as runs in `font` at `sizePt`, moved right by `dx`.
+ * A stretch the breaker set in another face (a sign the face lacks, through
+ * the fallback; `PlacedWord.font`) is drawn in that face, as it was measured.
+ */
+function wordRuns(line: BrokenLine, font: FontRef, sizePt: number, dx: number): TextRun[] {
+  return line.words.map((w) => ({
+    text: w.text,
+    font: w.font ?? font,
+    sizePt: w.font ? sizePt * (w.scale ?? 1) : sizePt,
+    xPt: w.xPt + dx
+  }))
 }
 
 function furnitureLine(
@@ -3915,7 +3934,14 @@ function furnitureLine(
   // Furniture never spills into the margins. A folio always fits; a running
   // head carrying a long title does not, and is cut down until it does.
   const fitted = fitRunningHead(set, measurer, font, sizePt, opts.frame.widthPt)
-  const width = measurer.widthOf(fitted, font, sizePt)
+  // Through the fallback, as the text is: a sign the head's face lacks is
+  // set in Cardo or the house font. A head its face sets whole is one run,
+  // as it always was.
+  const hasGlyph = measurer.hasGlyph
+    ? (f: FontRef, cp: number) => measurer.hasGlyph!(f, cp)
+    : undefined
+  const stretches = lineFaceRuns(fitted, font, hasGlyph)
+  const width = lineWidth(fitted, font, sizePt, measurer)
 
   let x: number
   if (opts.placement === 'center') {
@@ -3926,11 +3952,20 @@ function furnitureLine(
     x = page.side === 'verso' ? opts.frame.xPt : opts.frame.xPt + opts.frame.widthPt - width
   }
 
-  return {
-    kind: 'line',
-    baselinePt: opts.baseline,
-    runs: fitted ? [{ text: fitted, font, sizePt, xPt: Math.round(x * 1000) / 1000 }] : []
+  if (!stretches) {
+    return {
+      kind: 'line',
+      baselinePt: opts.baseline,
+      runs: fitted ? [{ text: fitted, font, sizePt, xPt: Math.round(x * 1000) / 1000 }] : []
+    }
   }
+  const runs: TextRun[] = []
+  let at = x
+  for (const stretch of stretches) {
+    runs.push({ text: stretch.text, font: stretch.font, sizePt, xPt: Math.round(at * 1000) / 1000 })
+    at += measurer.widthOf(stretch.text, stretch.font, sizePt)
+  }
+  return { kind: 'line', baselinePt: opts.baseline, runs }
 }
 
 /**
@@ -4062,15 +4097,10 @@ function buildContents(
     page.lines.push({
       slot,
       line: {
-        runs: line.words.map((w) => ({
-          text: w.text,
-          // `titleFont`, not `heading`: measured and drawn must be the same
-          // reference, or the centring is computed for one face and set in
-          // another.
-          font: titleFont,
-          sizePt: titleSize,
-          xPt: w.xPt
-        }))
+        // `titleFont`, not `heading`: measured and drawn must be the same
+        // reference, or the centring is computed for one face and set in
+        // another.
+        runs: wordRuns(line, titleFont, titleSize, 0)
       }
     })
     slot += 1
@@ -4245,24 +4275,19 @@ function buildContents(
       page.lines.push({
         slot,
         line: {
-          runs: line.words.map((w) => ({
-            text: w.text,
-            font: body,
-            sizePt: entryLabelSize,
-            xPt: w.xPt + indent
-          }))
+          runs: wordRuns(line, body, entryLabelSize, indent)
         }
       })
       slot += 1
     }
 
     broken.forEach((line, lineIndex) => {
-      const runs: TextRun[] = line.words.map((w) => ({
-        text: w.text,
-        font: descriptive ? entryTitleFont : body,
-        sizePt: descriptive ? entryTitleSize : sizePt,
-        xPt: w.xPt + indent + (lineIndex === 0 ? 0 : hang)
-      }))
+      const runs: TextRun[] = wordRuns(
+        line,
+        descriptive ? entryTitleFont : body,
+        descriptive ? entryTitleSize : sizePt,
+        indent + (lineIndex === 0 ? 0 : hang)
+      )
 
       // In a plain list the number sits on the entry's *last* line, which is
       // where a reader looks for it when a title has wrapped. A descriptive
@@ -4316,12 +4341,7 @@ function buildContents(
     // page with no page numbers, printed in silence. The guard was right; what
     // was wrong was giving it something to catch.
     const tail: TextRun[][] = synopsisLines.map((line) =>
-      line.words.map((w) => ({
-        text: w.text,
-        font: body,
-        sizePt: synopsisSize,
-        xPt: w.xPt + synopsisIndent
-      }))
+      wordRuns(line, body, synopsisSize, synopsisIndent)
     )
     if (descriptive && synopsisLines.length > 0) {
       const label = entry.folio ? folioLabel(entry.folio) : ''
@@ -4465,9 +4485,10 @@ function buildFrontMatter(
         const first = line.words[0]
         const last = line.words[line.words.length - 1]
         if (!first || !last) return 0
-        const lineWidth =
-          last.xPt + ctx.measurer.widthOf(last.text, entry.font, entry.sizePt) - first.xPt
-        return (width - lineWidth) / 2 - first.xPt
+        const lastFont = last.font ?? entry.font
+        const lastSize = last.font ? entry.sizePt * (last.scale ?? 1) : entry.sizePt
+        const span = last.xPt + ctx.measurer.widthOf(last.text, lastFont, lastSize) - first.xPt
+        return (width - span) / 2 - first.xPt
       }
       // Slots are one *body* leading apart, and a title page sets type at up
       // to 1.6 times the body size. Advancing one slot a line put the second
@@ -4480,12 +4501,7 @@ function buildFrontMatter(
         page.lines.push({
           slot,
           line: {
-            runs: line.words.map((w) => ({
-              text: w.text,
-              font: entry.font,
-              sizePt: entry.sizePt,
-              xPt: w.xPt + centreOf(line) + inset + dx
-            }))
+            runs: wordRuns(line, entry.font, entry.sizePt, centreOf(line) + inset + dx)
           }
         })
         slot += perLine
@@ -4828,7 +4844,7 @@ function buildFrontMatter(
       for (const line of broken) {
         page.lines.push({
           slot,
-          line: { runs: line.words.map((w) => ({ text: w.text, font: body, sizePt, xPt: w.xPt })) }
+          line: { runs: wordRuns(line, body, sizePt, 0) }
         })
         slot += 1
       }

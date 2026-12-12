@@ -108,6 +108,10 @@ def collect():
         glyphs[sc] = caslon.small_cap_from(*drawn[uname]) if uname in drawn else caslon.small_cap(gset, font, uname)
         smcp.append((lname, sc))
         c2sc.append((uname, sc))
+    for upper in caslon.lone_capitals(cmap, [int(n[3:], 16) for n in drawn]):
+        uname = cmap_out[upper]
+        glyphs[uname + ".sc"] = caslon.small_cap_from(*drawn[uname]) if uname in drawn else caslon.small_cap(gset, font, uname)
+        c2sc.append((uname, uname + ".sc"))
     glyphs["ampersand.sc"] = caslon.small_cap(gset, font, "ampersand")
     smcp.append(("ampersand", "ampersand.sc"))
     c2sc.append(("ampersand", "ampersand.sc"))
