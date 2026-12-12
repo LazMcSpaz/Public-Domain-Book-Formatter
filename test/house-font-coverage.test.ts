@@ -11,6 +11,7 @@
 import { describe, it, expect } from 'vitest'
 import { existsSync, readFileSync } from 'node:fs'
 import fontkit from '@pdf-lib/fontkit'
+import { HOUSE_SANSKRIT } from '@core/layout'
 
 const DIR = 'public/fonts/libri-vetus-house'
 const FILE = `${DIR}/LibriVetusHouse-Regular.ttf`
@@ -85,9 +86,11 @@ describe('the code points of parts 1 and 2', () => {
     ['Russian letters', CYRILLIC],
     ['letters of the Russian alphabet', RUSSIAN],
     ['Sanskrit letters Caslon lacks', SANSKRIT],
+    ['Sanskrit letters the engine sends it (core HOUSE_SANSKRIT)', [...HOUSE_SANSKRIT]],
     ['letters and figures', LATIN],
     ['punctuation', PUNCTUATION],
-    ['the combining bar', [0x0304]]
+    ['the combining bar', [0x0304]],
+    ['combining dots, below and above', [0x0323, 0x0307]]
   ]
   for (const [what, cps] of groups) {
     it(`draws every one of the ${what}`, () => {
@@ -105,8 +108,10 @@ describe('the code points of parts 1 and 2', () => {
     expect(font!.glyphForCodePoint(0x1308b).name).toBe('u1308B')
   })
 
-  it('gives the combining bar no advance', () => {
-    expect(font!.glyphForCodePoint(0x0304).advanceWidth).toBe(0)
+  it('gives the combining bar and dots no advance', () => {
+    for (const mark of [0x0304, 0x0323, 0x0307]) {
+      expect(font!.glyphForCodePoint(mark).advanceWidth).toBe(0)
+    }
   })
 
   it('maps the lower case to ordinary letters, not to small capitals', () => {
@@ -168,6 +173,101 @@ describe('letters and figures with a bar over them', () => {
   }
 })
 
+describe('a letter typed with its dot or bar after it', () => {
+  /**
+   * The Sanskrit letters (the owner's ruling, 12 December 2026). The engine
+   * sends a Latin letter followed by U+0304, U+0323 or U+0307 to the house
+   * font whole (core's isMarkedLetter), and pdf-lib draws the glyphs a layout
+   * gives it, ignoring where mark positioning would move a mark: so each pair
+   * must come out of the layout as one glyph.
+   */
+  const LETTERS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz']
+  const PAIRS = LETTERS.flatMap((c) => ['\u0304', '\u0307', '\u0323'].map((m) => c + m))
+  const FEATURES = { dlig: false, hlig: false } // as the app lays out text
+
+  it('sets every one as one glyph that copies out as the letter then the mark', () => {
+    const wrong: string[] = []
+    for (const pair of PAIRS) {
+      const run = font!.layout(pair, FEATURES)
+      const g = run.glyphs[0]!
+      // fontkit keeps the code points of the first call that made a glyph
+      // (ṇ itself, or n and its dot), so they are compared as text is.
+      const copied = String.fromCodePoint(...g.codePoints).normalize('NFC')
+      if (run.glyphs.length !== 1 || g.id === 0 || copied !== pair.normalize('NFC')) {
+        wrong.push(`${pair}: ${run.glyphs.map((x) => x.name).join(' ')}`)
+      }
+    }
+    expect(wrong).toEqual([])
+  })
+
+  it('makes it the letter the font has where it has one, as wide as the letter', () => {
+    const wrong: string[] = []
+    for (const pair of PAIRS) {
+      if (/^[A-Z0-9]\u0304$/u.test(pair)) continue // a barred capital: its own glyph
+      const one = pair.normalize('NFC')
+      const g = font!.layout(pair, FEATURES).glyphs[0]!
+      const base = font!.glyphForCodePoint(pair.codePointAt(0)!)
+      if (one.length === 1 && font!.hasGlyphForCodePoint(one.codePointAt(0)!)) {
+        if (g.id !== font!.glyphForCodePoint(one.codePointAt(0)!).id) wrong.push(pair)
+      } else if (g.advanceWidth !== base.advanceWidth) {
+        wrong.push(`${pair}: ${g.advanceWidth}, not ${base.advanceWidth}`)
+      }
+    }
+    expect(wrong).toEqual([])
+  })
+
+  it('puts the dot or bar under or over the letter, not beside it', () => {
+    const wrong: string[] = []
+    for (const pair of PAIRS) {
+      if (/^[A-Z]\u0304$/u.test(pair)) continue // a barred capital: wider than I
+      const g = font!.layout(pair, FEATURES).glyphs[0]!
+      const below = pair.endsWith('\u0323')
+      // A mark over i or j goes on its dotless form, as Caslon's ī does.
+      const dotless = below ? undefined : { i: 0x0131, j: 0x0237 }[pair[0]!]
+      const base = font!.glyphForCodePoint(dotless ?? pair.codePointAt(0)!).bbox
+      const box = g.bbox
+      // Taller or deeper than the letter, and centred on it (a bar may be
+      // wider than a narrow letter, as Caslon's own over ī).
+      if (below ? box.minY >= base.minY : box.maxY <= base.maxY) wrong.push(`${pair}: no mark`)
+      const off = (box.minX + box.maxX) / 2 - (base.minX + base.maxX) / 2
+      if (Math.abs(off) > 40) wrong.push(`${pair}: beside, by ${off}`)
+    }
+    expect(wrong).toEqual([])
+  })
+
+  it('sets ṝ and ḹ typed with two marks, or with the bar after ṛ and ḷ, as the letter', () => {
+    for (const [typed, letter] of [
+      ['r\u0323\u0304', 'ṝ'],
+      ['ṛ\u0304', 'ṝ'],
+      ['R\u0323\u0304', 'Ṝ'],
+      ['l\u0323\u0304', 'ḹ'],
+      ['ḷ\u0304', 'ḹ'],
+      ['L\u0323\u0304', 'Ḹ']
+    ] as const) {
+      const run = font!.layout(typed, FEATURES)
+      expect(
+        run.glyphs.map((g) => g.name),
+        typed
+      ).toEqual([font!.glyphForCodePoint(letter.codePointAt(0)!).name])
+    }
+  })
+
+  it('turns a typed Sanskrit letter into its small capital under smcp and c2sc', () => {
+    for (const [typed, letter, feature] of [
+      ['n\u0323', 'ṇ', 'smcp'],
+      ['a\u0304', 'ā', 'smcp'],
+      ['m\u0307', 'ṁ', 'smcp'],
+      ['r\u0323\u0304', 'ṝ', 'smcp'],
+      ['N\u0323', 'Ṇ', 'c2sc'],
+      ['S\u0323', 'Ṣ', 'c2sc']
+    ] as const) {
+      const want = names(letter, [feature])
+      expect(want[0], letter).toMatch(/\.sc$/u)
+      expect(names(typed, [feature]), typed).toEqual(want)
+    }
+  })
+})
+
 describe('the triangle in a square', () => {
   it('sets a triangle followed by U+20DE as one boxed glyph that copies out as both', () => {
     const run = font!.layout('△⃞')
@@ -194,10 +294,10 @@ describe('a mark after any character', () => {
     { ccmp: false } // marks placed by anchors alone
   ]
 
-  it('lays out the bar and the box after every character the font draws', () => {
+  it('lays out the bar, the box and the two dots after every character the font draws', () => {
     const failed: string[] = []
     for (const cp of font!.characterSet) {
-      for (const mark of [0x0304, 0x20de]) {
+      for (const mark of [0x0304, 0x20de, 0x0323, 0x0307]) {
         const text = String.fromCodePoint(cp, mark)
         for (const features of FEATURES) {
           try {

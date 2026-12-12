@@ -88,7 +88,7 @@ def composed(gset, font, ch, mark):
 
     Above: the mark centred over the letter's ink, at Caslon's height for a
     short letter (as ā ė), or at its height over a capital, lifted to keep the
-    same gap over whatever stands under it (an ascender). Below: the dot under
+    same gap over the letter's top (an ascender). Below: the dot under
     the middle of the letter's foot, at Caslon's height (as ḍ ṣ), dropped
     under a descender with the same gap.
     """
@@ -101,10 +101,10 @@ def composed(gset, font, ch, mark):
     if mark in ABOVE:
         centre = (bx0 + bx1) / 2
         m = geom.from_glyph(gset, short)
-        mx0, my0, mx1, _ = geom.bounds(m)
-        half = (mx1 - mx0) / 2
-        ink = _ink_in(path, centre - half, centre + half)
-        top = ink[1] if ink else LC_TOP
+        my0 = geom.bounds(m)[1]
+        # Over the whole letter, an ascender beside the mark included (ḃ ḋ
+        # ḣ as Unicode's own charts draw them).
+        top = geom.bounds(path)[3]
         if ch.islower() and top <= TALL:
             gap, name = my0 - LC_TOP, short
         else:
