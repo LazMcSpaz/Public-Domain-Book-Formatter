@@ -210,8 +210,10 @@ builds its own copy.
   scratch folder (`--out <path>` puts it elsewhere), the file `witness`
   reads. `--layer` takes the scan's own OCR layer instead. `--tier small` uses
   the larger model, which is on disk. `--boxes <path>` also writes each line's
-  box, by leaf, as the reader gives it (`{ text, x, y, width, height }` in
-  pixels at 300 DPI), for cutting crops of the places two readings disagree;
+  box, by leaf, as the reader gives it
+  (`{ text, x, y, width, height, confidence }`: the box in pixels at 300 DPI,
+  and the reader's confidence in the line, from 0 to 1), for cutting crops of
+  the places two readings disagree;
   the named leaves are read again rather than taken from the cache, which
   holds text only. It cannot go with `--layer`, and a flag with no value is
   refused.
@@ -224,9 +226,10 @@ builds its own copy.
   label in blue above it; twelve to a sheet unless a number is given, written
   as `sheet-001.png` and on, in list order. A list with any unsound entry is
   refused whole, each fault named, before anything is cut; a box not on its
-  leaf stops the run and is named. The folder must be outside this
-  repository. A `sheet-reader` agent types what each ring holds; the label is
-  a hint and the print decides.
+  leaf stops the run and is named, and a run that stops before its first sheet
+  leaves no folder behind. The folder must be outside this repository. A
+  `sheet-reader` agent types what each ring holds; the label is a hint and the
+  print decides.
 - `node scripts/drive.mjs witness second.json`: the two readings side by side,
   as `witness.json` in the scratch folder (or the path given after the
   reading). Mechanical differences settled, real disagreements listed worst

@@ -63,8 +63,22 @@ describe('boxsheets', () => {
     expect(boxsheets).not.toMatch(/resolve\(REPO, outDir/)
   })
 
-  it('lets go of each leaf before the next is rendered', () => {
-    expect(boxsheets).toMatch(/src\.width = 0\s+src\.height = 0/)
+  it('makes its folder only when the first sheet is cut', () => {
+    // A call that stops on its first sheet (a box off its leaf, a leaf the
+    // book does not have) must leave no empty folder behind.
+    const made = boxsheets.indexOf('if (written.length === 0) await mk(dir, { recursive: true })')
+    expect(made).toBeGreaterThan(boxsheets.indexOf('dataUrl = await page.evaluate('))
+    expect(made).toBeLessThan(boxsheets.indexOf('await writeFile(file, '))
+    expect(boxsheets.match(/await mk\(/gu)).toHaveLength(1)
+  })
+
+  it('lets go of each leaf before the next is rendered, through core', () => {
+    // The order (render, cut, let go, even when a cut fails) is core's
+    // `cutLeafByLeaf`, tested in `box-sheets.test.ts`; this pins that the verb
+    // hands it the leaves and lets a leaf go by emptying its canvas.
+    expect(boxsheets).toMatch(/witness\.cutLeafByLeaf\(items, doc\.numPages, \{/)
+    expect(boxsheets).toMatch(/release: \(src\) => \{\s+src\.width = 0\s+src\.height = 0/)
+    expect(boxsheets).not.toMatch(/for \(const leaf of /)
   })
 })
 

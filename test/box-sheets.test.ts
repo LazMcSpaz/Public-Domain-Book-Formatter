@@ -3,6 +3,7 @@ import {
   BOX_SHEET,
   boxCrop,
   boxSheets,
+  cutLeafByLeaf,
   perSheet,
   readBoxList,
   sheetSize,
@@ -120,5 +121,81 @@ describe('a crop', () => {
       width: 1520,
       height: Math.ceil(6 + 142 + 46 + 96 * (1500 / 2460)) + 10
     })
+  })
+})
+
+/**
+ * The order leaves are rendered and let go in. A 300-DPI leaf is about 19 MB;
+ * a sheet that held every leaf it touches at once could end the browser tab.
+ * A stand-in renderer here logs what is held, so the test sees what the
+ * browser would hold.
+ */
+describe('leaf by leaf', () => {
+  function stand(failOn: number | null = null) {
+    const log: string[] = []
+    const held = new Set<number>()
+    let most = 0
+    const cutter = {
+      render: async (leaf: number) => {
+        held.add(leaf)
+        most = Math.max(most, held.size)
+        log.push(`render ${leaf}`)
+        return { leaf, ...LEAF }
+      },
+      cut: (rendered: { leaf: number; width: number; height: number }, i: { at: number }) => {
+        if (i.at === failOn) throw new Error(`made-up failure on entry ${i.at}`)
+        log.push(`cut ${i.at}`)
+        return boxCrop(listed[i.at - 1]!.bbox, rendered)
+      },
+      release: (rendered: { leaf: number }) => {
+        held.delete(rendered.leaf)
+        log.push(`release ${rendered.leaf}`)
+      }
+    }
+    return { log, cutter, held: () => held.size, most: () => most }
+  }
+  const listed = [
+    entry(7, 400, 900, 520, 940),
+    entry(3, 100, 100, 200, 140),
+    entry(7, 600, 1200, 700, 1240),
+    entry(3, 2600, 100, 2700, 140)
+  ]
+  const items = listed.map((e, i) => ({ at: i + 1, entry: e }))
+
+  it('renders each leaf once and lets it go before the next', async () => {
+    const s = stand()
+    const { pieces, off } = await cutLeafByLeaf(items, 10, s.cutter)
+    expect(s.log).toEqual([
+      'render 7',
+      'cut 1',
+      'cut 3',
+      'release 7',
+      'render 3',
+      'cut 2',
+      'cut 4',
+      'release 3'
+    ])
+    expect(s.most()).toBe(1)
+    expect(s.held()).toBe(0)
+    expect([...pieces.keys()].sort()).toEqual([1, 2, 3])
+    expect(off).toEqual(['entry 4: its box is not on leaf 3'])
+  })
+
+  it('lets the leaf go when a cut fails', async () => {
+    const s = stand(3)
+    await expect(cutLeafByLeaf(items, 10, s.cutter)).rejects.toThrow(/entry 3/u)
+    expect(s.log).toEqual(['render 7', 'cut 1', 'release 7'])
+    expect(s.held()).toBe(0)
+  })
+
+  it('renders no leaf the book does not have, and names its entries', async () => {
+    const s = stand()
+    const { off } = await cutLeafByLeaf(items, 5, s.cutter)
+    expect(s.log.filter((l) => l.startsWith('render'))).toEqual(['render 3'])
+    expect(off).toEqual([
+      'entry 1: the book has no leaf 7 (5)',
+      'entry 3: the book has no leaf 7 (5)',
+      'entry 4: its box is not on leaf 3'
+    ])
   })
 })

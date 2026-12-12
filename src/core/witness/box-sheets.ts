@@ -9,10 +9,11 @@
  * is the question; the print decides.
  *
  * This is the arithmetic of it: which entries are sound, which go on which
- * sheet, and where each crop and its ring sit. The drawing is the driver's,
- * in the browser.
+ * sheet, where each crop and its ring sit, and the order leaves are rendered
+ * and let go in (`cutLeafByLeaf`). The drawing is the driver's, in the
+ * browser.
  *
- * Pure: numbers in, numbers out.
+ * Pure: numbers in, numbers out; the rendering is handed in.
  */
 
 /** A rectangle on a leaf, in recon pixels (300 DPI), as OCR word boxes are. */
@@ -170,4 +171,56 @@ export function sheetSize(crops: readonly BoxCrop[]): { width: number; height: n
   const s = BOX_SHEET
   const drawn = crops.reduce((sum, c) => sum + s.labelHeight + c.height * c.scale + s.gap, 0)
   return { width: s.cropWidth + 2 * s.margin, height: Math.ceil(s.top + drawn) + s.bottom }
+}
+
+/** An entry with its place in the list, by which every fault names it. */
+export interface NumberedBoxEntry {
+  at: number
+  entry: BoxSheetEntry
+}
+
+/** What the caller does with a leaf: render it, cut a crop from it, let it go. */
+export interface LeafCutter<Leaf, Piece> {
+  render: (pageIndex: number) => Promise<Leaf>
+  /** The piece for one entry, or null when its box is not on the leaf. */
+  cut: (leaf: Leaf, item: NumberedBoxEntry) => Piece | null
+  release: (leaf: Leaf) => void
+}
+
+/**
+ * Each leaf the entries name, rendered once, its crops cut, and let go before
+ * the next is rendered, even when a cut fails: a 300-DPI leaf is about 19 MB,
+ * and a sheet of twelve crops from twelve leaves held at once is the kind of
+ * load that ends a browser tab. Leaves come in the order the entries first
+ * name them.
+ *
+ * An entry on a leaf the book does not have, or whose box is not on its leaf,
+ * is named in `off` and cut from nothing; the caller refuses the sheet.
+ */
+export async function cutLeafByLeaf<Leaf, Piece>(
+  items: readonly NumberedBoxEntry[],
+  leafCount: number,
+  cutter: LeafCutter<Leaf, Piece>
+): Promise<{ pieces: Map<number, Piece>; off: string[] }> {
+  const pieces = new Map<number, Piece>()
+  const off: string[] = []
+  for (const pageIndex of [...new Set(items.map((i) => i.entry.pageIndex))]) {
+    const here = items.filter((i) => i.entry.pageIndex === pageIndex)
+    if (pageIndex >= leafCount) {
+      for (const i of here)
+        off.push(`entry ${i.at}: the book has no leaf ${pageIndex} (${leafCount})`)
+      continue
+    }
+    const leaf = await cutter.render(pageIndex)
+    try {
+      for (const i of here) {
+        const piece = cutter.cut(leaf, i)
+        if (piece === null) off.push(`entry ${i.at}: its box is not on leaf ${pageIndex}`)
+        else pieces.set(i.at, piece)
+      }
+    } finally {
+      cutter.release(leaf)
+    }
+  }
+  return { pieces, off }
 }

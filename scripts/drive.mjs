@@ -4706,11 +4706,12 @@ async function serve() {
      * book up the other way: `save - <shelf>/books/<slug>/book.json` writes the
      * book and its pictures, and this writes the three files that go beside it.
      *
-     * Everything here comes out of the app's own functions — `catalogueCard`
-     * and `cardText` (core's, which `scripts/shelf-card.ts` also writes with),
-     * `editorialSheets`, and `sync`'s path rules — because a shelf whose
-     * directories were written two ways would list the same book differently
-     * depending on which door it went up through. The card is built from the
+     * Everything here comes out of the app's own functions: core's
+     * `catalogueCard` and `cardText` (which `scripts/shelf-card.ts` and
+     * `scripts/shelf-new-book.ts` also write with), `editorialSheets`, and
+     * `sync`'s path rules. A shelf whose directories were written two ways
+     * would list the same book differently depending on which door it went
+     * up through. The card is built from the
      * `book.json` **on disk** rather than from the run in this browser, so it
      * cannot describe a file that is not there. For the card alone, with no
      * browser and no sheet touched, `shelf-card.ts`.
@@ -5529,9 +5530,10 @@ async function serve() {
      *
      * A list with any unsound entry is refused whole, each fault named. Each
      * leaf is rendered once per sheet, its crops cut, and released before the
-     * next. Sheets are written as `<out-dir>/sheet-001.png` and on, in list
-     * order; they show the book's print, so the folder is never inside this
-     * repository (`workTarget`).
+     * next (core's `cutLeafByLeaf`). Sheets are written as
+     * `<out-dir>/sheet-001.png` and on, in list order, the folder made with
+     * the first; they show the book's print, so the folder is never inside
+     * this repository (`workTarget`).
      */
     boxsheets: async ([listPath, outDir, perArg]) => {
       if (!listPath || !outDir) throw new Error('boxsheets <list.json> <out-dir> [per-sheet]')
@@ -5553,7 +5555,6 @@ async function serve() {
         throw new Error(`${listPath}: ${plan.problems.join('; ')}. Nothing was cut.`)
       }
       const dir = await workTarget('boxsheets', outDir)
-      await mk(dir, { recursive: true })
       const written = []
       for (const sheet of plan.sheets) {
         let dataUrl
@@ -5570,54 +5571,42 @@ async function serve() {
               const file = await runStore.loadSourceFile(newest.key)
               if (!file) throw new Error('The scan is not stored on this device.')
               const doc = await pdf.openPdf(file)
-              const pieces = new Map()
-              const off = []
+              let cut
               try {
-                for (const leaf of [...new Set(items.map((i) => i.entry.pageIndex))]) {
-                  const here = items.filter((i) => i.entry.pageIndex === leaf)
-                  if (leaf >= doc.numPages) {
-                    for (const i of here) {
-                      off.push(`entry ${i.at}: the book has no leaf ${leaf} (${doc.numPages})`)
-                    }
-                    continue
-                  }
-                  const rendered = await pdf.renderPage(doc, leaf, recon.RECON_DPI)
-                  const src = rendered.canvas
-                  try {
-                    // Each crop cut out small now, so no leaf is held while
-                    // the next renders (a 300-DPI leaf is about 19 MB).
-                    for (const i of here) {
-                      const crop = witness.boxCrop(i.entry.bbox, src)
-                      if (!crop) {
-                        off.push(`entry ${i.at}: its box is not on leaf ${leaf}`)
-                        continue
-                      }
-                      const piece = document.createElement('canvas')
-                      piece.width = Math.round(crop.width * crop.scale)
-                      piece.height = Math.round(crop.height * crop.scale)
-                      piece
-                        .getContext('2d')
-                        .drawImage(
-                          src,
-                          crop.x0,
-                          crop.y0,
-                          crop.width,
-                          crop.height,
-                          0,
-                          0,
-                          piece.width,
-                          piece.height
-                        )
-                      pieces.set(i.at, { crop, piece, label: i.entry.label })
-                    }
-                  } finally {
+                // Each leaf rendered once and let go before the next, each
+                // crop cut out small first: the order is core's, and tested.
+                cut = await witness.cutLeafByLeaf(items, doc.numPages, {
+                  render: async (leaf) => (await pdf.renderPage(doc, leaf, recon.RECON_DPI)).canvas,
+                  cut: (src, i) => {
+                    const crop = witness.boxCrop(i.entry.bbox, src)
+                    if (!crop) return null
+                    const piece = document.createElement('canvas')
+                    piece.width = Math.round(crop.width * crop.scale)
+                    piece.height = Math.round(crop.height * crop.scale)
+                    piece
+                      .getContext('2d')
+                      .drawImage(
+                        src,
+                        crop.x0,
+                        crop.y0,
+                        crop.width,
+                        crop.height,
+                        0,
+                        0,
+                        piece.width,
+                        piece.height
+                      )
+                    return { crop, piece, label: i.entry.label }
+                  },
+                  release: (src) => {
                     src.width = 0
                     src.height = 0
                   }
-                }
+                })
               } finally {
                 await doc.destroy()
               }
+              const { pieces, off } = cut
               if (off.length > 0) throw new Error(off.join('; '))
               const ordered = items.map((i) => pieces.get(i.at))
               const size = witness.sheetSize(ordered.map((p) => p.crop))
@@ -5658,6 +5647,9 @@ async function serve() {
           throw new Error(`${sheet.file}: ${said}. Nothing more was cut.${so}`)
         }
         const file = resolve(dir, sheet.file)
+        // Made with its first sheet, so a call that stops before one leaves
+        // no empty folder behind to look like a finished one.
+        if (written.length === 0) await mk(dir, { recursive: true })
         await writeFile(file, Buffer.from(dataUrl.split(',')[1], 'base64'))
         written.push(file)
       }

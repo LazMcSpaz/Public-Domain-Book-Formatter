@@ -220,10 +220,13 @@ export {
   BOX_SHEET,
   boxCrop,
   boxSheets,
+  cutLeafByLeaf,
   perSheet,
   readBoxList,
   sheetSize,
   type BoxCrop,
   type BoxSheetEntry,
-  type LeafBox
+  type LeafBox,
+  type LeafCutter,
+  type NumberedBoxEntry
 } from './box-sheets'
