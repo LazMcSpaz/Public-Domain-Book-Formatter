@@ -105,9 +105,10 @@ method sits beside it on the shelf, in `voice/`:
 
 - `voice/judgments.md`: what the owner has said about the writing, in his
   own words, newest first, as pairs (the version he disliked, the one that
-  replaced it, what he said) where there are pairs. It is kept to about
-  3,000 words; past that, the oldest judgments move whole to its "Kept for
-  the record" section. Nobody reads it whole to plan a piece: the managing
+  replaced it, what he said) where there are pairs. Everything above its
+  "Kept for the record" section is kept to about 3,000 words; past that,
+  the oldest judgments move whole down into that section. Nobody reads it
+  whole to plan a piece: the managing
   editor chooses the judgments that bear on the piece, six at most, as the
   skill says, and hands them over.
 - `voice/writing-method.md`: the reader, the voice in his own words, the rule
@@ -324,8 +325,11 @@ per piece (`introduction`, `notes`, `edition-note` and the like):
    is sometimes right. Read the ledger of openings as a set: neighbours that
    open the same way are a note even when nothing fails. A habit found
    repeating that `counted.json` lacks is named in the round notes for the
-   managing editor, who adds it to the file. Never loosen the script or
-   `counted.json` to make a draft pass.
+   managing editor, who adds it to the file as a counted habit. An opening
+   that should fail a piece is the owner's to decide: the managing editor
+   proposes it to him and adds it to the openings only on his word
+   ([sessions.md](./sessions.md#running-the-team-the-managing-editor)).
+   Never loosen the script or `counted.json` to make a draft pass.
 
 6. **The voice card and the "Never" lists** (Etsu's editor). The draft
    against the voice card (`voice.mjs card`, as in "Before you start"), the
@@ -362,9 +366,11 @@ per piece (`introduction`, `notes`, `edition-note` and the like):
      so. What does the narrator care about in this piece? If you cannot
      tell, say so. The neighbours are three approved pieces of its kind,
      which the managing editor names (for an introduction, the first three
-     in `voice/writing-method.md`'s table of ways in). They are read in
-     round 1, and their skeletons written in that round's notes; later
-     rounds compare with those notes and do not read them again.
+     rows of `voice/writing-method.md`'s table of ways in, which is kept
+     newest first: each approved introduction goes in at the top). They
+     are read in round 1, and their skeletons written in that round's
+     notes; later rounds compare with those notes and do not read them
+     again.
    - **Then the owner's judgments** it was handed (Before you start): say in
      sentences how the draft differs from the passages he liked, naming the
      judgment as the rule.
@@ -424,6 +430,11 @@ per piece (`introduction`, `notes`, `edition-note` and the like):
     creates a section yet, so add it in the app's galley (Edit the book), then
     replace its text with `node scripts/drive.mjs section <id> --from intro.txt`
     (`section` alone lists the sections; `--was … --now …` amends one phrase).
+    A blurb is not in `book.json`: write the approved text to the book's
+    `covers/blurb.txt`, with a blank line between paragraphs and `<i>` kept,
+    and the same text as `content.blurb` in `covers/softcover.json` and
+    `covers/hardcover.json`, the specs the cover composer reads (it starts a
+    paragraph at each blank line).
 14. **Keep the voice card the source** (the managing editor, on the owner's
     word). A note the editor accepted can teach the voice:
     `node scripts/voice.mjs learn --passage "…" --note "…" --name "Etsu T. Dhent" --shelf <shelf>`.
@@ -435,6 +446,10 @@ per piece (`introduction`, `notes`, `edition-note` and the like):
     `notes.md`), and make one commit of `book.json` and the readable files.
     Etsu saves and regenerates. The re-export is the typesetter's and is never
     committed ([export.md](./export.md), step 8).
+    A blurb is one commit of `covers/blurb.txt` and the two specs, by Etsu.
+    The covers are then redrawn and flattened by the typesetter from those
+    specs ([upload.md](./upload.md), step 4 and "Covers today"); the cover
+    files go to storage, never into a commit.
 
 ## Checks that must pass
 
@@ -463,7 +478,8 @@ per piece (`introduction`, `notes`, `edition-note` and the like):
 answers in its `drafts/` folder, on the shelf; the owner's words on each
 piece in `voice/judgments.md`;
 the introduction as a `section` edit and the notes as note edits in
-`book.json`; `introduction.md` and `notes.md` regenerated from it; a ledger
+`book.json`; `introduction.md` and `notes.md` regenerated from it; a blurb
+in `covers/blurb.txt` and both cover specs; a ledger
 entry, written by the managing editor, naming who wrote, who checked, how
 many rounds it took and what the audit said.
 

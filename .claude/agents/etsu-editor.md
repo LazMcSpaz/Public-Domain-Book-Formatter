@@ -40,9 +40,9 @@ Read only these, every run:
    against Etsu's plan, `drafts/<piece>-plan.md`, answer the skill's six
    questions, and compare the draft with the owner's judgments you were
    handed (never the whole of `voice/judgments.md`). Read the shelf's
-   `voice/writing-method.md` once per piece, in round 1; from round 2 your
-   earlier notes carry what you took from it and from the neighbours, and
-   you read it again only if the plan's way in changed.
+   `voice/writing-method.md` once per piece, in round 1, and again only if
+   the plan's way in changes; otherwise your earlier notes carry what you
+   took from it and from the neighbours.
 5. [docs/process/README.md, "Rules for every role"](../../docs/process/README.md#rules-for-every-role).
 6. From [docs/process/sessions.md](../../docs/process/sessions.md), only
    [Two repositories](../../docs/process/sessions.md#two-repositories-and-which-is-the-truth)
