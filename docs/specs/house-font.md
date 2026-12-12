@@ -74,6 +74,7 @@ The house font grows, and the places that still printed boxes go through it:
 - **The whole Russian alphabet,** capitals and small letters, 33 of each, and their small capitals. Letters that look like Latin ones are Caslon's own; the rest are put together from Caslon's strokes. The seven letters part 1 made stay exactly as they are.
 - **Seven signs that print today in a second face (Cardo)** in the middle of Caslon text: ⊕ ⊗ ∴ ∞ Ⅎ ′ →. Each is drawn from the page where your editions print it, and the house font now draws them ahead of Cardo. A book whose own face has the sign (a book set in Cardo, for one) keeps its own. Two of them, ∞ and →, are printed by none of your editions (they appear only in our notes), so they are drawn to the house face and marked "not compared with its page".
 - **The bar over a letter** is drawn as _The Theosophical Glossary_ prints it. You were told the page prints it over about 60% of the letter. Measured on the page, on all eight barred letters the book prints, it spans 82% to 108% of the letter, 96% on average; part 1 draws it at 86%, which is within that, so it is left as it is. The specimen shows the page, the bar as built and a bar of 60% side by side, so you can rule.
+- **One question for you: Sanskrit letters in running text.** The Sanskrit letters Libre Caslon Text lacks (ṇ ṃ ḷ ṝ ḹ ṁ) are now in the house font, which sets them in small-capital headings. In running text they are still set in Cardo, a second face in the middle of a word, because the outline you approved did not ask to move them. Should they switch to the house font there too? Until you say so, they stay in Cardo.
 - **Running heads, title pages and contents lines** now go through the same fallback as the text, so a sign there prints instead of being named as a box.
 - **The design questions offer the house font** as a small-capitals face.
 - **A new test catches a sign drawn filled in** where the page has an open space inside it. Part 1 had such a fault and every test passed.
@@ -92,7 +93,7 @@ What does not change: a book that uses none of the new characters lays out exact
 - **Nothing else moves.** Every public-domain edition on the shelf is exported before and after and compared page by page (the text and the place of every line); the published ones (named in the shelf's `KDP-listings.md`) are among them. Any book that changes is named, with the reason; a published one is reported to the owner, not re-exported.
 - The specimen on the shelf (`imprint/house-font/`) shows each new sign beside the page it was drawn from, the new small capitals, the Russian alphabet beside Caslon, and the two bar widths side by side.
 - Each new test fails with its fault put back. `npm run verify` passes.
-- **The owner tries it:** he opens the specimen on the shelf, looks at the two bar widths and says which is right.
+- **The owner tries it:** he opens the specimen on the shelf, looks at the two bar widths and says which is right, and says whether the Sanskrit letters in running text should move from Cardo to the house font.
 
 ## Modules touched
 
@@ -122,7 +123,7 @@ What does not change: a book that uses none of the new characters lays out exact
 
 ## Out of scope
 
-- Moving the Sanskrit letters Caslon lacks (ṇ and the rest) from Cardo to the house font in running text. The brief asks for it ("a letter from a second font in the middle of a word shows"), but the outline the owner approved does not, so in the text they stay in Cardo for now; the house font draws them in small-capital headings. Raised with the owner in the report.
+- Moving the Sanskrit letters Caslon lacks (ṇ and the rest) from Cardo to the house font in running text. The brief asks for it ("a letter from a second font in the middle of a word shows"), but the outline the owner approved does not, so in the text they stay in Cardo for now; the house font draws them in small-capital headings. It is put to the owner above, beside the bar width.
 - The bar over a small letter, from the brief's Part 2: no edition on the shelf prints one today.
 - The planets, the zodiac and the alchemical signs (the brief's Part 3).
 - Greek and Hebrew, which stay in Cardo.
