@@ -479,3 +479,12 @@ Then the materials tools: the scout searches and downloads from the libraries' o
 - The prose audit splits paragraphs on blank lines; drafts use single newlines.
 - Readiness check R7 fails when the flat covers were made before the cover spec was committed.
 - Browser scripts need `CHROMIUM_PATH` in a cloud session, and `check-house-look.mjs` has the path fixed in it.
+
+**From the KDP chat, 12 December 2026** (the first two are being built, as the owner's priority):
+
+- No command creates an introduction section, which blocks the approved introductions to _A Modern Panarion_ and _The People of the Blue Mountains_ (building on `claude/add-section`).
+- The three Glossary layout faults block _The Theosophical Glossary_ at 10 pt (building on `claude/glossary-layout`).
+- Covers: a cover that names the house font for title and author sets its spine in house small capitals, but the imprint and edition lines take the body face, so they get none when the body is Libre Caslon, and naming the house font as the body loses the blurb's italics. Low priority: the owner chose EB Garamond for covers on 30 November.
+- `book-files.mjs` without `--body` does not rewrite the entries of `corrections.md` (on _The Mahatma Letters_ the sheet went from 296 to 317 entries with current tools).
+- `drive.mjs serve` would not stop on an ordinary kill and needed a forced one.
+- _The People of the Blue Mountains_ has no title or author answers yet, and its proofs print no running heads; not yet checked whether one causes the other.
