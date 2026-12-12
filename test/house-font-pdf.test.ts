@@ -10,6 +10,7 @@ import {
   englishHyphenator,
   HOUSE_FONT_FAMILY,
   layout,
+  layoutWithToc,
   type LaidOutBook,
   type LayoutEdition
 } from '@core/layout'
@@ -200,6 +201,87 @@ describe('a page of signs, written to a PDF', () => {
   it('names a character no face can draw, once', async () => {
     const lost = await renderPdf(set(book(['A snowman ☃ and △.']), caslon(), fonts), fonts)
     expect(lost.unprintable).toEqual(['☃ U+2603 in LibreCaslonText-Regular'])
+  })
+})
+
+describe('the contents and the copyright page, through the fallback', () => {
+  const HOUSE = { family: HOUSE_FONT_FAMILY, style: 'regular' }
+  /** A made-up book of two chapters, each opening its own leaf. */
+  const chapters = (titles: string[]): BookDocument =>
+    assembleBook(
+      titles.map((title, i) => ({
+        pageIndex: i,
+        role: 'body' as const,
+        uncertain: [],
+        furniture: {},
+        blocks: [
+          { kind: 'heading' as const, text: title, level: 1 },
+          { kind: 'paragraph' as const, text: 'Made-up words under an invented chapter.' }
+        ]
+      }))
+    )
+  const runsOn = (laid: LaidOutBook, kind: string) =>
+    laid.pages
+      .filter((p) => p.kind === kind)
+      .flatMap((p) => p.items.flatMap((i) => (i.kind === 'line' ? i.runs : [])))
+  let fonts: FontTable
+  beforeAll(async () => {
+    fonts = await table(['Libre Caslon Text'])
+  })
+
+  it('prints a sign in a chapter title on the contents page from the house font', async () => {
+    const doc = chapters(['Of the Cross ⊕', 'Of Plain Things'])
+    const laid = layoutWithToc(doc, caslon(), fonts, {
+      edition: EDITION,
+      hyphenate: englishHyphenator()
+    })
+    const contents = runsOn(laid, 'contents')
+    expect(contents.some((r) => r.text.includes('Plain'))).toBe(true)
+    expect(contents.find((r) => r.text.includes('⊕'))?.font).toEqual(HOUSE)
+    expect((await renderPdf(laid, fonts)).unprintable).toEqual([])
+  })
+
+  it('prints a sign in a number line, a title and a description from the house font', async () => {
+    // A descriptive contents sets each of the three in its own call, so each
+    // carries a sign of its own.
+    const laid = layout(chapters(['Of the Cross ⊕', 'Of Plain Things']), caslon(), fonts, {
+      edition: EDITION,
+      hyphenate: englishHyphenator(),
+      toc: [
+        {
+          id: 'one',
+          label: 'Part △',
+          title: 'Of the Cross ⊕',
+          level: 1,
+          folio: '1',
+          synopsis: 'An invented description with the point in the circle ⊙ in it.'
+        },
+        {
+          id: 'two',
+          label: 'Part Two',
+          title: 'Of Plain Things',
+          level: 1,
+          folio: '3',
+          synopsis: 'Plain made-up words.'
+        }
+      ]
+    })
+    const contents = runsOn(laid, 'contents')
+    for (const sign of ['△', '⊕', '⊙']) {
+      expect(contents.find((r) => r.text.includes(sign))?.font, sign).toEqual(HOUSE)
+    }
+    expect((await renderPdf(laid, fonts)).unprintable).toEqual([])
+  })
+
+  it('prints a sign in an imprint line on the copyright page from the house font', async () => {
+    const laid = layout(book(['Plain words.']), caslon(), fonts, {
+      edition: { ...EDITION, imprint: 'The Invented Press at the Sign ⊕' },
+      hyphenate: englishHyphenator()
+    })
+    const copyright = runsOn(laid, 'copyright')
+    expect(copyright.some((r) => r.text.includes('Invented'))).toBe(true)
+    expect(copyright.find((r) => r.text.includes('⊕'))?.font).toEqual(HOUSE)
+    expect((await renderPdf(laid, fonts)).unprintable).toEqual([])
   })
 })
 
