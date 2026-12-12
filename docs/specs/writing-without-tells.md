@@ -1,6 +1,6 @@
 # Spec: the owner's writing skill, writing-without-tells, in the writing work
 
-The owner asked for the integration on 12 December 2026, when he gave the team the skill. The plain-English summary below was given to him in chat the same day.
+The owner asked for the integration on 12 December 2026, when he gave the team the skill. The plain-English summary below was given to him in chat the same day, with the choices made in review, and he confirmed it that day: "Agreed with the skill changes".
 
 ## What it does (plain English, for the owner)
 
