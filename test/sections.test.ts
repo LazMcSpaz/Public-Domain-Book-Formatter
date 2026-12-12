@@ -9,7 +9,7 @@ import {
   applyEdits,
   newSection,
   printOrder,
-  sectionText,
+  sectionFromFile,
   withEdit,
   type BookEdit,
   type SectionEdit
@@ -301,10 +301,41 @@ describe('addSection: a whole section from a file', () => {
   })
 })
 
-describe('sectionText: a file as a section holds it', () => {
+describe('sectionFromFile: a file as a section holds it', () => {
+  const text = (file: string, lines = false): string => {
+    const read = sectionFromFile(file, { lines })
+    if (!read.ok) throw new Error(read.why)
+    return read.text
+  }
+
   it('takes off only the line endings after the last word', () => {
-    expect(sectionText('  One,\ntwo.\n\nThree.\r\n\n')).toBe('  One,\ntwo.\n\nThree.')
-    expect(sectionText('One.')).toBe('One.')
+    expect(text('  One,\ntwo.\n\nThree.\r\n\n')).toBe('  One,\ntwo.\n\nThree.')
+    expect(text('One.')).toBe('One.')
+    expect(text('One.\r\n\r\nTwo.\r\n')).toBe('One.\r\n\r\nTwo.')
+  })
+
+  it('refuses several lines with no blank line between them, which would print as one', () => {
+    const read = sectionFromFile('The first paragraph.\nThe second.\nThe third.\n')
+    expect(read.ok).toBe(false)
+    expect(!read.ok && read.why).toMatch(/3 lines and no blank line.*`--lines`/su)
+  })
+
+  it('with `lines`, makes each line a paragraph, a blank line between them', () => {
+    const file = 'The first paragraph, with <i>italic</i>.\r\nThe second.\n\nThe third.\n'
+    const stored = text(file, true)
+    expect(stored).toBe('The first paragraph, with <i>italic</i>.\n\nThe second.\n\nThe third.')
+    const result = added([], { title: 'Introduction', text: stored, place: { kind: 'front' } })
+    const doc = applyEdits(assembleBook(leaves()), result.edits)
+    expect(doc.sections[0]!.blocks.map((b) => b.text)).toEqual([
+      'The first paragraph, with italic.',
+      'The second.',
+      'The third.'
+    ])
+  })
+
+  it('refuses a file with no words, either way', () => {
+    expect(sectionFromFile(' \n\n').ok).toBe(false)
+    expect(sectionFromFile(' \n\n', { lines: true }).ok).toBe(false)
   })
 })
 

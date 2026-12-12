@@ -7801,6 +7801,7 @@ async function serve() {
      * section introduction --from intro.md          # replace it wholesale
      * section                                       # list what there is
      * section add --title "Introduction" --front --from intro.txt --id intro
+     * section add --title "A Note on This Edition" --after intro --from note.txt --lines
      * ```
      *
      * A substitution refuses rather than guesses when the words appear more
@@ -7816,7 +7817,8 @@ async function serve() {
      * has, an id already taken, a place naming no section, and an empty or
      * missing file are refused, so running it twice never makes two. The text
      * is set exactly as the file gives it, paragraphs at its blank lines, the
-     * same as `--from` here.
+     * same as `--from` here; `--lines`, with either, takes each line as a
+     * paragraph, as Etsu's drafts are written (core's `sectionFromFile`).
      */
     section: async (argv) => {
       if (argv[0] === 'add') {
@@ -7833,9 +7835,11 @@ async function serve() {
             const run = await runStore.loadRun(newest.key)
             if (!run) throw new Error('That book has no reading stored here.')
 
+            const read = editsMod.sectionFromFile(raw, { lines: asked.lines })
+            if (!read.ok) throw new Error(`${read.why} Nothing was added.`)
             const added = editsMod.addSection(run.edits ?? [], {
               title: asked.title,
-              text: editsMod.sectionText(raw),
+              text: read.text,
               place: asked.place,
               ...(asked.sectionId ? { sectionId: asked.sectionId } : {})
             })
@@ -7890,11 +7894,12 @@ async function serve() {
       const was = flag('was')
       const now = flag('now')
       // Read as `section add` reads its file, and set the same way (core's
-      // `sectionText`), so a piece lands alike whichever verb lands it.
+      // `sectionFromFile`), so a piece lands alike whichever verb lands it.
       const replacement = from ? await readSectionFile(resolve(REPO, from), from) : null
+      const lines = argv.includes('--lines')
 
       return page.evaluate(
-        async ([repo, sectionId, replacement, was, now]) => {
+        async ([repo, sectionId, replacement, was, now, lines]) => {
           const runStore = await import(`/@fs${repo}/src/platform/browser/run-store.ts`)
           const editsMod = await import(`/@fs${repo}/src/core/edits/index.ts`)
           const project = await import(`/@fs${repo}/src/core/project/index.ts`)
@@ -7923,7 +7928,12 @@ async function serve() {
             )
           }
 
-          let text = replacement === null ? null : editsMod.sectionText(replacement)
+          let text = null
+          if (replacement !== null) {
+            const read = editsMod.sectionFromFile(replacement, { lines })
+            if (!read.ok) throw new Error(`${read.why} Nothing was changed.`)
+            text = read.text
+          }
           if (text === null) {
             if (was === null) throw new Error('Give `--from <file>` or `--was ... --now ...`.')
             const parts = String(found.text ?? '').split(was)
@@ -7962,7 +7972,7 @@ async function serve() {
             next: 'The Markdown on the shelf is a mirror — update it to match.'
           }
         },
-        [REPO, sectionId ?? '', replacement, was, now]
+        [REPO, sectionId ?? '', replacement, was, now, lines]
       )
     },
 

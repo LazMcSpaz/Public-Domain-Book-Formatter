@@ -3,12 +3,14 @@
  * file whose text it lands.
  *
  *   section add --title "<title>" (--front | --back | --before <id> | --after <id>)
- *               --from <file> [--id <id>]
+ *               --from <file> [--id <id>] [--lines]
  *
  * Exactly one place: last in the front matter, last in the back matter, or
  * just before or after a section the book has. `--id` names the section so a
  * later `section <id> --from` can replace its text; without it one is minted
- * as the galley mints one. A flag that takes a value and has none, a flag
+ * as the galley mints one. `--lines` reads each line of the file as a
+ * paragraph (Etsu's drafts), where a blank line is the usual mark of one.
+ * A flag that takes a value and has none, a flag
  * given twice, one this verb does not know, or a word that belongs to no flag
  * is refused, never guessed. The id `add` is refused too: `section add …`
  * would read as this verb, never as that section.
@@ -22,16 +24,16 @@ import { readText } from './json-file.mjs'
 /** Flags followed by a value. */
 const VALUED = ['--title', '--before', '--after', '--from', '--id']
 /** Flags standing alone. */
-const BARE = ['--front', '--back']
+const BARE = ['--front', '--back', '--lines']
 
 export const SECTION_ADD_USAGE =
   'section add --title "<title>" (--front | --back | --before <id> | --after <id>) ' +
-  '--from <file> [--id <id>]'
+  '--from <file> [--id <id>] [--lines]'
 
 /**
  * @param {readonly string[]} args the arguments after `add`
  * @returns {{ title: string, place: { kind: 'front' | 'back' } | { kind: 'before' | 'after',
- *   sectionId: string }, from: string, sectionId: string | null }}
+ *   sectionId: string }, from: string, sectionId: string | null, lines: boolean }}
  */
 export function sectionAddOptions(args) {
   const valueAt = new Set()
@@ -59,7 +61,7 @@ export function sectionAddOptions(args) {
   }
 
   const places = [
-    ...BARE.filter((f) => args.includes(f)).map((f) => ({ kind: f.slice(2) })),
+    ...['--front', '--back'].filter((f) => args.includes(f)).map((f) => ({ kind: f.slice(2) })),
     ...['--before', '--after']
       .filter((f) => args.includes(f))
       .map((f) => ({ kind: f.slice(2), sectionId: value(f) }))
@@ -79,7 +81,7 @@ export function sectionAddOptions(args) {
   if (sectionId === 'add') {
     throw new Error('`add` cannot name a section: `section add` would read as this verb.')
   }
-  return { title, place: places[0], from, sectionId }
+  return { title, place: places[0], from, sectionId, lines: args.includes('--lines') }
 }
 
 /**

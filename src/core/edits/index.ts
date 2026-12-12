@@ -53,7 +53,7 @@ export {
   newSection,
   printOrder,
   printedSectionTitle,
-  sectionText,
+  sectionFromFile,
   sectionsOf,
   type SectionAdded,
   type SectionEdit,

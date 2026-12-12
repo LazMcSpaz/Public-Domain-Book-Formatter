@@ -23,13 +23,15 @@ describe('section add: the arguments', () => {
       title: 'Introduction',
       place: { kind: 'front' },
       from: 'intro.txt',
-      sectionId: 'intro'
+      sectionId: 'intro',
+      lines: false
     })
     expect(sectionAddOptions(['--back', '--from', 'a.txt', '--title', 'Afterword'])).toEqual({
       title: 'Afterword',
       place: { kind: 'back' },
       from: 'a.txt',
-      sectionId: null
+      sectionId: null,
+      lines: false
     })
     expect(
       sectionAddOptions(['--title', 'Foreword', '--before', 'intro', '--from', 'f.txt']).place
@@ -37,6 +39,15 @@ describe('section add: the arguments', () => {
     expect(
       sectionAddOptions(['--title', 'A Word', '--after', 'intro', '--from', 'f.txt']).place
     ).toEqual({ kind: 'after', sectionId: 'intro' })
+  })
+
+  it('reads `--lines`, which is not a place', () => {
+    const asked = sectionAddOptions(['--title', 'A', '--lines', '--front', '--from', 'i.txt'])
+    expect(asked.lines).toBe(true)
+    expect(asked.place).toEqual({ kind: 'front' })
+    expect(() => sectionAddOptions(['--title', 'A', '--lines', '--from', 'i.txt'])).toThrow(
+      /Say where the section goes/u
+    )
   })
 
   it('wants one place, exactly', () => {

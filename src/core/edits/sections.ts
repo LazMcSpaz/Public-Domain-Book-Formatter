@@ -57,12 +57,46 @@ export function printedSectionTitle(title: string): string {
 }
 
 /**
- * A file's text as a section holds it: exactly as written, paragraphs at its
- * blank lines, with only the line endings after the last word taken off (an
- * editor ends every file with one). `applyEdits` splits the paragraphs.
+ * A file's text as a section holds it, for `section add` and `section <id>
+ * --from` alike.
+ *
+ * As written, paragraphs at its blank lines (`applyEdits` splits them there),
+ * with only the line endings after the last word taken off: an editor ends
+ * every file with one. With `lines`, each line is a paragraph instead, the
+ * notation Etsu's drafts are written in, and the paragraphs are stored with a
+ * blank line between them as every section on the shelf is.
+ *
+ * Refuses a file with no words, and one of several lines with no blank line
+ * between any of them: read the usual way that is one paragraph, which is
+ * never what a draft of several paragraphs meant, and it would print as one
+ * block with nothing said.
  */
-export function sectionText(fileText: string): string {
-  return fileText.replace(/[\r\n]+$/u, '')
+export function sectionFromFile(
+  fileText: string,
+  options: { lines?: boolean } = {}
+): { ok: true; text: string } | { ok: false; why: string } {
+  if (!fileText.trim()) {
+    return { ok: false, why: 'The file is empty. A section with no words does not print.' }
+  }
+  const lines = fileText.split(/\r?\n/u)
+  if (options.lines) {
+    return {
+      ok: true,
+      text: lines.filter((line) => line.trim().length > 0).join('\n\n')
+    }
+  }
+  const text = fileText.replace(/[\r\n]+$/u, '')
+  const written = lines.filter((line) => line.trim().length > 0).length
+  if (written > 1 && !/\n[^\S\n]*\r?\n/u.test(text)) {
+    return {
+      ok: false,
+      why:
+        `The file has ${written} lines and no blank line between them, so it would print ` +
+        'as one paragraph. Put a blank line between paragraphs, or give `--lines` if each ' +
+        'line is a paragraph (as Etsu’s drafts are written).'
+    }
+  }
+  return { ok: true, text }
 }
 
 /** Every section edit, in the order they stand in the list. */

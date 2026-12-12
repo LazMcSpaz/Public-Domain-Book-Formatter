@@ -30,14 +30,15 @@ describe('every door makes a section the same way', () => {
   it('section add places the section with core and saves what core returned', () => {
     const verb = sectionVerb()
     expect(verb).toMatch(/editsMod\.addSection\(run\.edits \?\? \[\], \{/u)
-    expect(verb).toMatch(/text: editsMod\.sectionText\(raw\)/u)
+    expect(verb).toMatch(/editsMod\.sectionFromFile\(raw, \{ lines: asked\.lines \}\)/u)
+    expect(verb).toMatch(/text: read\.text,/u)
     expect(verb).toMatch(/edits: added\.edits\n/u)
   })
 
   it('section <id> --from reads and sets its file as section add does', () => {
     const verb = sectionVerb()
     expect(verb).toMatch(/from \? await readSectionFile\(resolve\(REPO, from\), from\) : null/u)
-    expect(verb).toMatch(/editsMod\.sectionText\(replacement\)/u)
+    expect(verb).toMatch(/editsMod\.sectionFromFile\(replacement, \{ lines \}\)/u)
     expect(verb).not.toMatch(/replace\(\/\\n\+\$\/u, ''\)/u)
   })
 
