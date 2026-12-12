@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest'
 /**
  * `book-files.mjs` writes `introduction.md` from the book's introduction, which
  * is the section named `intro` (core's `introductionSection`, tested in
- * `test/sections.test.ts`). A foreword added `--before intro` stands first in
+ * `test/section-list.test.ts`). A foreword added `--before intro` stands first in
  * the front matter and must not be taken for it. The book is made up and its
  * folder is a temporary one, so nothing is written into the repository.
  */

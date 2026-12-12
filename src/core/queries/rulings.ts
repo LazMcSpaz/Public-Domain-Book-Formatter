@@ -155,7 +155,7 @@ export function sameRuling(a: Ruling, b: Ruling): boolean {
  * `withEdit` removes and re-appends most edits, because an edit list is
  * applied in order and the later one has to win; only a section, which prints
  * where its edit stands, it replaces in place. Rulings are not applied in
- * order — nothing
+ * order: nothing
  * reads two rulings on one query — so moving one to the end would only make a
  * diff out of nothing, on a shelf whose whole point is that git keeps every
  * version. Ruling on a query a second time is the editor changing their mind,
