@@ -12,6 +12,7 @@ specimen-<n>.png pages and specimen.pdf.
 
 import json
 import sys
+import unicodedata
 from pathlib import Path
 
 from fontTools.ttLib import TTFont
@@ -23,6 +24,16 @@ ROOT = Path(__file__).resolve().parents[2]
 HOUSE = ROOT / "public/fonts/libri-vetus-house/LibriVetusHouse-Regular.ttf"
 CASLON = ROOT / "node_modules/@expo-google-fonts/libre-caslon-text/400Regular/LibreCaslonText_400Regular.ttf"
 GARAMOND = ROOT / "node_modules/@expo-google-fonts/eb-garamond/400Regular/EBGaramond_400Regular.ttf"
+FACES = ROOT / "node_modules/@expo-google-fonts"
+# The book face and Cardo in each style, for section 8.
+STYLES = {
+    "regular": (CASLON, FACES / "cardo/400Regular/Cardo_400Regular.ttf"),
+    "italic": (
+        FACES / "libre-caslon-text/400Regular_Italic/LibreCaslonText_400Regular_Italic.ttf",
+        FACES / "cardo/400Regular_Italic/Cardo_400Regular_Italic.ttf",
+    ),
+    "bold": (FACES / "libre-caslon-text/700Bold/LibreCaslonText_700Bold.ttf", FACES / "cardo/700Bold/Cardo_700Bold.ttf"),
+}
 W, H, M = 1700, 2200, 90  # a page at 200 dots to the inch, and its margin
 RAQM = ImageFont.Layout.RAQM
 CASLON_CMAP = TTFont(CASLON).getBestCmap()
@@ -278,6 +289,85 @@ def every_small_cap(sheet):
         sheet.y += 80
 
 
+_CMAPS = {}
+
+
+def _cmap(path):
+    if path not in _CMAPS:
+        _CMAPS[path] = TTFont(path).getBestCmap()
+    return _CMAPS[path]
+
+
+def faced(d, x, y, text, px, face, chain):
+    """Text in face; a letter it lacks, with the marks after it, from the first
+    font in chain that has them all, as the engine's fallback sets it."""
+    clusters = []
+    for ch in text:
+        if clusters and unicodedata.category(ch).startswith("M"):
+            clusters[-1] += ch
+        else:
+            clusters.append(ch)
+    runs = []
+    for c in clusters:
+        path = face
+        if c != " " and not all(ord(ch) in _cmap(face) for ch in c):
+            path = next((p for p in chain if all(ord(ch) in _cmap(p) for ch in c)), face)
+        if runs and runs[-1][1] == path:
+            runs[-1][0] += c
+        else:
+            runs.append([c, path])
+    for seg, path in runs:
+        f = font(path, px)
+        d.text((x, y), seg, font=f, fill=0, anchor="ls")
+        x += d.textlength(seg, font=f)
+    return x
+
+
+def sanskrit_in_text(sheet):
+    sheet.heading("8. Sanskrit letters in running text: Cardo, and the house font")
+    sheet.note(
+        "Your ruling of 12 December 2026: the Sanskrit letters move to the house font. Each pair of lines "
+        "is set in Libre Caslon Text. The six letters it lacks, and their capitals (the first row below), "
+        "come from Cardo in the first line of each pair, as they did, and from the house font in the "
+        "second, as they do now. The letters Caslon has (the second row) are its own in both. A book "
+        "whose own face has a letter keeps it. Made-up text."
+    )
+    sheet.y += 16
+    for row in ("ṇ ṃ ḷ ṝ ḹ ṁ   Ṇ Ṃ Ḷ Ṝ Ḹ Ṁ", "ā ī ū ṛ ṭ ḍ ṣ ś ḥ ṅ ñ   Ā Ī Ū Ṛ Ṭ Ḍ Ṣ Ś Ḥ Ṅ Ñ"):
+        sheet.room(60)
+        mixed(sheet.d, M, sheet.y + 44, row, 44)
+        sheet.y += 62
+    sheet.y += 10
+    lines = [
+        "The Ṛṣi spoke of prāṇa, of saṃsāra and the maṇḍala,",
+        "of ṝ and ḹ in the old grammar, of Ḷkāra, and of ṁ;",
+        "and Kandraman\u0323am, typed with its dot after the n.",
+    ]
+    regular, cardo = STYLES["regular"]
+    for px, lead in ((48, 70), (30, 44)):
+        for line in lines:
+            for label, chain in (("before: Cardo", [cardo, HOUSE]), ("now: the house font", [HOUSE, cardo])):
+                sheet.room(lead)
+                sheet.d.text((M, sheet.y + px), label, font=font(CASLON, 20), fill=120, anchor="ls")
+                faced(sheet.d, M + 230, sheet.y + px, line, px, regular, chain)
+                sheet.y += lead
+            sheet.y += 14
+        sheet.y += 30
+    sheet.note(
+        "For you to rule: in bold and italic words. The house font has one style, so there it sets the "
+        "letter upright and regular, the house face's own; Cardo matched the weight and the slant, but "
+        "not the letter. The Glossary prints its one such letter in a bold headword."
+    )
+    for style, word in (("bold", "Kandramaṇam (Sk.). A made-up headword."), ("italic", "saṃsāra and the maṇḍala, in italic")):
+        face, cardo = STYLES[style]
+        for label, chain in (("before: Cardo", [cardo, HOUSE]), ("now: the house font", [HOUSE, cardo])):
+            sheet.room(80)
+            sheet.d.text((M, sheet.y + 56), label, font=font(CASLON, 20), fill=120, anchor="ls")
+            faced(sheet.d, M + 230, sheet.y + 56, word, 56, face, chain)
+            sheet.y += 80
+        sheet.y += 20
+
+
 def main():
     if len(sys.argv) != 3:
         sys.exit(__doc__)
@@ -295,6 +385,8 @@ def main():
     russian(sheet)
     sheet.new()
     every_small_cap(sheet)
+    sheet.new()
+    sanskrit_in_text(sheet)
     sheet.save()
     print(f"wrote {len(sheet.pages)} pages to {out}")
 
