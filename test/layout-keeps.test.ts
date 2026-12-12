@@ -210,6 +210,40 @@ describe('floatPictures: the text runs on past a picture that will not fit', () 
     }
   })
 
+  it('keeps a waiting picture and a plate reached after it in the order of the text', () => {
+    let both = 0
+    for (let n = 10; n <= 40; n++) {
+      const doc = assembleBook([
+        {
+          pageIndex: 0,
+          role: 'body',
+          uncertain: [],
+          furniture: {},
+          blocks: [
+            { kind: 'heading', text: 'Of Entries', level: 1 },
+            ...register(n),
+            ...register(3, n),
+            ...LONG
+          ]
+        }
+      ])
+      const plate: Illustration = {
+        ...picture(`p0b${n + 3}`),
+        id: 'plate',
+        placement: { kind: 'plate', widthIn: 3 }
+      }
+      const laid = run(
+        { ...doc, illustrations: [picture(`p0b${n}`), plate] },
+        { floatPictures: true }
+      )
+      const at = (id: string): number =>
+        laid.pages.findIndex((p) => images(p).some((i) => i.id === id))
+      if (at('pic') > anchorPage(laid, n)) both++
+      expect(at('pic'), `n=${n}`).toBeLessThan(at('plate'))
+    }
+    expect(both).toBeGreaterThan(3)
+  })
+
   it('leaves a picture on a leaf of its own to wait as it always did', () => {
     const plate: Illustration = { ...picture('p0b10'), placement: { kind: 'plate', widthIn: 3 } }
     const doc = { ...walked(10, LONG), illustrations: [plate] }

@@ -3327,8 +3327,8 @@ export function layout(
    * instead — which is how _Lost Keys_' Emerald Tablet came out, with "illustrated
    * on the opposite page" on a page facing nothing.
    */
-  function flushFloating(facingRecto: boolean): boolean {
-    while (floating.length > 0) {
+  function flushFloating(facingRecto: boolean, before = Infinity): boolean {
+    while (floating.length > 0 && (reachedAt.get(floating[0]!) ?? -1) < before) {
       if (facingRecto && floating.length === 1 && pages.length % 2 === 0) {
         if (bodyPageCount() >= maxBodyPages) return false
         openBodyPage(false)
@@ -3347,6 +3347,18 @@ export function layout(
    */
   const waitingPictures: Flowable[] = []
   const keepFirst = keepsFirstLines(profile)
+  /**
+   * Where each waiting plate and picture was reached in the flow, so the two
+   * kinds come out in the order the text reached them: a plate reached before
+   * the first waiting picture takes its leaf first, and one reached after it
+   * waits for the page the picture heads to end.
+   */
+  const reachedAt = new Map<Flowable, number>()
+  /** Plates reached before the first waiting picture; every plate when none waits. */
+  const platesFirst = (): number => {
+    const first = waitingPictures[0]
+    return first ? (reachedAt.get(first) ?? Infinity) : Infinity
+  }
 
   /** The waiting pictures at the head of the page just opened, as many as fit. */
   function setWaitingPictures(): void {
@@ -3390,6 +3402,7 @@ export function layout(
     // page is set where it stands.
     if (flow.ownPage && (floating.length > 0 || (page !== null && current().lines.length > 0))) {
       floating.push(flow)
+      reachedAt.set(flow, i)
       continue
     }
 
@@ -3409,10 +3422,13 @@ export function layout(
         ))
     ) {
       waitingPictures.push(flow)
+      reachedAt.set(flow, i)
       continue
     }
 
-    if (flow.startsChapter && !flushWaitingPictures()) break
+    if (flow.startsChapter && waitingPictures.length > 0) {
+      if (!flushFloating(false, platesFirst()) || !flushWaitingPictures()) break
+    }
     if (flow.startsChapter && !flushFloating(ctx.profile.chaptersOpenRecto)) break
 
     if (flow.startsChapter || page === null) {
@@ -3467,7 +3483,7 @@ export function layout(
       let available = bodySlots - slot
       if (available <= 0) {
         if (bodyPageCount() >= maxBodyPages) break
-        if (!flushFloating(false)) break
+        if (!flushFloating(false, platesFirst())) break
         openBodyPage(false)
         setWaitingPictures()
         bodySlots = slotsPerPage
@@ -3569,7 +3585,7 @@ export function layout(
           take = noteLimited ? 1 : Math.min(available, remaining)
         } else {
           if (bodyPageCount() >= maxBodyPages) break
-          if (!flushFloating(false)) break
+          if (!flushFloating(false, platesFirst())) break
           openBodyPage(false)
           setWaitingPictures()
           continue
@@ -3673,10 +3689,10 @@ export function layout(
     slot += flow.spaceAfter
     spacedAfter = flow.spaceAfter
   }
-  // A plate still waiting when the book ends follows its last page, after any
-  // picture still waiting. In a sample that ran out of pages it is reported as
-  // falling past the last one.
-  if (flushWaitingPictures()) flushFloating(false)
+  // A plate still waiting when the book ends follows its last page, in the
+  // order the text reached it beside any picture still waiting. In a sample
+  // that ran out of pages it is reported as falling past the last one.
+  if (flushFloating(false, platesFirst()) && flushWaitingPictures()) flushFloating(false)
 
   // --- page furniture and finishing --------------------------------------
 
