@@ -189,29 +189,6 @@ function scriptOf(cluster: string): string | null {
   return null
 }
 
-const RIGHT_TO_LEFT = /[\p{Script=Hebrew}\p{Script=Arabic}\p{Script=Syriac}]/u
-
-/**
- * A word written right to left, put in the order its letters are drawn.
- *
- * The engine sets every word left to right, and a transcription stores Hebrew
- * as it is read, first letter first: so the Glossary's table of the Ineffable
- * Name printed `יהוה` with its yod at the far left, where the 1892 page sets it
- * at the right. A word whose letters are all of a right-to-left script is
- * drawn with its letters reversed, the pointing round it left where it stands;
- * a word mixing scripts is left alone. Words, not phrases: a Hebrew phrase of
- * several words would also want its word order turned, and none of these
- * books prints one.
- */
-export function visualOrder(word: string): string {
-  const parts = /^(\P{L}*)(.*?)(\P{L}*)$/su.exec(word)
-  const core = parts?.[2] ?? ''
-  if (!core || !RIGHT_TO_LEFT.test(core)) return word
-  for (const ch of core) if (/\p{L}/u.test(ch) && !RIGHT_TO_LEFT.test(ch)) return word
-  const clusters = core.match(/\P{M}\p{M}*|\p{M}+/gu) ?? []
-  return `${parts![1]}${clusters.reverse().join('')}${parts![3]}`
-}
-
 /**
  * A word cut into the stretches each face sets, or null when every character
  * is set in the word's own face — every word marked whole or not at all, with
@@ -651,9 +628,12 @@ export function itemsFromText(text: string, options: BreakParagraphOptions): Inp
     else attachments.set(attachment.wordIndex, [attachment])
   }
 
-  words.forEach((read, i) => {
-    // Drawn in the order its letters print: see `visualOrder`.
-    const word = visualOrder(read)
+  words.forEach((word, i) => {
+    // A word in a script written right to left (Hebrew) stays in reading
+    // order: the PDF writer's shaping (pdf-lib through fontkit) draws such a
+    // run right to left, its first letter at the right and each point over
+    // its own letter. Turned round here as well, it printed backwards
+    // (test/hebrew-direction-pdf.test.ts).
     if (i > 0) {
       if (BINDS_NEXT.test(words[i - 1]!) || BINDS_PREVIOUS.test(word)) {
         // TeX's `\nobreak`: glue is a legal break only straight after a box,
