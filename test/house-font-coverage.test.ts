@@ -252,6 +252,21 @@ describe('a letter typed with its dot or bar after it', () => {
     }
   })
 
+  it('numbers its glyphs after every glyph part 2 had, so none a book prints is renumbered', () => {
+    // A book embeds the font whole and its pages name glyphs by number. Read
+    // from a copy of its own: fontkit keeps every glyph it is asked for, with
+    // the code points of that first call, and the other tests read those.
+    const own = fontkit.create(readFileSync(FILE))
+    const added = /^(?:[A-Za-z]_uni03(?:04|07|23)|uni0307|uni0323)$/u
+    let lastOld = 0
+    let firstAdded = Infinity
+    for (let id = 0; id < own.numGlyphs; id++) {
+      if (added.test(own.getGlyph(id).name)) firstAdded = Math.min(firstAdded, id)
+      else lastOld = id
+    }
+    expect(firstAdded).toBe(lastOld + 1)
+  })
+
   it('turns a typed Sanskrit letter into its small capital under smcp and c2sc', () => {
     for (const [typed, letter, feature] of [
       ['n\u0323', 'ṇ', 'smcp'],

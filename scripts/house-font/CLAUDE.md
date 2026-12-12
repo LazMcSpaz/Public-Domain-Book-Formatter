@@ -49,9 +49,9 @@ the specimen sheet (`specimen.py`). These libraries are approved for this folder
 - Every glyph goes through `geom.tt_glyph`, which removes overlaps; a glyph
   drawn as overlapping parts and not cleaned prints with holes.
 - Look at a render of every glyph you change, in a line of Libre Caslon text.
-- Never change a glyph a book already prints without saying so: compare the
-  new build with the last one glyph by glyph (outline and advance) and name
-  every change.
+- Never change a glyph a book prints, or its number, without saying so: compare the new build
+  with the last glyph by glyph (outline, advance, number) and name every change. Pages name
+  glyphs by number, so new glyphs go after the rest (`build.py` `LATER`).
 - Measure a sign on its page before drawing it, and write the measurement in its
   rule's docstring: the bar put to the owner as "about 60%" measured 82% to 108%.
 - `test/house-font-winding.test.ts` rasterises every glyph and pins each

@@ -80,6 +80,10 @@ SIGNS = [
 # Letters and figures that take a precomposed barred glyph.
 BARRED_BASES = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
 
+# Glyphs added after part 2 (a letter and its dot or bar, and the two marks),
+# numbered after the rest so no glyph a book already prints is renumbered.
+LATER = set()
+
 
 def collect():
     """Every glyph: name -> (path, advance), and the cmap and features."""
@@ -163,9 +167,11 @@ def collect():
     for mark in (0x0307, 0x0323):
         glyphs[f"uni{mark:04X}"] = marks.lone_mark(gset, mark)
         cmap_out[mark] = f"uni{mark:04X}"
+        LATER.add(f"uni{mark:04X}")
     marked, new = marks.sequences(cmap_out, cmap)
     for name, ch, mark in new:
         glyphs[name] = marks.composed(gset, font, ch, mark)
+        LATER.add(name)
     # The same pairs under smcp and c2sc, straight to the small capital of
     # the letter they make, where it has one.
     to_smcp, to_c2sc = dict(smcp), dict(c2sc)
@@ -182,7 +188,11 @@ def collect():
 
 def build():
     src, glyphs, cmap, fea = collect()
-    order = [".notdef"] + sorted(n for n in glyphs if n != ".notdef")
+    # A book embeds the font whole and its pages name each glyph by number, so
+    # a glyph a book prints keeps its number: the glyphs added after part 2
+    # come after the others instead of being sorted in among them.
+    first = sorted(n for n in glyphs if n != ".notdef" and n not in LATER)
+    order = [".notdef"] + first + sorted(LATER)
     notdef = signs.placeholder()
     tt = {".notdef": geom.tt_glyph(notdef[0])}
     metrics = {".notdef": (notdef[1], 0)}
