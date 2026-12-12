@@ -73,7 +73,7 @@ The house font grows, and the places that still printed boxes go through it:
 - **Small capitals for every letter the house face draws.** The house look now sets running heads and chapter titles in the house small capitals, so a letter with no small capital would print as a box there. Today none of your headings has one; new books will, above all Sanskrit words in Theosophical titles (ḍ ṅ ṛ ṣ ṭ ā ī ū, and the rest). Every accented letter Libre Caslon Text draws gets one, made from Caslon's own capitals as before. The Sanskrit letters Caslon lacks (ṇ ṃ ḷ ṝ ḹ ṁ) are added, made from Caslon's letters and its own dot and bar, with their capitals and small capitals.
 - **The whole Russian alphabet,** capitals and small letters, 33 of each, and their small capitals. Letters that look like Latin ones are Caslon's own; the rest are put together from Caslon's strokes. The seven letters part 1 made stay exactly as they are.
 - **Seven signs that print today in a second face (Cardo)** in the middle of Caslon text: ⊕ ⊗ ∴ ∞ Ⅎ ′ →. Each is drawn from the page where your editions print it, and the house font now draws them ahead of Cardo. A book whose own face has the sign (a book set in Cardo, for one) keeps its own. Two of them, ∞ and →, are printed by none of your editions (they appear only in our notes), so they are drawn to the house face and marked "not compared with its page".
-- **The bar over a letter** is drawn as _The Theosophical Glossary_ prints it: about 60% of the letter's width, not the whole width. A run of barred figures still joins into one rule, as the page prints it. The specimen shows both widths side by side, so you can confirm.
+- **The bar over a letter** is drawn as _The Theosophical Glossary_ prints it. You were told the page prints it over about 60% of the letter. Measured on the page, on all eight barred letters the book prints, it spans 82% to 108% of the letter, 96% on average; part 1 draws it at 86%, which is within that, so it is left as it is. The specimen shows the page, the bar as built and a bar of 60% side by side, so you can rule.
 - **Running heads, title pages and contents lines** now go through the same fallback as the text, so a sign there prints instead of being named as a box.
 - **The design questions offer the house font** as a small-capitals face.
 - **A new test catches a sign drawn filled in** where the page has an open space inside it. Part 1 had such a fault and every test passed.
@@ -86,7 +86,7 @@ What does not change: a book that uses none of the new characters lays out exact
 - A test checks the Russian alphabet: 33 capitals and 33 small letters, each with a small capital under both features, the seven letters of part 1 unchanged.
 - The seven signs are in the font; set in Libre Caslon Text they are drawn from the house font, not Cardo; set in a face that has them, from that face. Greek and Hebrew still go to Cardo.
 - A test rasterises every glyph of the font, compares its holes with what the page or Caslon's own letter has, and fails on a sign or letter drawn filled in. With part 1's winding fault put back, it fails.
-- A barred capital's bar is about 60% of the letter's width; barred figures still join.
+- The bar over a capital is measured on the page, and the specimen sets the page, the bar as built and a 60% bar side by side; the bar is changed only if the owner rules so.
 - A sign in a running head, on a title page or in the contents prints from the house font, and the export names nothing as a box; a head with no such sign is set exactly as before.
 - The small-capitals question offers the house font.
 - **Nothing else moves.** Every public-domain edition on the shelf is exported before and after and compared page by page (the text and the place of every line); the published ones (named in the shelf's `KDP-listings.md`) are among them. Any book that changes is named, with the reason; a published one is reported to the owner, not re-exported.
@@ -109,6 +109,15 @@ What does not change: a book that uses none of the new characters lays out exact
 - Part 1's, above; above all 0053 (built only by `build.py`, building twice gives the same file) and 0016 (report, never drop).
 - Published books must not change. Re-exporting a live book is the owner's call.
 - This repository is public: no book text and no crops here.
+
+## What the build found (12 December 2026)
+
+- **The bar.** The Glossary's bar spans 82% to 108% of the letter (leaves 121, 170, 198, 248, 320, 360, 376, 387), not about 60%. The font's 86% is kept until the owner rules.
+- **∞ and →** are printed by no edition on the shelf: they appear only in readers' notes and rulings. They are drawn to the house face and marked "not compared with its page".
+- **Ⅎ** is set on its page (Glossary, leaf 121) as a turned sort, hanging below the line, and is drawn so.
+- **⊗** is printed badly on its page (leaf 376); it is drawn as the text describes it, a cross within the circle.
+- **Live books.** None of the four published books (shelf `KDP-listings.md`) prints one of the seven signs in a face that lacks it: _The Mahatma Letters_ is set in Cardo, which keeps its own.
+- **Kra.** Part 1 made the small capital of ĸ from the small letter, so it stood short; it is now a small K. No book prints it.
 
 ## Out of scope
 

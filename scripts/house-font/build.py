@@ -19,9 +19,9 @@ from fontTools.feaLib.builder import addOpenTypeFeaturesFromString  # noqa: E402
 from fontTools.fontBuilder import FontBuilder  # noqa: E402
 
 import caslon  # noqa: E402
-import cyrillic  # noqa: E402
 import features  # noqa: E402
 import geom  # noqa: E402
+import russian  # noqa: E402
 import sanskrit  # noqa: E402
 import signs  # noqa: E402
 
@@ -95,7 +95,7 @@ def collect():
     # Letters drawn here from Caslon's parts: the Sanskrit letters it lacks,
     # and the Russian alphabet.
     drawn = {}
-    for cp, glyph in [*sanskrit.letters(gset, font).items(), *cyrillic.alphabet(gset, font).items()]:
+    for cp, glyph in [*sanskrit.letters(gset, font).items(), *russian.alphabet(gset, font).items()]:
         name = f"uni{cp:04X}"
         glyphs[name] = drawn[name] = glyph
         cmap_out[cp] = name

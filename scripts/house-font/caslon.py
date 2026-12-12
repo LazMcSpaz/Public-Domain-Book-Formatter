@@ -187,7 +187,10 @@ def barred(gset, font, name, bar_y, thick):
     The Glossary (leaves 121, 170, 224, 376) sets the bar over a letter about
     as wide as the letter, and over a run of figures as one unbroken rule:
     so a figure's bar runs the full width of the figure and joins its
-    neighbour's.
+    neighbour's. Measured again in part 2 on eight letters (leaves 121, 170,
+    198, 248, 320, 360, 376, 387): the bar spans 82% to 108% of the letter's
+    ink, 96% on average, centred. Drawn at 86% (at least 320 units), within
+    that; the specimen sets it beside a bar of 60% for the owner to rule.
     """
     path, adv = copy(gset, font, name)
     x0, _, x1, _ = geom.bounds(path)

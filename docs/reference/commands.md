@@ -452,8 +452,9 @@ left|right` with the text running past it. `figure list` and
   placement `wrap`.
 
 - `python3 scripts/house-font/build.py [--out <file.ttf>]`: builds the
-  Libri Vetus House font (the signs no other face can draw, the barred
-  letters, raised letters, seven Russian letters and the small capitals) into
+  Libri Vetus House font (the signs no other face can draw and the seven that
+  printed in Cardo, the barred letters, raised letters, the Russian alphabet,
+  the Sanskrit letters Caslon lacks and the small capitals) into
   `public/fonts/libri-vetus-house/`. Building twice gives the same file.
   Needs `fonttools` and `skia-pathops`; see `scripts/house-font/CLAUDE.md`.
   `python3 scripts/house-font/specimen.py <crops-folder> <out-folder>` makes

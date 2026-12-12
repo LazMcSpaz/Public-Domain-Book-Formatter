@@ -33,7 +33,11 @@ libraries are approved for this folder only.
   the TrueType way.
 - `caslon.py`: letters copied from Libre Caslon Text; small capitals and
   raised letters (scaled, then strokes thickened back); barred letters.
-- `cyrillic.py`: the seven Russian letters, from Caslon's parts.
+- `cyrillic.py`: part 1's seven Russian letters, kept exactly as they were.
+- `russian.py`: the rest of the Russian alphabet, from Caslon's letters and
+  parts.
+- `sanskrit.py`: the Sanskrit letters Caslon lacks, from its letters and its
+  own dot and bar.
 - `signs.py`: the signs drawn by rule, and the reader for traced outlines.
 - `features.py`: `smcp`, `c2sc`, `ccmp` and `mark`, as feature-file text.
 - `outlines/*.json`: traced signs, in TrueType points (on and off curve).
@@ -46,3 +50,11 @@ libraries are approved for this folder only.
 - Every glyph goes through `geom.tt_glyph`, which removes overlaps; a glyph
   drawn as overlapping parts and not cleaned prints with holes.
 - Look at a render of every glyph you change, in a line of Libre Caslon text.
+- Never change a glyph a book already prints without saying so: compare the
+  new build with the last one glyph by glyph (outline and advance) and name
+  every change.
+- Measure a sign on its page before drawing it, and write the measurement
+  in its rule's docstring. The bar over a capital was put to the owner as
+  "about 60% of the letter"; measured on eight letters it is 82% to 108%.
+- `test/house-font-winding.test.ts` rasterises every glyph and pins each
+  sign's holes from its page: a new sign needs its line in `SIGN_HOLES`.
