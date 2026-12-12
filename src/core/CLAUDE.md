@@ -39,6 +39,7 @@ All the book logic as pure code: reading shapes, assembly, edits, the checks, th
 - **edits/**:
   - Corrections are an edit list over the pristine transcription; never alter the pristine text itself.
   - Memos and highlights never print (`applyEdits` skips them); tell them apart with `correctsTheBook`, never by `blockOf`.
+  - Sections print in the order their edits stand in the list, so `withEdit` keeps an amended one in place; a new one is built only by `newSection` and placed by `addSection` (`sections.ts`), at every door (`test/section-add-wired.test.ts`).
 - **image/**: ops are a non-destructive stack over the original pixels; an op that changes size must show in `sizeAfterOps` (the DPI check divides by it).
 - **project/**: bump `RECON_CACHE_VERSION` when a recon record gains a field, so an older reading is refused, not served as empty.
 - **provenance/**: a text layer is `converted` (needs reading) unless a typesetting producer is named; never default to `typeset`.

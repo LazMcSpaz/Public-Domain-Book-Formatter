@@ -175,8 +175,9 @@ rounds.
    node scripts/drive.mjs save <book.json>
    ```
 
-   For a new glossary, add the section in the app's galley first: no verb
-   creates a section. Every entry the book uses gets one circle, on its first
+   For a new glossary, which has no section yet, the first line is instead:
+   `node scripts/drive.mjs section add --title "Glossary" --back --from <book-dir>/drafts/glossary-round-<n>.txt --id glossary`
+   (the glossary tools find it by the name `glossary`). Every entry the book uses gets one circle, on its first
    use in prose.
    Crowded is allowed: a circle beside another is better than an entry nothing
    points at (editor's ruling). Never a circle on a heading (it would travel

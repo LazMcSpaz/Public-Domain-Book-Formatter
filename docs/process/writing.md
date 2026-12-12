@@ -426,10 +426,20 @@ per piece (`introduction`, `notes`, `edition-note` and the like):
 13. **Land the prose** (Etsu, once approved). A note:
     `node scripts/drive.mjs annotate <blockId> --after "<phrase>" note.txt --id <id>`
     (the phrase must occur once in the block; the same `--id` replaces it;
-    `annotate drop <id>` removes it). An introduction or afterword: no verb
-    creates a section yet, so add it in the app's galley (Edit the book), then
-    replace its text with `node scripts/drive.mjs section <id> --from intro.txt`
-    (`section` alone lists the sections; `--was … --now …` amends one phrase).
+    `annotate drop <id>` removes it). An introduction, from the round the
+    owner approved:
+    `node scripts/drive.mjs section add --title "<its title>" --front --from <book-dir>/drafts/introduction-round-<n>.txt --lines --id intro`.
+    `--lines` is there because Etsu's drafts put each paragraph on one line;
+    a file with a blank line between paragraphs needs no `--lines`. The
+    introduction opens after the contents and before the body, as the house
+    look sets front matter, and is listed in the contents and the e-book.
+    Read the reply: `paragraphs` should be the number the draft has, and
+    `order` the front sections in the order they print. An edition note goes
+    after it: `section add --title "A Note on This Edition" --after intro --from <file> --lines --id edition`.
+    An afterword is `--back`. Running it again is refused, and so is a title the
+    book already has there; a later change to the text is
+    `section intro --from <file> --lines`, and one phrase is
+    `section intro --was "…" --now "…"` (`section` alone lists the sections).
     A blurb is not in `book.json`: write the approved text to the book's
     `covers/blurb.txt`, with a blank line between paragraphs and `<i>` kept,
     and the same text as `content.blurb` in `covers/softcover.json` and
@@ -441,9 +451,13 @@ per piece (`introduction`, `notes`, `edition-note` and the like):
     A change to the voice goes into the card first (`voice.mjs set`,
     `voice.mjs avoid`), then `.claude/agents/etsu.md` is changed to say the
     same; never change only one.
-15. **Finish as any change to a book**: save, regenerate the readable files
-    (`node scripts/book-files.mjs <book-dir>` rewrites `introduction.md` and
-    `notes.md`), and make one commit of `book.json` and the readable files.
+15. **Finish as any change to a book**: save
+    (`node scripts/drive.mjs save <book-dir>/book.json`), regenerate the
+    readable files (`node scripts/book-files.mjs <book-dir>` rewrites
+    `introduction.md` and `notes.md`, and writes `introduction.md` for an
+    introduction just added), and make one commit of `book.json` and the
+    readable files. `node scripts/drive.mjs proof` gives the page each section
+    opens on (`chapters`), which is how to see where a new introduction landed.
     Etsu saves and regenerates. The re-export is the typesetter's and is never
     committed ([export.md](./export.md), step 8).
     A blurb is one commit of `covers/blurb.txt` and the two specs, by Etsu.
