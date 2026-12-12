@@ -48,7 +48,9 @@ export async function table(families: string[], withHouse = true): Promise<FontT
 }
 
 export const EDITION: LayoutEdition = { title: 'Signs', author: 'An Invented Author' }
-export function book(paragraphs: string[], heading = 'Of Signs'): BookDocument {
+/** A paragraph: its text, or its text with the words set in italic and in bold. */
+export type Paragraph = string | { text: string; emphasis?: number[]; strong?: number[] }
+export function book(paragraphs: Paragraph[], heading = 'Of Signs'): BookDocument {
   return assembleBook([
     {
       pageIndex: 0,
@@ -57,7 +59,10 @@ export function book(paragraphs: string[], heading = 'Of Signs'): BookDocument {
       furniture: {},
       blocks: [
         { kind: 'heading', text: heading, level: 1 },
-        ...paragraphs.map((text) => ({ kind: 'paragraph' as const, text }))
+        ...paragraphs.map((p) => ({
+          kind: 'paragraph' as const,
+          ...(typeof p === 'string' ? { text: p } : p)
+        }))
       ]
     }
   ])

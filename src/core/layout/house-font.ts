@@ -6,10 +6,12 @@
  * then Cardo (`GLYPH_FALLBACK_FAMILY`), then this one (`HOUSE_FONT_FAMILY`).
  * That order is decided in `faceRuns`; this file holds the exceptions to it
  * (a barred letter, and the characters drawn ahead of Cardo: raised letters,
- * seven signs and the Sanskrit letters) and the list the e-book wraps.
+ * seven signs and, in regular text, the Sanskrit letters) and the list the
+ * e-book wraps.
  *
  * Pure: strings and code points.
  */
+import type { FontStyle } from './types'
 
 /**
  * A capital or a figure with a bar over it: the letter, then U+0304.
@@ -78,6 +80,11 @@ export const HOUSE_RAISED: readonly number[] = [
  * second typeface in the middle of a word (the Glossary's ṇ); the house font
  * builds each from the house face's own letter and mark, so it matches the
  * text. A face that has the letter keeps it (`isHouseFirst`).
+ *
+ * In regular text only: his second ruling, the same day, keeps Cardo for one
+ * in a bold or italic word. The house font has one style, upright and
+ * regular, and in the Glossary's bold headword its ṇ stood lighter than the
+ * letters round it; Cardo has a bold and an italic.
  */
 export const HOUSE_SANSKRIT: readonly number[] = [...'āĀīĪūŪṛṚṝṜḷḶḹḸṃṂṁṀḥḤṅṄñÑṭṬḍḌṇṆśŚṣṢ'].map(
   (ch) => ch.codePointAt(0)!
@@ -122,12 +129,25 @@ const SANSKRIT_FOR_EBOOK = new Set<number>(HOUSE_SANSKRIT.filter((cp) => cp > 0x
 
 /**
  * Whether a cluster is one the house font draws ahead of Cardo when the
- * word's own face lacks it: a raised small letter (`isRaisedLetter`), one of
- * `HOUSE_FIRST_SIGNS`, or a Sanskrit letter (`isSanskritLetter`).
+ * word's own face, in `style`, lacks it: a raised small letter
+ * (`isRaisedLetter`), one of `HOUSE_FIRST_SIGNS`, a letter typed with its
+ * mark (`isMarkedLetter`), and, in regular text only, one of
+ * `HOUSE_SANSKRIT`.
+ *
+ * The owner's ruling of 12 December 2026: in a bold or italic word a
+ * Sanskrit letter the face lacks goes to Cardo, which has that weight or
+ * slant, as it did before the house font drew these letters. A letter typed
+ * with its mark goes to the house font in any style all the same: Cardo
+ * would draw the letter and its separate mark as two glyphs, and the PDF
+ * writer (pdf-lib) cannot put the mark over the letter, so only the house
+ * font, which makes the pair one glyph, prints it right.
  */
-export function isHouseFirst(cluster: string): boolean {
+export function isHouseFirst(cluster: string, style: FontStyle): boolean {
   const cp = cluster.codePointAt(0)!
-  return (String.fromCodePoint(cp) === cluster && FIRST.has(cp)) || isSanskritLetter(cluster)
+  const single = String.fromCodePoint(cp) === cluster
+  if (single && FIRST.has(cp)) return true
+  if (isMarkedLetter(cluster)) return true
+  return style === 'regular' && single && SANSKRIT.has(cp)
 }
 
 /** A stretch of text, and whether the e-book sets it in the house font. */
@@ -147,8 +167,14 @@ export interface HouseStretch {
  * whole. Russian letters are left to the device, which has Cyrillic, and so
  * are ā ī ū ñ ś, rather than setting a word partly in one face and partly in
  * another.
+ *
+ * `style` is how the device sets the text: the Sanskrit letters go to the
+ * house font in regular text only, as on the page (`isHouseFirst`), and in
+ * a bold or italic run are left to the reader's face, which may have the
+ * weight or slant; a letter typed with its mark still goes, since few faces
+ * put a separate mark well.
  */
-export function houseStretches(text: string): HouseStretch[] {
+export function houseStretches(text: string, style: FontStyle = 'regular'): HouseStretch[] {
   const out: HouseStretch[] = []
   for (const cluster of text.match(/\P{M}\p{M}*|\p{M}+/gu) ?? []) {
     const cp = cluster.codePointAt(0)!
@@ -156,7 +182,7 @@ export function houseStretches(text: string): HouseStretch[] {
       isBarredCluster(cluster) ||
       isMarkedLetter(cluster) ||
       (cluster.length <= 2 && FOR_EBOOK.has(cp)) ||
-      (String.fromCodePoint(cp) === cluster && SANSKRIT_FOR_EBOOK.has(cp))
+      (style === 'regular' && String.fromCodePoint(cp) === cluster && SANSKRIT_FOR_EBOOK.has(cp))
     const last = out[out.length - 1]
     if (last && last.house === house) last.text += cluster
     else out.push({ text: cluster, house })

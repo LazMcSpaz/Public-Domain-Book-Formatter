@@ -75,6 +75,46 @@ describe("the Sanskrit letters (the owner's ruling, 12 December 2026)", () => {
     expect(out).toContain('Nirvāṇa')
   })
 
+  it("come from Cardo's bold or italic in a bold, italic or bold italic word; a typed pair does not", async () => {
+    // The owner's second ruling of 12 December 2026: the house font is
+    // upright and regular only, and in the Glossary's bold headword its ṇ
+    // stood lighter than the letters round it.
+    const fonts = await table(['Libre Caslon Text'])
+    // Cardo's italic lacks ṝ and ḹ: there the house font is tried after it,
+    // as it was before the house font drew these letters.
+    const ITALIC_LACKS = 'ṝ Ṝ ḹ Ḹ'.split(' ')
+    for (const style of ['bold', 'italic'] as const) {
+      for (const l of LACKED.split(' ')) {
+        const cp = l.codePointAt(0)!
+        const cardo = !(style === 'italic' && ITALIC_LACKS.includes(l))
+        expect(fonts.hasGlyph!({ family: 'Libre Caslon Text', style }, cp), l).toBe(false)
+        expect(fonts.hasGlyph!({ family: 'Cardo', style }, cp), `${l} ${style}`).toBe(cardo)
+      }
+    }
+    // Words 1 to 5: bold, italic, both, a pair typed in bold, and an italic
+    // letter Cardo's italic lacks; word 6 plain.
+    const text = 'Made-up kaṇra kaḷra kaṃra kan\u0323ra kaḹra kaṇra.'
+    const laid = set(book([{ text, strong: [1, 3, 4], emphasis: [2, 3, 5] }]), caslon(), fonts)
+    const runs = runsOf(laid)
+    const at = (letter: string) => runs.filter((r) => r.text === letter).map((r) => r.font)
+    expect(at('ṇ')).toEqual([{ family: 'Cardo', style: 'bold' }, HOUSE])
+    expect(at('ḷ')).toEqual([{ family: 'Cardo', style: 'italic' }])
+    // Bold italic is set in bold: the engine has no bold italic.
+    expect(at('ṃ')).toEqual([{ family: 'Cardo', style: 'bold' }])
+    expect(at('n\u0323')).toEqual([HOUSE])
+    expect(at('ḹ')).toEqual([HOUSE])
+    // The letters round them keep the word's own face and style.
+    expect(runs.find((r) => r.text.startsWith('ra') && r.font.style === 'italic')?.font).toEqual({
+      family: 'Libre Caslon Text',
+      style: 'italic'
+    })
+    const pdf = await renderPdf(laid, fonts)
+    expect(pdf.unprintable).toEqual([])
+    expect(pdf.embeddedFamilies).toContain('Cardo')
+    const out = (await textOf(pdf.bytes)).normalize('NFC').replace(/ /gu, '')
+    expect(out).toContain('Made-upkaṇrakaḷrakaṃrakaṇrakaḹrakaṇra.')
+  })
+
   it('leave Greek and Hebrew in Cardo beside them', async () => {
     const fonts = await table(['Libre Caslon Text'])
     const laid = set(book(['Made-up words: kaṇra λόγος ᾱ שלום.']), caslon(), fonts)

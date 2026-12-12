@@ -147,6 +147,22 @@ describe('small capitals', () => {
 })
 
 describe('letters and figures with a bar over them', () => {
+  it('sets every capital and figure with U+0304 as its own barred glyph, <letter>.bar', () => {
+    // The glyph part 1 drew, the bar centred over the capital: never the
+    // font's precomposed letter (Ā) or one put together from a letter and
+    // its mark, which the rules for a small letter and its mark make.
+    const FIGURES = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine']
+    const wrong: string[] = []
+    for (const ch of [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789']) {
+      const want = /\d/u.test(ch) ? `${FIGURES[Number(ch)]}.bar` : `${ch}.bar`
+      const names = font!
+        .layout(`${ch}\u0304`, { dlig: false, hlig: false })
+        .glyphs.map((g) => g.name)
+      if (names.join(' ') !== want) wrong.push(`${ch}: ${names.join(' ')}, not ${want}`)
+    }
+    expect(wrong).toEqual([])
+  })
+
   for (const ch of BARRED) {
     it(`sets ${ch} with U+0304 as one glyph that copies out as the letter then the mark`, () => {
       const run = font!.layout(`${ch}̄`)

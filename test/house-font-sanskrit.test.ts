@@ -7,14 +7,18 @@
 import { describe, it, expect } from 'vitest'
 import {
   faceRuns,
+  GLYPH_FALLBACK_FAMILY,
   HOUSE_FONT_FAMILY,
   HOUSE_SANSKRIT,
   houseStretches,
   isSanskritLetter,
   lineFaceRuns,
-  type FontRef
+  type FontRef,
+  type TextSpan
 } from '@core/layout'
 import { BOOK, CARDO, cp, cut, glyphs, has, HOUSE, ITALIC } from './fixtures/made-up-faces'
+
+const BOLD: FontRef = { family: 'Book', style: 'bold' }
 
 describe("the Sanskrit letters (the owner's ruling, 12 December 2026)", () => {
   /** The letters the made-up book face lacks: every one with a dot, and ṝ ḹ. */
@@ -98,15 +102,78 @@ describe("the Sanskrit letters (the owner's ruling, 12 December 2026)", () => {
     }
   })
 
-  it('draw a letter upright from the one style, in italic and bold text too', () => {
-    const BOLD: FontRef = { family: 'Book', style: 'bold' }
+  it('go to Cardo, in its bold or italic, in a bold or italic word (the ruling on styles)', () => {
+    // The owner's second ruling of 12 December 2026: the house font has one
+    // style, upright and regular, so in a bold or italic word the letter
+    // comes from Cardo, which has the weight and the slant, as it did before.
     for (const face of [ITALIC, BOLD]) {
-      const runs = faceRuns('Nirvaṇa', 0, [{ words: new Set([0]), font: face }], BOOK, has)
+      for (const code of lacked) {
+        const letter = String.fromCodePoint(code)
+        const word = `Nirva${letter}a`
+        const runs = faceRuns(word, 0, [{ words: new Set([0]), font: face }], BOOK, has)
+        expect(cut(word, runs), `${letter} in ${face.style}`).toEqual([
+          ['Nirva', 'Book', face.style],
+          [letter, GLYPH_FALLBACK_FAMILY, face.style],
+          ['a', 'Book', face.style]
+        ])
+      }
+    }
+    // Bold italic: the engine has none, and sets a word marked both in bold
+    // (strong before italic, first match wins), so the letter is Cardo's bold.
+    const both = [
+      { words: new Set([0]), font: BOLD },
+      { words: new Set([0]), font: ITALIC }
+    ]
+    expect(cut('Nirvaṇa', faceRuns('Nirvaṇa', 0, both, BOOK, has))).toEqual([
+      ['Nirva', 'Book', 'bold'],
+      ['ṇ', GLYPH_FALLBACK_FAMILY, 'bold'],
+      ['a', 'Book', 'bold']
+    ])
+    // Only a word in a style: the regular word beside it keeps the house font.
+    const spans = [{ words: new Set([0]), font: BOLD }]
+    expect(cut('Nirvaṇa', faceRuns('Nirvaṇa', 1, spans, BOOK, has))).toEqual([
+      ['Nirva', 'Book', 'regular'],
+      ['ṇ', HOUSE_FONT_FAMILY, 'regular'],
+      ['a', 'Book', 'regular']
+    ])
+    // A part of a word in bold: the letter in that part goes to Cardo's bold.
+    const part: TextSpan[] = [{ words: new Set(), font: BOLD, parts: new Map([[0, [[4, 6]]]]) }]
+    expect(cut('Nirvaṇa', faceRuns('Nirvaṇa', 0, part, BOOK, has))).toEqual([
+      ['Nirv', 'Book', 'regular'],
+      ['a', 'Book', 'bold'],
+      ['ṇ', GLYPH_FALLBACK_FAMILY, 'bold'],
+      ['a', 'Book', 'regular']
+    ])
+  })
+
+  it('in a bold or italic word, go to the house font only when Cardo lacks the letter in that style', () => {
+    const noBoldCardo = (font: FontRef, code: number): boolean =>
+      font.family === GLYPH_FALLBACK_FAMILY && font.style !== 'regular'
+        ? !HOUSE_SANSKRIT.includes(code) && has(font, code)
+        : has(font, code)
+    for (const face of [ITALIC, BOLD]) {
+      const runs = faceRuns('Nirvaṇa', 0, [{ words: new Set([0]), font: face }], BOOK, noBoldCardo)
       expect(cut('Nirvaṇa', runs)).toEqual([
         ['Nirva', 'Book', face.style],
         ['ṇ', HOUSE_FONT_FAMILY, 'regular'],
         ['a', 'Book', face.style]
       ])
+    }
+  })
+
+  it('draw a letter typed with its mark from the house font, upright, in a bold or italic word too', () => {
+    // Cardo would draw the letter and its mark as two glyphs, which the PDF
+    // writer cannot put one over the other; the house font makes them one.
+    for (const face of [ITALIC, BOLD]) {
+      for (const pair of ['n\u0323', 'a\u0304', 'm\u0307', 'r\u0323\u0304']) {
+        const word = `Ka${pair}ra`
+        const runs = faceRuns(word, 0, [{ words: new Set([0]), font: face }], BOOK, has)
+        expect(cut(word, runs), `${pair} in ${face.style}`).toEqual([
+          ['Ka', 'Book', face.style],
+          [pair, HOUSE_FONT_FAMILY, 'regular'],
+          ['ra', 'Book', face.style]
+        ])
+      }
     }
   })
 
@@ -126,6 +193,12 @@ describe("the Sanskrit letters (the owner's ruling, 12 December 2026)", () => {
       { text: 'ṇ', font: HOUSE },
       { text: 'a', font: BOOK }
     ])
+    // A head set in italic takes Cardo's italic, as a word does.
+    expect(lineFaceRuns('The Path of Nirvāṇa', ITALIC, has)).toEqual([
+      { text: 'The Path of Nirvā', font: ITALIC },
+      { text: 'ṇ', font: CARDO('italic') },
+      { text: 'a', font: ITALIC }
+    ])
   })
 })
 
@@ -140,6 +213,24 @@ describe('what the e-book sets in the house font', () => {
       { text: 'Ṛṣ', house: true },
       { text: 'i, señor', house: false }
     ])
+  })
+
+  it("leaves a Sanskrit letter in a bold or italic run to the reader's face, but not a typed one", () => {
+    // The ruling on styles: the house font is upright and regular only.
+    for (const style of ['bold', 'italic'] as const) {
+      expect(houseStretches('Nirvāṇa, Ṛṣi and Chandraman\u0323am', style), style).toEqual([
+        { text: 'Nirvāṇa, Ṛṣi and Chandrama', house: false },
+        { text: 'n\u0323', house: true },
+        { text: 'am', house: false }
+      ])
+      // The signs and raised letters are the house font's in any style.
+      expect(houseStretches('Mʳ △', style), style).toEqual([
+        { text: 'M', house: false },
+        { text: 'ʳ', house: true },
+        { text: ' ', house: false },
+        { text: '△', house: true }
+      ])
+    }
   })
 
   it("leaves ā ī ū ñ ś to the reader's face, which has them", () => {

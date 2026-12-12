@@ -206,11 +206,14 @@ function scriptOf(cluster: string): string | null {
  * writer reports it. Two exceptions: a capital or figure with a bar over it
  * (`isBarredCluster`) goes to the house font whenever it can draw it, since
  * only there is the bar set over a capital; and a raised small letter, one
- * of the signs the house font draws from the page, or a Sanskrit letter
- * (`isHouseFirst`) that the word's face lacks goes to the house font ahead of
- * Cardo, so a raised "ts" is never set from two faces, ⊕ is drawn as the page
- * prints it, and ṇ is the house face's own n and dot. A letter typed with its
- * mark after it is one cluster, and a cluster is set whole in one face.
+ * of the signs the house font draws from the page, a letter typed with its
+ * mark after it, or, in regular text, a Sanskrit letter (`isHouseFirst`)
+ * that the word's face lacks goes to the house font ahead of Cardo, so a
+ * raised "ts" is never set from two faces, ⊕ is drawn as the page prints it,
+ * and ṇ is the house face's own n and dot. In a bold or italic word ṇ goes to
+ * Cardo, which has the weight and the slant the house font lacks (the
+ * owner's ruling of 12 December 2026). A letter typed with its mark after it
+ * is one cluster, and a cluster is set whole in one face.
  */
 export function faceRuns(
   word: string,
@@ -230,12 +233,13 @@ export function faceRuns(
   }
   const HOUSE: FontRef = { family: HOUSE_FONT_FAMILY, style: 'regular' }
   // Sent to the house font ahead of Cardo: a barred capital or figure always,
-  // a raised letter, a house-first sign or a Sanskrit letter only when the
-  // face it would be set in lacks it.
+  // a raised letter, a house-first sign, a typed letter and mark, or (in
+  // regular text) a Sanskrit letter only when the face it would be set in
+  // lacks it.
   const barred = (cluster: string, font: FontRef): boolean =>
     hasGlyph !== undefined &&
     font.family !== HOUSE_FONT_FAMILY &&
-    (isBarredCluster(cluster) || (isHouseFirst(cluster) && !drawable(font, cluster))) &&
+    (isBarredCluster(cluster) || (isHouseFirst(cluster, font.style) && !drawable(font, cluster))) &&
     drawable(HOUSE, cluster)
   const clusters = word.match(/\P{M}\p{M}*|\p{M}+/gu) ?? []
   const wordFont = fontForWord(index, spans, fallback)

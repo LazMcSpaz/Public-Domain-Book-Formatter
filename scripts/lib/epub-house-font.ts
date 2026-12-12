@@ -25,17 +25,42 @@ export const HOUSE_FONT_FILE = fileURLToPath(
 export const HOUSE_FONT_HREF = 'fonts/LibriVetusHouse-Regular.ttf'
 
 /**
+ * The elements a reader's device sets bold (`<b>`, `<strong>`, the headings,
+ * a table's head cells, all bold by default) or italic (`<i>`, `<em>`), by
+ * the tag that opens or closes one.
+ */
+const BOLD = /^<(\/?)(?:b|strong|h[1-6]|th)(?:\s[^>]*)?>$/iu
+const ITALIC = /^<(\/?)(?:i|em)(?:\s[^>]*)?>$/iu
+
+/**
  * XHTML with every run of house-font characters in its text put in a span.
  * Only text between tags is touched: a sign inside an attribute (a picture's
  * `alt`) is left as it is, since a span cannot go there.
+ *
+ * Each stretch of text is read in the style the device sets it, from the
+ * bold and italic elements open round it, so a Sanskrit letter in a bold or
+ * italic run is left to the reader's face (`houseStretches`): the house font
+ * has one style, and the span sets it upright and regular.
  */
 export function markHouseSigns(xhtml: string): { xhtml: string; used: boolean } {
   let used = false
+  let bold = 0
+  let italic = 0
   const out = xhtml
     .split(/(<[^>]*>)/u)
     .map((piece) => {
-      if (piece.startsWith('<') || piece === '') return piece
-      return houseStretches(piece)
+      if (piece.startsWith('<')) {
+        if (!piece.endsWith('/>')) {
+          const b = BOLD.exec(piece)
+          if (b) bold = Math.max(0, bold + (b[1] ? -1 : 1))
+          const i = ITALIC.exec(piece)
+          if (i) italic = Math.max(0, italic + (i[1] ? -1 : 1))
+        }
+        return piece
+      }
+      if (piece === '') return piece
+      const style = bold > 0 ? 'bold' : italic > 0 ? 'italic' : 'regular'
+      return houseStretches(piece, style)
         .map((s) => {
           if (!s.house) return s.text
           used = true

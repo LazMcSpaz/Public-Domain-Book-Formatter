@@ -12,10 +12,14 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { inflateRawSync } from 'node:zlib'
 import { payloadRange, readZipDirectory } from '@core/epub'
+import { markHouseSigns } from '../scripts/lib/epub-house-font'
 
 const REPO = process.cwd()
 
-function bookJson(paragraphs: string[]): string {
+/** A paragraph: its text, or its text with the words set in italic and in bold. */
+type Paragraph = string | { text: string; emphasis?: number[]; strong?: number[] }
+
+function bookJson(paragraphs: Paragraph[], heading = 'One'): string {
   return JSON.stringify({
     run: {
       key: 'made-up',
@@ -26,8 +30,11 @@ function bookJson(paragraphs: string[]): string {
           uncertain: [],
           furniture: {},
           blocks: [
-            { kind: 'heading', text: 'One', level: 1 },
-            ...paragraphs.map((text) => ({ kind: 'paragraph', text }))
+            { kind: 'heading', text: heading, level: 1 },
+            ...paragraphs.map((p) => ({
+              kind: 'paragraph',
+              ...(typeof p === 'string' ? { text: p } : p)
+            }))
           ]
         }
       ],
@@ -38,11 +45,11 @@ function bookJson(paragraphs: string[]): string {
 }
 
 /** Build and pack the e-book; the packed file's entries, as text or bytes. */
-function epubOf(paragraphs: string[]): Map<string, Buffer> {
+function epubOf(paragraphs: Paragraph[], heading?: string): Map<string, Buffer> {
   const dir = mkdtempSync(join(tmpdir(), 'epub-house-'))
   const bookDir = join(dir, 'book')
   spawnSync('mkdir', ['-p', bookDir])
-  writeFileSync(join(bookDir, 'book.json'), bookJson(paragraphs))
+  writeFileSync(join(bookDir, 'book.json'), bookJson(paragraphs, heading))
   const out = join(dir, 'out')
   const run = spawnSync(
     process.execPath,
@@ -104,6 +111,43 @@ describe('the e-book and the house font', () => {
     expect(chapter).toContain(
       'A made-up Nirvā<span class="lvh">ṇ</span>a and a typed ' +
         'Chandrama<span class="lvh">n\u0323</span>am, in plain words.'
+    )
+  })
+
+  it('leaves a Sanskrit letter in a bold, italic or bold italic run, or a heading, to the reader', () => {
+    // The owner's second ruling of 12 December 2026: the house font is
+    // upright and regular only, so in a bold or italic run the letter is left
+    // to the reader's face, which may have the weight or the slant. A letter
+    // typed with its mark is still set in the house font.
+    const files = epubOf(
+      [{ text: 'Kaṇra kaṇra kaṇra kan\u0323ra and kaṇra.', strong: [0, 2, 3], emphasis: [1, 2] }],
+      'Of Nirvāṇa'
+    )
+    const chapter = [...files.entries()].find(([n]) => /c001\.xhtml$/u.test(n))![1].toString()
+    expect(chapter).toContain('<h2>Of Nirvāṇa</h2>')
+    expect(chapter).toContain(
+      '<b>Kaṇra</b> <i>kaṇra</i> <i><b>kaṇra</b></i> ' +
+        '<b>ka<span class="lvh">n\u0323</span>ra</b> and ka<span class="lvh">ṇ</span>ra.'
+    )
+    expect(files.has('OEBPS/fonts/LibriVetusHouse-Regular.ttf')).toBe(true)
+  })
+
+  it('reads the style of each stretch from the elements open round it', () => {
+    const marked = (xhtml: string) => markHouseSigns(xhtml).xhtml
+    expect(marked('<p>ṇ <b>ṇ</b> ṇ <em>ṇ</em> <strong class="x">ṇ</strong> ṇ</p>')).toBe(
+      '<p><span class="lvh">ṇ</span> <b>ṇ</b> <span class="lvh">ṇ</span> <em>ṇ</em> ' +
+        '<strong class="x">ṇ</strong> <span class="lvh">ṇ</span></p>'
+    )
+    expect(marked('<h2 id="a">ṇ</h2><table><tr><th>ṇ</th><td>ṇ</td></tr></table>')).toBe(
+      '<h2 id="a">ṇ</h2><table><tr><th>ṇ</th><td><span class="lvh">ṇ</span></td></tr></table>'
+    )
+    // Tags that only begin like one of them, and an empty one, change nothing.
+    expect(marked('<body><img src="x" alt="ṇ"/><br/><hr/><i/>ṇ</body>')).toBe(
+      '<body><img src="x" alt="ṇ"/><br/><hr/><i/><span class="lvh">ṇ</span></body>'
+    )
+    // A typed pair and a sign keep the house font in a bold run.
+    expect(marked('<b>n\u0323 △ ṇ</b>')).toBe(
+      '<b><span class="lvh">n\u0323</span> <span class="lvh">△</span> ṇ</b>'
     )
   })
 
