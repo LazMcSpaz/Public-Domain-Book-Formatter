@@ -52,6 +52,7 @@ import {
   type Footnote
 } from '@core/assemble'
 import { withSynopsisTexts } from './synopsis-text'
+import { printedSectionTitle } from './sections'
 import type {
   BareMark,
   BookBlock,
@@ -882,7 +883,7 @@ export function applyEdits(doc: BookDocument, edits: readonly BookEdit[]): BookD
     .map((section) => ({
       id: section.sectionId,
       placement: section.placement,
-      title: section.title.trim() || 'Introduction',
+      title: printedSectionTitle(section.title),
       ...(section.label?.trim() ? { label: section.label.trim() } : {}),
       blocks: paragraphsOf(section.text, section.sectionId)
     }))
@@ -1228,6 +1229,16 @@ export function withEdit(edits: readonly BookEdit[], edit: BookEdit): BookEdit[]
     edit.kind === 'place' ||
     edit.kind === 'bare-mark'
   if (!collapsible) return [...edits, edit]
+
+  // A division the editor wrote keeps its place. The sections print in the
+  // order their edits stand in this list, so moving an amended one to the end
+  // put an introduction after the edition note that had followed it.
+  if (edit.kind === 'section') {
+    const at = edits.findIndex((e) => sameTarget(e, edit))
+    if (at !== -1) {
+      return edits.flatMap((e, i) => (i === at ? [edit] : sameTarget(e, edit) ? [] : [e]))
+    }
+  }
 
   const target = editTarget(edit)
   const kept = edits.filter((e) => e.kind !== edit.kind || editTarget(e) !== target)

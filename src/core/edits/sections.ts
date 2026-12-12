@@ -1,0 +1,203 @@
+/**
+ * The divisions the editor writes: an introduction, an edition note, an
+ * afterword, a glossary.
+ *
+ * Each is one `section` edit (see `BookEdit` in `./book-edits`). Two doors
+ * make one: the app's galley ("Edit the book"), which adds a fresh, empty
+ * division for the editor to type into, and the driver's `section add`, which
+ * lands a whole approved piece from a file. Both build the record here, with
+ * `newSection`, so the two cannot come to write different edits.
+ *
+ * **The order of the sections in the edit list is the order they print in**,
+ * front matter and back matter each (`applyEdits` keeps them in the order it
+ * first meets them). So a section is placed by where its edit stands in the
+ * list, and `withEdit` keeps a section where it stands when its text or title
+ * changes.
+ */
+import type { BookEdit } from './book-edits'
+
+export type SectionEdit = BookEdit & { kind: 'section' }
+export type SectionPlacement = SectionEdit['placement']
+
+/** What a fresh division is called in the galley until the editor names it. */
+const FRESH_TITLE: Record<SectionPlacement, string> = {
+  front: 'Introduction',
+  back: 'Afterword'
+}
+
+/**
+ * A new id for an edit the editor makes: the prefix, then the clock, then a
+ * little chance. Minted from the clock so an id is never reused after one is
+ * removed.
+ */
+export function mintEditId(prefix: string): string {
+  return `${prefix}${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`
+}
+
+/**
+ * A division as the galley makes it: named for where it stands, empty, with an
+ * id of its own. `given` fills in what the caller already has.
+ */
+export function newSection(
+  placement: SectionPlacement,
+  given: { sectionId?: string; title?: string; text?: string } = {}
+): SectionEdit {
+  return {
+    kind: 'section',
+    sectionId: given.sectionId ?? mintEditId('sec'),
+    placement,
+    title: given.title ?? FRESH_TITLE[placement],
+    text: given.text ?? ''
+  }
+}
+
+/** The title a section prints under: an untitled one is an introduction. */
+export function printedSectionTitle(title: string): string {
+  return title.trim() || 'Introduction'
+}
+
+/**
+ * A file's text as a section holds it: exactly as written, paragraphs at its
+ * blank lines, with only the line endings after the last word taken off (an
+ * editor ends every file with one). `applyEdits` splits the paragraphs.
+ */
+export function sectionText(fileText: string): string {
+  return fileText.replace(/[\r\n]+$/u, '')
+}
+
+/** Every section edit, in the order they stand in the list. */
+export function sectionsOf(edits: readonly BookEdit[]): SectionEdit[] {
+  return edits.filter((e): e is SectionEdit => e.kind === 'section')
+}
+
+/**
+ * Where a new section goes: last in the front matter or the back matter, or
+ * just before or after a section already there (taking its placement).
+ */
+export type SectionPlace =
+  | { kind: 'front' }
+  | { kind: 'back' }
+  | { kind: 'before'; sectionId: string }
+  | { kind: 'after'; sectionId: string }
+
+export interface SectionRequest {
+  title: string
+  text: string
+  place: SectionPlace
+  /** Named by the caller, so it can be amended by name; minted when absent. */
+  sectionId?: string
+}
+
+export type SectionAdded =
+  | {
+      ok: true
+      edits: BookEdit[]
+      section: SectionEdit
+      /** The titles of the sections in its placement, in the order they print. */
+      order: string[]
+    }
+  | {
+      ok: false
+      why: string
+      /** The section already there that this one would have repeated. */
+      existing?: string
+    }
+
+/** Letters, figures and hyphens, starting with a letter: an id is part of every block id it makes. */
+const SECTION_ID = /^[A-Za-z][A-Za-z0-9-]*$/u
+
+/** Titles compared as a reader sees them: case and spacing aside. */
+const sameTitle = (a: string, b: string): boolean =>
+  printedSectionTitle(a).replace(/\s+/gu, ' ').toLowerCase() ===
+  printedSectionTitle(b).replace(/\s+/gu, ' ').toLowerCase()
+
+/**
+ * A whole section added to the edit list, in its place.
+ *
+ * Refuses, saying why, a title or text with no words, an id that is not one or
+ * is taken, a place naming a section the book does not have, and a section
+ * that repeats one already there (the same title in the same matter): run
+ * twice, it must not make two.
+ */
+export function addSection(edits: readonly BookEdit[], request: SectionRequest): SectionAdded {
+  const title = request.title.trim()
+  if (!title) return { ok: false, why: 'A section needs a title.' }
+  if (!request.text.trim()) {
+    return { ok: false, why: 'The text is empty. A section with no words does not print.' }
+  }
+
+  const sections = sectionsOf(edits)
+  const list = (): string => sections.map((s) => `\`${s.sectionId}\``).join(', ') || 'none'
+
+  if (request.sectionId !== undefined) {
+    if (!SECTION_ID.test(request.sectionId)) {
+      return {
+        ok: false,
+        why: `\`${request.sectionId}\` cannot name a section: use letters, figures and hyphens, starting with a letter.`
+      }
+    }
+    const taken = sections.find((s) => s.sectionId === request.sectionId)
+    if (taken) {
+      return {
+        ok: false,
+        why: `There is already a section \`${taken.sectionId}\`, "${printedSectionTitle(taken.title)}".`,
+        existing: taken.sectionId
+      }
+    }
+  }
+
+  let placement: SectionPlacement
+  let at: number
+  if (request.place.kind === 'front' || request.place.kind === 'back') {
+    placement = request.place.kind
+    at = edits.length
+  } else {
+    const anchorId = request.place.sectionId
+    const anchor = edits.findIndex((e) => e.kind === 'section' && e.sectionId === anchorId)
+    if (anchor === -1) {
+      return {
+        ok: false,
+        why: `No section \`${anchorId}\` to go ${request.place.kind}. The sections are: ${list()}.`
+      }
+    }
+    placement = (edits[anchor] as SectionEdit).placement
+    at = request.place.kind === 'before' ? anchor : anchor + 1
+  }
+
+  const twin = sections.find((s) => s.placement === placement && sameTitle(s.title, title))
+  if (twin) {
+    return {
+      ok: false,
+      why:
+        `There is already a ${placement} section "${printedSectionTitle(twin.title)}" ` +
+        `(\`${twin.sectionId}\`).`,
+      existing: twin.sectionId
+    }
+  }
+
+  const section = newSection(placement, {
+    ...(request.sectionId !== undefined ? { sectionId: request.sectionId } : {}),
+    title,
+    text: request.text
+  })
+  const next = [...edits.slice(0, at), section, ...edits.slice(at)]
+  return {
+    ok: true,
+    edits: next,
+    section,
+    order: printOrder(next, placement)
+  }
+}
+
+/**
+ * The titles of the sections one matter prints, in order: as `applyEdits`
+ * reads the list, a section stands where its id is first met and says what
+ * its last edit says, and one with no words is left out.
+ */
+export function printOrder(edits: readonly BookEdit[], placement: SectionPlacement): string[] {
+  const byId = new Map<string, SectionEdit>()
+  for (const section of sectionsOf(edits)) byId.set(section.sectionId, section)
+  return [...byId.values()]
+    .filter((s) => s.placement === placement && s.text.trim().length > 0)
+    .map((s) => printedSectionTitle(s.title))
+}

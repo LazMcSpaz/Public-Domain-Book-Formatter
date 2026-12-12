@@ -24,6 +24,7 @@ import {
   blockOf,
   correctsTheBook,
   countEdited,
+  newSection,
   nextFlaggedPage,
   proofSheet,
   withEdit,
@@ -821,16 +822,4 @@ export function ProofSheet({
       </div>
     </div>
   )
-}
-
-/** A fresh division, named so the editor can see what it will be called. */
-function newSection(placement: 'front' | 'back'): BookEdit {
-  return {
-    kind: 'section',
-    // Minted from the clock so an id is never reused after one is removed.
-    sectionId: `sec${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`,
-    placement,
-    title: placement === 'front' ? 'Introduction' : 'Afterword',
-    text: ''
-  }
 }

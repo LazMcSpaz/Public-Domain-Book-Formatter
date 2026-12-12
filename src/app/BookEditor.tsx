@@ -37,6 +37,8 @@ import {
   markupOfNodes,
   memosOf,
   clearMemo,
+  mintEditId,
+  newSection,
   sweepText,
   synopsesOf,
   withEdit,
@@ -138,9 +140,6 @@ const ordinal = (n: number): string => {
   const names = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth']
   return names[n - 1] ?? `${n}th`
 }
-
-const mintId = (prefix: string): string =>
-  `${prefix}${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`
 
 /**
  * One of the book's own footnotes, editable where it is read.
@@ -551,18 +550,13 @@ export function BookEditor({
     setFind((f) => ({ ...f, cursor: -1, replaced: total }))
   }
 
-  /** A fresh division, ready to be written into right here. */
+  /**
+   * A fresh division, ready to be written into right here: core's
+   * `newSection`, the record the driver's `section add` builds too, last in
+   * its matter.
+   */
   const addSection = (placement: 'front' | 'back'): void => {
-    onChange([
-      ...edits,
-      {
-        kind: 'section',
-        sectionId: mintId('sec'),
-        placement,
-        title: placement === 'front' ? 'Introduction' : 'Afterword',
-        text: ''
-      }
-    ])
+    onChange([...edits, newSection(placement)])
   }
 
   const renameSection = (sectionId: string, title: string): void => {
@@ -742,7 +736,7 @@ export function BookEditor({
       {
         kind: 'memo',
         // Minted from the clock so an id is never reused after one is cleared.
-        memoId: mintId('mm'),
+        memoId: mintEditId('mm'),
         blockId: passage.id,
         at,
         text: ''
@@ -753,7 +747,10 @@ export function BookEditor({
   const addFootnote = (passage: Passage): void => {
     const root = editableRef.current
     const at = root ? caretOffset(root) : 0
-    onChange([...edits, { kind: 'note', noteId: mintId('ed'), blockId: passage.id, at, text: '' }])
+    onChange([
+      ...edits,
+      { kind: 'note', noteId: mintEditId('ed'), blockId: passage.id, at, text: '' }
+    ])
   }
 
   // Seed the editable when a passage opens, and put the caret where the click
