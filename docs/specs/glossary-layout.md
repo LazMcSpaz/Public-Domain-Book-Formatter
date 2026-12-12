@@ -4,7 +4,7 @@ Built on the managing editor's brief of 12 December 2026, from the checker's fin
 
 ## What it does (plain English, for the owner)
 
-**Hebrew reads right to left.** The table under "Tetraktys" printed each Hebrew word backwards, its first letter at the left. It was never right in the printed file: the 13 November fix turned each Hebrew word round, and the program that writes the PDF turns a Hebrew word round as well, so the two turns cancelled out. Only the engine's own text was tested, never the PDF, so nobody saw it. The engine now leaves the word as it is read, and the PDF prints it right to left. The column of Hebrew is also lined up on its right, where each word begins, as the 1892 page sets it. This is a fix, not a setting: none of the books on sale has any Hebrew.
+**Hebrew reads right to left.** The table under "Tetraktys" printed each Hebrew word backwards, its first letter at the left. It was never right in the printed file: the 13 November fix turned each Hebrew word round, and the program that writes the PDF turns a Hebrew word round as well, so the two turns cancelled out. Only the engine's own text was tested, never the PDF, so nobody saw it. The engine now leaves the word as it is read, and the PDF prints it right to left. The column of Hebrew is also lined up on its right, where each word begins, as the 1892 page sets it. This is a fix, not a setting: none of the five other books in the shelf's KDP listings has any Hebrew.
 
 **Two new settings for where a page ends.** Both are off unless a book's design turns them on, because each moves pages, and a book already printed must come out the same if it is exported again.
 
@@ -19,8 +19,18 @@ The two settings are turned on for the Glossary alone, through its design answer
 - On made-up books walked down the page a line at a time (`test/layout-keeps.test.ts`): without `floatPictures` some page ends more than five lines short before a picture, and with it the page fills and the picture heads the next page, never past a chapter opening; without `keepFirstLines` a three-line paragraph leaves its first line alone, and with it no first line and no last line stands alone, and a heading over the paragraph is never left at the foot.
 - Both settings are off in the default and every shipped look, a book's design answers turn them on, and the house look may name them (the same file).
 - Each test fails when its fault is put back.
-- The books on sale export byte for byte the same, dates aside, before and after.
+- The five other books in the shelf's KDP listings export byte for byte the same, dates aside, before and after.
 - **The owner tries it:** open the Glossary trial PDF the session names, and look at the table under "Tetraktys", the pages before the pictures, and the foot of each page.
+
+## Tried on the Glossary (12 December 2026)
+
+A copy of the book in a scratch folder, its design with the two settings added, proofed at 10 pt; the shelf was not touched.
+
+- **Pages:** 337, as before. All 30 pictures placed, none dropped; the one warning the small table under "U." has always given; nothing printed as a box.
+- **The Hebrew table** reads right to left, yod at the right of every row, the column lined up on the right as the scan has it (looked at on the page).
+- **Pages ending short before a picture:** 13 before (12, and the opening page of "C"), 2 after. The page before the last picture of "C" ends short because the chapter ends three lines after that picture's entry and the picture will not fit under them, so it takes the next page on its own. The page before the uræus ends two lines short because of the headword rule, not the picture: the three-line entry "Ur" goes whole to the next page.
+- **Headwords alone at the foot of a page:** 7 before (and one second paragraph's first line), none after. The price: nine pages end about two lines short where a three-line entry went whole to the next page.
+- **The five other books in the shelf's KDP listings** export byte for byte the same, dates aside, before and after.
 
 ## Modules touched
 
