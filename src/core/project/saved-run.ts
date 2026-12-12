@@ -78,12 +78,18 @@ import { parseShape, type BookShape } from '@core/provenance'
  * see it. Bumped although the field is optional, so an app that predates it
  * refuses the file rather than reading it, dropping the descriptions, and
  * writing it back without them on the next ruling from the tablet.
+ * v23 → v24 the `commentary` block kind: comment set in reduced type under the
+ * passage it comments on. Nothing in a v23 file changes, but an app that
+ * predates the kind drops every `retype` and `insert` edit naming it (an
+ * unknown block kind is dropped, never set), and its next full save would
+ * write the book back without them. Bumped, as v23 was, so that app refuses
+ * the file instead.
  * None of them damages an older run — each is a complete transcription that simply
  * has none of the newer thing on it yet — so all upgrade in place rather than
  * being refused. That distinction is the whole reason a migration exists
  * instead of a version check.
  */
-export const CURRENT_SCHEMA_VERSION = 23
+export const CURRENT_SCHEMA_VERSION = 24
 
 /** A page the model could not read at all. Mirrors the runner's `PageFailure`. */
 export interface SavedFailure {
