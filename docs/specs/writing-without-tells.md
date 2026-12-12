@@ -6,7 +6,7 @@ The owner asked for the integration on 12 December 2026, when he gave the team t
 
 You gave the team a writing method, the skill "writing-without-tells". It is now part of how every introduction, blurb, note and glossary entry is written:
 
-- **Your own reactions come first.** Every time you react to a piece of writing, for or against, the managing editor writes your words down exactly, with the passage and the date, in one file on the shelf, `voice/judgments.md`. Etsu reads it before planning anything.
+- **Your own reactions come first.** Every time you react to a piece of writing, for or against, the managing editor writes your words down exactly, with the passage and the date, in one file on the shelf, `voice/judgments.md`. Before Etsu plans an introduction or a blurb, the managing editor hands it the ones that bear on that piece, six at most, so that nobody reads the whole file every time.
 - **Nothing is drafted until there is something worth saying.** Before any prose, Etsu lists what it found that a reader would repeat to a friend (a fact nobody would guess, a named person and what happened to them, a thing you can see or hold, a place where the sources disagree, a sentence strong enough to quote). If it found none, it goes back to research instead of writing.
 - **The narrator has a stake.** Etsu decides what Etsu T. Dhent thinks people get wrong here, what he would insist on, and what he likes or distrusts, and lets at least one of those drive a paragraph.
 - **Three openings, then one.** For an introduction or a blurb, Etsu writes three different openings, by three different ways in, and picks one. Neighbouring books do not open the same way.
