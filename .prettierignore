@@ -7,3 +7,7 @@ test/fixtures/english-words.json
 public/patterns
 public/marks
 public/devices
+
+# The owner's writing skill, installed unchanged so he can replace the folder when he
+# updates it (docs/specs/writing-without-tells.md). Prettier would rewrite its Markdown.
+.claude/skills/writing-without-tells
