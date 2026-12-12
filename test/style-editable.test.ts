@@ -120,6 +120,9 @@ describe('answers fold back onto the profile', () => {
       runningHeadRise: 1.2,
       folioFromFootPt: 24.8,
       runningHeadTidy: true,
+      // Where a page ends (docs/specs/glossary-layout.md), off likewise.
+      floatPictures: true,
+      keepFirstLines: true,
       headingStyle: { ...base.headingStyle, smallCaps: true, centered: false },
       frontMatter: {
         titlePage: false,

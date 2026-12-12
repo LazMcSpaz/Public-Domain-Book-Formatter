@@ -483,6 +483,28 @@ export function styleQuestions(
       defaultValue: profile.avoidShortLastLines
     },
     {
+      id: 'floatPictures',
+      type: 'confirm',
+      prompt: 'Let the text run on past a picture that will not fit at the foot of a page?',
+      help:
+        'The page fills with the text that follows, and the picture opens the next page, ' +
+        'instead of the page ending short with white under the text. A picture moves one ' +
+        'page at most, never into the next chapter. It moves pages, so a book already ' +
+        'printed keeps it off.',
+      defaultValue: profile.floatPictures
+    },
+    {
+      id: 'keepFirstLines',
+      type: 'confirm',
+      prompt: 'Never leave the first line of a paragraph alone at the foot of a page?',
+      help:
+        'A paragraph of three lines with two free cannot keep both its first line off the ' +
+        'foot and its last line off the head of the next page; on, it goes whole to the ' +
+        'next page, and the page ends short. In a glossary it keeps a headword with its ' +
+        'entry. It moves pages, so a book already printed keeps it off.',
+      defaultValue: profile.keepFirstLines
+    },
+    {
       id: 'opticalMargins',
       type: 'confirm',
       prompt: 'Hang punctuation past the margin?',
@@ -635,6 +657,8 @@ export function applyStyleAnswers(profile: StyleProfile, answers: Answers): Styl
     runningHeadRise: pickNumber(answers, 'runningHeadRise', profile.runningHeadRise),
     folioFromFootPt: pickNumber(answers, 'folioFromFootPt', profile.folioFromFootPt),
     avoidShortLastLines: pickBool(answers, 'avoidShortLastLines', profile.avoidShortLastLines),
+    floatPictures: pickBool(answers, 'floatPictures', profile.floatPictures),
+    keepFirstLines: pickBool(answers, 'keepFirstLines', profile.keepFirstLines),
     runningHeadTidy: pickBool(answers, 'runningHeadTidy', profile.runningHeadTidy),
     ornaments: {
       chapterOpener: pickOrnament(answers, 'ornamentChapter', profile.ornaments.chapterOpener),

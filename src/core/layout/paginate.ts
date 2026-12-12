@@ -65,6 +65,13 @@ import {
 } from './furniture'
 import { proseBreaks, runtRule, type RuntRule } from './runts'
 import {
+  fitsInRest,
+  keepsFirstLines,
+  openingLinesOf,
+  picturesFloat,
+  withoutLoneFirstLine
+} from './keeps'
+import {
   shortenedHeadLog,
   topicShown,
   topicsAfterHeading,
@@ -377,6 +384,11 @@ interface Flowable {
   unbreakable?: boolean
   /** Take a page of its own, as a printed plate does. */
   ownPage?: boolean
+  /**
+   * A picture in the run of the text that waits for the next page when it
+   * will not fit in what is left of this one (`floatPictures`, `./keeps`).
+   */
+  floats?: boolean
   /**
    * Which part of the book the pages this opens belong to.
    *
@@ -1052,6 +1064,7 @@ function buildIllustrationFlowable(
     orphanControl: false,
     unbreakable: true,
     ownPage: isPlate,
+    ...(!isPlate && picturesFloat(ctx.profile) ? { floats: true } : {}),
     contentHeightPt: heightPt + captionSlots * ctx.leading
   }
 }
@@ -2647,9 +2660,11 @@ function heldBoundary(flow: Flowable, placed: number, take: number, remaining: n
  * opens a page of its own cannot share this one, and asks for the one line it
  * always did.
  */
-function firstTakeOf(next: Flowable): number {
+function firstTakeOf(next: Flowable, keepFirst: boolean): number {
   if (next.startsChapter || next.ownPage) return 1
   if (next.unbreakable || next.keepWithNext) return Math.max(1, next.lines.length)
+  // A paragraph of three goes whole when its first line may not stand alone.
+  if (next.orphanControl && keepFirst) return openingLinesOf(next.lines.length)
   if (next.orphanControl && next.lines.length >= 2) return 2
   return 1
 }
@@ -3295,6 +3310,46 @@ export function layout(
     return true
   }
 
+  /**
+   * Pictures waiting for the next page (`floatPictures`, `./keeps`): each
+   * would not fit in what was left of the page it was reached on, so the
+   * text after it fills that page and the picture opens the next.
+   */
+  const waitingPictures: Flowable[] = []
+  const keepFirst = keepsFirstLines(profile)
+
+  /** The waiting pictures at the head of the page just opened, as many as fit. */
+  function setWaitingPictures(): void {
+    while (waitingPictures.length > 0) {
+      const picture = waitingPictures[0]!
+      if (slot > 0 && !fitsInRest(picture, slot, spacedAfter, bodySlotsFor(0))) return
+      if (slot > 0) slot += Math.max(0, picture.spaceBefore - spacedAfter)
+      if (picture.warning) warnings.push({ pageIndex: current().index, text: picture.warning })
+      if (current().kind === 'blank') current().kind = 'body'
+      picture.lines.forEach((line, k) => current().lines.push({ slot: slot + k, line }))
+      slot += picture.lines.length + picture.spaceAfter
+      spacedAfter = picture.spaceAfter
+      waitingPictures.shift()
+    }
+  }
+
+  /**
+   * Every waiting picture, before a chapter opens or the book ends: on the
+   * page after the one it would not fit on, so it never moves into the next
+   * chapter. False when a sample has run out of pages.
+   */
+  function flushWaitingPictures(): boolean {
+    while (waitingPictures.length > 0) {
+      if (bodyPageCount() >= maxBodyPages) return false
+      const was = flowSection
+      flowSection = waitingPictures[0]!.pageSection ?? 'body'
+      openBodyPage(false)
+      flowSection = was
+      setWaitingPictures()
+    }
+    return true
+  }
+
   for (let i = 0; i < flowables.length; i++) {
     const flow = flowables[i]!
     flowSection = flow.pageSection ?? 'body'
@@ -3308,6 +3363,26 @@ export function layout(
       continue
     }
 
+    // A picture that will not fit in what is left of the page waits for the
+    // next, and the text after it fills this one; so does one behind another
+    // waiting, to keep them in order (`floatPictures`).
+    if (
+      flow.floats &&
+      page !== null &&
+      current().lines.length > 0 &&
+      (waitingPictures.length > 0 ||
+        !fitsInRest(
+          flow,
+          slot,
+          spacedAfter,
+          bodySlotsFor(current().noteIds.reduce((n, id) => n + noteLinesOf(id), 0))
+        ))
+    ) {
+      waitingPictures.push(flow)
+      continue
+    }
+
+    if (flow.startsChapter && !flushWaitingPictures()) break
     if (flow.startsChapter && !flushFloating(ctx.profile.chaptersOpenRecto)) break
 
     if (flow.startsChapter || page === null) {
@@ -3364,8 +3439,9 @@ export function layout(
         if (bodyPageCount() >= maxBodyPages) break
         if (!flushFloating(false)) break
         openBodyPage(false)
+        setWaitingPictures()
         bodySlots = slotsPerPage
-        available = slotsPerPage
+        available = Math.max(0, slotsPerPage - slot)
       }
 
       const remaining = flow.lines.length - placed
@@ -3377,6 +3453,10 @@ export function layout(
         // A widow: the last line of a paragraph alone at the head of the next.
         else if (remaining - take === 1) take -= 1
       }
+      // Which can leave the first line alone after all, in a paragraph of
+      // three with two free: then it goes whole (`keepFirstLines`).
+      const keepsOpening = keepFirst && flow.orphanControl && current().lines.length > 0
+      if (keepsOpening) take = withoutLoneFirstLine(take, placed, remaining)
 
       // A heading with nothing under it is stranded; move it with its text.
       //
@@ -3389,7 +3469,7 @@ export function layout(
       // not yet reserved when the room was counted.
       if (flow.keepWithNext && take === remaining) {
         const next = flowables[i + 1]
-        const needed = next ? firstTakeOf(next) : 1
+        const needed = next ? firstTakeOf(next, keepFirst) : 1
         const gap = next ? Math.max(flow.spaceAfter, next.spaceBefore) : 0
         const claimed = new Set(current().noteIds)
         let noteLines = pageNoteLines
@@ -3443,8 +3523,9 @@ export function layout(
       }
       const noteLimited = allowed === 0 && beforeNotes > 0
       take = Math.min(take, allowed)
-      // The reservation can cut into a held run too.
+      // The reservation can cut into a held run too, or down to a first line.
       take = heldBoundary(flow, placed, take, remaining)
+      if (keepsOpening) take = withoutLoneFirstLine(take, placed, remaining)
 
       if (take <= 0) {
         // Never push an item off a page it is the only occupant of — that
@@ -3460,6 +3541,7 @@ export function layout(
           if (bodyPageCount() >= maxBodyPages) break
           if (!flushFloating(false)) break
           openBodyPage(false)
+          setWaitingPictures()
           continue
         }
       }
@@ -3561,9 +3643,10 @@ export function layout(
     slot += flow.spaceAfter
     spacedAfter = flow.spaceAfter
   }
-  // A plate still waiting when the book ends follows its last page. In a sample
-  // that ran out of pages it is reported as falling past the last one.
-  flushFloating(false)
+  // A plate still waiting when the book ends follows its last page, after any
+  // picture still waiting. In a sample that ran out of pages it is reported as
+  // falling past the last one.
+  if (flushWaitingPictures()) flushFloating(false)
 
   // --- page furniture and finishing --------------------------------------
 
