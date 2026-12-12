@@ -109,6 +109,8 @@ describe('section add: the file', () => {
     await expect(readSectionFile(file('blank.txt', ' \n\n\t\n'), 'blank.txt')).rejects.toThrow(
       /is empty/u
     )
-    await expect(readSectionFile(file('bom.txt', '\uFEFF\n'), 'bom.txt')).rejects.toThrow(/is empty/u)
+    await expect(readSectionFile(file('bom.txt', '\uFEFF\n'), 'bom.txt')).rejects.toThrow(
+      /is empty/u
+    )
   })
 })
