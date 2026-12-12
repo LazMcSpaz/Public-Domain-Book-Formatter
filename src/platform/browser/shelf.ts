@@ -91,6 +91,7 @@
 import {
   aboutPath,
   bookPath,
+  cardText,
   queriesPath,
   rulingsPath,
   imagePath,
@@ -447,7 +448,7 @@ export async function pushBook(
   await putFile(
     config,
     aboutPath(key, dir),
-    toBase64(new TextEncoder().encode(JSON.stringify(about, null, 2))),
+    toBase64(new TextEncoder().encode(cardText(about))),
     message
   )
 

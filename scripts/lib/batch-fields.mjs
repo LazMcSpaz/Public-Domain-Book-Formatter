@@ -53,6 +53,7 @@ export const BLOCK_KINDS = [
   'paragraph',
   'heading',
   'blockquote',
+  'commentary',
   'verse',
   'epigraph',
   'caption',

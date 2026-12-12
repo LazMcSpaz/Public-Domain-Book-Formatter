@@ -248,6 +248,12 @@ const LIST_INDENT_EMS = 2.4
 const LIST_HANG_EMS = 1.4
 
 /**
+ * Running prose: hyphenated, kept from ending on a scrap (`proseBreaks`), and
+ * built round a figure set into it.
+ */
+const PROSE_FLOW: ReadonlySet<string> = new Set(['paragraph', 'blockquote', 'commentary'])
+
+/**
  * A table is set a little smaller than the body it interrupts.
  *
  * Not for the sake of fitting — the columns are measured and fitted either way
@@ -569,6 +575,16 @@ function blockStyle(block: BookBlock, profile: StyleProfile): BlockStyle {
         firstLineIndentEms: 0,
         spaceBefore: 1,
         spaceAfter: 1
+      }
+    // Reduced type, full measure, no indent: the commentary under a passage,
+    // set apart by its size rather than by a margin.
+    case 'commentary':
+      return {
+        ...base,
+        scale: 0.85,
+        firstLineIndentEms: 0,
+        spaceBefore: 0.5,
+        spaceAfter: 0.5
       }
     case 'verse':
       return {
@@ -1544,7 +1560,7 @@ function buildFlowable(block: BookBlock, ctx: BuildContext, opts: FlowableOption
   // A paragraph with a figure in it or beside it is built round the figure.
   // The drop capital gives way: both change the measure of the opening lines,
   // and a paragraph that has an engraving set into it has its ornament already.
-  if (opts.figure && (block.kind === 'paragraph' || block.kind === 'blockquote')) {
+  if (opts.figure && PROSE_FLOW.has(block.kind)) {
     return withBlockId(
       block.id,
       buildFigureFlowable(block, text, opts.figure, {
@@ -1597,7 +1613,7 @@ function buildFlowable(block: BookBlock, ctx: BuildContext, opts: FlowableOption
       alignment: opts.alignment ?? style.alignment,
       firstLineIndentPt: firstIndent,
       ...(attachments.length > 0 ? { attachments } : {}),
-      ...(block.kind === 'paragraph' || block.kind === 'blockquote' ? proseBreaks(ctx) : {}),
+      ...(PROSE_FLOW.has(block.kind) ? proseBreaks(ctx) : {}),
       ...(spans.length > 0 ? { spans } : {})
     })
     // A chapter opener may carry a flourish under its title. It belongs to the
@@ -1894,7 +1910,7 @@ function buildFigureFlowable(
   }
   const { ctx, font, sizePt, indentLeft, measure } = p
   const optical = ctx.profile.opticalMargins ? ctx.measurer : undefined
-  const breaks = block.kind === 'paragraph' || block.kind === 'blockquote' ? proseBreaks(ctx) : {}
+  const breaks = PROSE_FLOW.has(block.kind) ? proseBreaks(ctx) : {}
 
   const ratio =
     figure.sourceWidth > 0 && figure.sourceHeight > 0 ? figure.sourceHeight / figure.sourceWidth : 1

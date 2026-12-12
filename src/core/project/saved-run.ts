@@ -24,7 +24,12 @@
  */
 import { BLOCK_KINDS, type PageTranscription } from '@core/transcribe'
 import { HIGHLIGHT_TAGS, isHighlightTag, type BookEdit } from '@core/edits'
-import { normalizeMarkup, settleBlockParts } from '@core/transcribe'
+import {
+  currentKindName,
+  normalizeMarkup,
+  settleBlockParts,
+  withCurrentKind
+} from '@core/transcribe'
 import type { ImageEditOp } from '@core/model'
 import type { IllustrationPlacement } from '@core/assemble'
 import { FOOTINGS, type Fact } from '@core/harvest'
@@ -73,12 +78,18 @@ import { parseShape, type BookShape } from '@core/provenance'
  * see it. Bumped although the field is optional, so an app that predates it
  * refuses the file rather than reading it, dropping the descriptions, and
  * writing it back without them on the next ruling from the tablet.
+ * v23 → v24 the `commentary` block kind: comment set in reduced type under the
+ * passage it comments on. Nothing in a v23 file changes, but an app that
+ * predates the kind drops every `retype` and `insert` edit naming it (an
+ * unknown block kind is dropped, never set), and its next full save would
+ * write the book back without them. Bumped, as v23 was, so that app refuses
+ * the file instead.
  * None of them damages an older run — each is a complete transcription that simply
  * has none of the newer thing on it yet — so all upgrade in place rather than
  * being refused. That distinction is the whole reason a migration exists
  * instead of a version check.
  */
-export const CURRENT_SCHEMA_VERSION = 23
+export const CURRENT_SCHEMA_VERSION = 24
 
 /** A page the model could not read at all. Mirrors the runner's `PageFailure`. */
 export interface SavedFailure {
@@ -471,7 +482,9 @@ export function migrateSavedRun(raw: unknown): SavedRun {
       // its text, since nothing else will check a stored record's offsets: a
       // malformed one is dropped and one on a word that is not there goes,
       // rather than reaching the engine. A block with none is untouched.
-      blocks: page.blocks.map((b) => settleBlockParts(normalizeMarkup(b)))
+      // And under the kind it is read as today: a block first stored as
+      // `note` is commentary (`withCurrentKind`), and the next save says so.
+      blocks: page.blocks.map((b) => settleBlockParts(normalizeMarkup(withCurrentKind(b))))
     })),
     failures: rawFailures.filter(isObject).map((f) => ({
       pageIndex: num(f['pageIndex'], 0),
@@ -686,8 +699,10 @@ export function parseEdits(raw: unknown): BookEdit[] {
       case 'retype': {
         // Checked against the real list rather than merely being a string: an
         // unknown kind would reach the layout engine's style table and be set
-        // as whatever its fallback happens to be.
-        const blockKind = BLOCK_KINDS.find((k) => k === value['blockKind'])
+        // as whatever its fallback happens to be. Read under today's name, so
+        // a retype to `note` made before the rename is kept as commentary
+        // (`currentKindName`), not dropped.
+        const blockKind = BLOCK_KINDS.find((k) => k === currentKindName(value['blockKind']))
         if (blockId && blockKind) {
           const level = value['level']
           out.push({
@@ -705,10 +720,11 @@ export function parseEdits(raw: unknown): BookEdit[] {
       case 'insert': {
         // Same care as `retype`: the block kind is checked against the real
         // list, because an unknown one reaches the layout engine's style table
-        // and is set as whatever its fallback happens to be.
+        // and is set as whatever its fallback happens to be; and under today's
+        // name, as `retype`'s is.
         const insertId = str(value['insertId'], '')
         const after = value['afterBlockId']
-        const blockKind = BLOCK_KINDS.find((k) => k === value['blockKind'])
+        const blockKind = BLOCK_KINDS.find((k) => k === currentKindName(value['blockKind']))
         if (
           insertId &&
           blockKind &&

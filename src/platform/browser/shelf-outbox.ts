@@ -43,6 +43,8 @@
 import {
   aboutPath,
   bookPath,
+  cardText,
+  catalogueCard,
   foldIntoBookText,
   landedRulings,
   rulingsMissingFrom,
@@ -57,7 +59,6 @@ import { toBase64, type BookFile } from '@core/project'
 import { getBytes, putFile, putWithSha, shaOf, shelfDirFor } from './shelf'
 import { clearQueued, outboxFor } from './run-store'
 import { landedFor, rememberLanded } from './landed'
-import { catalogueCard } from './shelf-save'
 import { attempt, blobSha, ShelfStepError, type ShelfFailure } from './shelf-attempt'
 import {
   SAVED_ELSEWHERE,
@@ -315,7 +316,7 @@ async function writeCard(
     await putFile(
       config,
       aboutPath(bookKey, dir),
-      toBase64(new TextEncoder().encode(JSON.stringify(card, null, 2))),
+      toBase64(new TextEncoder().encode(cardText(card))),
       commitMessageFor(folded.merged.applied)
     )
   } catch {

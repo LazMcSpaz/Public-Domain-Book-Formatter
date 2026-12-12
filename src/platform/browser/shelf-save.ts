@@ -20,7 +20,7 @@
  *
  * Browser-only.
  */
-import { bookPath, scanRefusal, type ShelfAbout, type ShelfConfig } from '@core/sync'
+import { bookPath, catalogueCard, scanRefusal, type ShelfConfig } from '@core/sync'
 import {
   keptFromShelf,
   parseBookFile,
@@ -117,33 +117,6 @@ export function editorialSheets(run: SavedRun): {
     ...(raised.length > 0 ? { queries: queriesMarkdown(book, raised, rulings) } : {}),
     ...(rulings.length > 0 ? { rulings: rulingsMarkdown(book, rulings) } : {}),
     ...(proposals.length > 0 ? { proposals: proposalsMarkdown(book, proposals) } : {})
-  }
-}
-
-/**
- * The few hundred bytes the intake screen reads instead of the whole book.
- *
- * Built from the book file rather than from the run, and parsed back out of the
- * serialized JSON on the way — so a card can never describe a book file that
- * would not load. One function because the card is a convention: a shelf whose
- * cards were written two ways would list the same book differently depending on
- * which door it went up through.
- */
-export function catalogueCard(key: string, json: string, scanPath: string | null): ShelfAbout {
-  const summary = summarizeBookFile(parseBookFile(json))
-  return {
-    key,
-    fileName: summary.fileName,
-    savedAt: new Date().toISOString(),
-    pageCount: summary.pageCount,
-    notes: summary.notes,
-    corrections: summary.corrections,
-    marked: summary.marked,
-    facts: summary.facts,
-    complete: summary.complete,
-    read: summary.read,
-    queries: summary.queries,
-    scanPath
   }
 }
 

@@ -466,6 +466,8 @@ Then the materials tools: the scout searches and downloads from the libraries' o
 - the weekly backup to the owner's E: drive, set up from a session on his computer;
 - monthly checkups;
 
+**The Art of War chat's tools** (sent 30 November 2026, merged 12 December 2026; spec [specs/art-of-war-tools.md](specs/art-of-war-tools.md); two reviews; all 28 shelf books byte for byte the same): Windows file names, the `boxsheets` verb, `second --boxes`, a `commentary` block kind (sent as `note`, renamed because `note` is the editor's footnote edit; book file schema 24), and every door writing a book's card through core's `catalogueCard` and `cardText`. Follow-ups: the Art of War book's Chinese characters print as boxes (a font question); the initials stop-list and the share rule in the prose check are judgement calls to revisit with use.
+
 **Faults found while making books** (reported by the KDP chat, 29 November 2026):
 
 - Layout, blocking _The Theosophical Glossary_ at 10 pt: the Hebrew table under "Tetraktys" is set left to right where the scan has it right to left (the checker calls it a regression); thirteen pages end short before a plate, two of them half empty; seven headwords are stranded at the foot of a page.

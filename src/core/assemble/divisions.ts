@@ -46,7 +46,7 @@ import { deriveChapters, headingRunEnd, type BookBlock, type ChapterEntry } from
 export const DESCRIPTIVE_SHARE = 0.5
 
 /** Blocks a reader reads as the chapter's text, as against its headings and the matter round them. */
-const TEXT_KINDS = new Set(['paragraph', 'blockquote', 'verse', 'list-item', 'table'])
+const TEXT_KINDS = new Set(['paragraph', 'blockquote', 'commentary', 'verse', 'list-item', 'table'])
 
 /** Blocks that may stand between a chapter's title and a list of its topics. */
 const QUOTATION_KINDS = new Set(['epigraph', 'blockquote', 'verse'])

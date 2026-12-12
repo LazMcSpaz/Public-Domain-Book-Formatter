@@ -142,7 +142,7 @@ const PAUSE = {
 // book came back "nothing knows how to read a blockquote". No book had one
 // until *Uncommon Therapy*, whose case reports are all set as quotations —
 // 71 blocks, ten thousand words, reported unread and counted in nothing.
-const PROSE = new Set(['paragraph', 'blockquote', 'list-item', 'caption'])
+const PROSE = new Set(['paragraph', 'blockquote', 'commentary', 'list-item', 'caption'])
 
 /**
  * The chapters a listener counts, which are the level-1 openings.
