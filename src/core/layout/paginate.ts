@@ -67,6 +67,7 @@ import { proseBreaks, runtRule, type RuntRule } from './runts'
 import {
   fitsInRest,
   keepsFirstLines,
+  mayWait,
   openingLinesOf,
   picturesFloat,
   withoutLoneFirstLine
@@ -3327,8 +3328,8 @@ export function layout(
    * instead — which is how _Lost Keys_' Emerald Tablet came out, with "illustrated
    * on the opposite page" on a page facing nothing.
    */
-  function flushFloating(facingRecto: boolean, before = Infinity): boolean {
-    while (floating.length > 0 && (reachedAt.get(floating[0]!) ?? -1) < before) {
+  function flushFloating(facingRecto: boolean): boolean {
+    while (floating.length > 0) {
       if (facingRecto && floating.length === 1 && pages.length % 2 === 0) {
         if (bodyPageCount() >= maxBodyPages) return false
         openBodyPage(false)
@@ -3341,54 +3342,43 @@ export function layout(
   }
 
   /**
-   * Pictures waiting for the next page (`floatPictures`, `./keeps`): each
-   * would not fit in what was left of the page it was reached on, so the
-   * text after it fills that page and the picture opens the next.
+   * The picture waiting for the next page (`floatPictures`, `./keeps`): it
+   * would not fit in what was left of the page it was reached on, so the text
+   * after it fills that page and it heads the next. One waits at a time, and
+   * only while no plate waits for its leaf, so it lands one page from its
+   * place in the text: `mayWait` lets it wait only where nothing else would
+   * need that page first.
    */
-  const waitingPictures: Flowable[] = []
+  let waitingPicture: Flowable | null = null
   const keepFirst = keepsFirstLines(profile)
-  /**
-   * Where each waiting plate and picture was reached in the flow, so the two
-   * kinds come out in the order the text reached them: a plate reached before
-   * the first waiting picture takes its leaf first, and one reached after it
-   * waits for the page the picture heads to end.
-   */
-  const reachedAt = new Map<Flowable, number>()
-  /** Plates reached before the first waiting picture; every plate when none waits. */
-  const platesFirst = (): number => {
-    const first = waitingPictures[0]
-    return first ? (reachedAt.get(first) ?? Infinity) : Infinity
-  }
 
-  /** The waiting pictures at the head of the page just opened, as many as fit. */
-  function setWaitingPictures(): void {
-    while (waitingPictures.length > 0) {
-      const picture = waitingPictures[0]!
-      if (slot > 0 && !fitsInRest(picture, slot, spacedAfter, bodySlotsFor(0))) return
-      if (slot > 0) slot += Math.max(0, picture.spaceBefore - spacedAfter)
-      if (picture.warning) warnings.push({ pageIndex: current().index, text: picture.warning })
-      if (current().kind === 'blank') current().kind = 'body'
-      picture.lines.forEach((line, k) => current().lines.push({ slot: slot + k, line }))
-      slot += picture.lines.length + picture.spaceAfter
-      spacedAfter = picture.spaceAfter
-      waitingPictures.shift()
-    }
+  /** The waiting picture at the head of the page just opened. */
+  function setWaitingPicture(): void {
+    const picture = waitingPicture
+    if (picture === null) return
+    waitingPicture = null
+    if (picture.warning) warnings.push({ pageIndex: current().index, text: picture.warning })
+    if (current().kind === 'blank') current().kind = 'body'
+    picture.lines.forEach((line, k) => current().lines.push({ slot: slot + k, line }))
+    slot += picture.lines.length + picture.spaceAfter
+    spacedAfter = picture.spaceAfter
   }
 
   /**
-   * Every waiting picture, before a chapter opens or the book ends: on the
-   * page after the one it would not fit on, so it never moves into the next
-   * chapter. False when a sample has run out of pages.
+   * End the page here and set the waiting picture at the head of the next:
+   * before a chapter opens, so it never moves into the next chapter; when
+   * another picture or a plate is reached, as the page ends there with the
+   * setting off; and when the book ends. False when a sample has run out of
+   * pages.
    */
-  function flushWaitingPictures(): boolean {
-    while (waitingPictures.length > 0) {
-      if (bodyPageCount() >= maxBodyPages) return false
-      const was = flowSection
-      flowSection = waitingPictures[0]!.pageSection ?? 'body'
-      openBodyPage(false)
-      flowSection = was
-      setWaitingPictures()
-    }
+  function flushWaitingPicture(): boolean {
+    if (waitingPicture === null) return true
+    if (bodyPageCount() >= maxBodyPages) return false
+    const was = flowSection
+    flowSection = waitingPicture.pageSection ?? 'body'
+    openBodyPage(false)
+    flowSection = was
+    setWaitingPicture()
     return true
   }
 
@@ -3396,39 +3386,38 @@ export function layout(
     const flow = flowables[i]!
     flowSection = flow.pageSection ?? 'body'
 
+    // A picture or a plate reached while a picture waits ends the page there,
+    // as the page ends with the setting off, and the waiting picture heads the
+    // next (`floatPictures`). `mayWait` lets that happen only where what is
+    // reached fits under it.
+    if ((flow.ownPage || flow.floats) && !flushWaitingPicture()) break
+
     // A plate takes a leaf of its own. On a page already written on it waits
     // for that page to end (`floating`); so does one behind another waiting,
     // to keep them in order. Only a plate reached at the head of an empty
     // page is set where it stands.
     if (flow.ownPage && (floating.length > 0 || (page !== null && current().lines.length > 0))) {
       floating.push(flow)
-      reachedAt.set(flow, i)
       continue
     }
 
     // A picture that will not fit in what is left of the page waits for the
-    // next, and the text after it fills this one; so does one behind another
-    // waiting, to keep them in order (`floatPictures`).
-    if (
-      flow.floats &&
-      page !== null &&
-      current().lines.length > 0 &&
-      (waitingPictures.length > 0 ||
-        !fitsInRest(
-          flow,
-          slot,
-          spacedAfter,
-          bodySlotsFor(current().noteIds.reduce((n, id) => n + noteLinesOf(id), 0))
-        ))
-    ) {
-      waitingPictures.push(flow)
-      reachedAt.set(flow, i)
-      continue
+    // next, and the text after it fills this one (`floatPictures`): not while
+    // a plate waits for its leaf, and not where a plate, or a picture too tall
+    // to go under it, would come up on this page too (`mayWait`). Otherwise
+    // it is set as it is with the setting off.
+    if (flow.floats && floating.length === 0 && page !== null && current().lines.length > 0) {
+      const bodySlots = bodySlotsFor(current().noteIds.reduce((n, id) => n + noteLinesOf(id), 0))
+      if (
+        !fitsInRest(flow, slot, spacedAfter, bodySlots) &&
+        mayWait(flow, flowables, i + 1, bodySlots - slot, slotsPerPage)
+      ) {
+        waitingPicture = flow
+        continue
+      }
     }
 
-    if (flow.startsChapter && waitingPictures.length > 0) {
-      if (!flushFloating(false, platesFirst()) || !flushWaitingPictures()) break
-    }
+    if (flow.startsChapter && !flushWaitingPicture()) break
     if (flow.startsChapter && !flushFloating(ctx.profile.chaptersOpenRecto)) break
 
     if (flow.startsChapter || page === null) {
@@ -3483,9 +3472,9 @@ export function layout(
       let available = bodySlots - slot
       if (available <= 0) {
         if (bodyPageCount() >= maxBodyPages) break
-        if (!flushFloating(false, platesFirst())) break
+        if (!flushFloating(false)) break
         openBodyPage(false)
-        setWaitingPictures()
+        setWaitingPicture()
         bodySlots = slotsPerPage
         available = Math.max(0, slotsPerPage - slot)
       }
@@ -3585,9 +3574,9 @@ export function layout(
           take = noteLimited ? 1 : Math.min(available, remaining)
         } else {
           if (bodyPageCount() >= maxBodyPages) break
-          if (!flushFloating(false, platesFirst())) break
+          if (!flushFloating(false)) break
           openBodyPage(false)
-          setWaitingPictures()
+          setWaitingPicture()
           continue
         }
       }
@@ -3689,10 +3678,10 @@ export function layout(
     slot += flow.spaceAfter
     spacedAfter = flow.spaceAfter
   }
-  // A plate still waiting when the book ends follows its last page, in the
-  // order the text reached it beside any picture still waiting. In a sample
+  // A picture or plate still waiting when the book ends follows its last
+  // page (never both: a picture waits only while no plate does). In a sample
   // that ran out of pages it is reported as falling past the last one.
-  if (flushFloating(false, platesFirst()) && flushWaitingPictures()) flushFloating(false)
+  if (flushWaitingPicture()) flushFloating(false)
 
   // --- page furniture and finishing --------------------------------------
 

@@ -253,6 +253,190 @@ describe('floatPictures: the text runs on past a picture that will not fit', () 
   })
 })
 
+describe('floatPictures: pictures and plates reached close together', () => {
+  type Kind = 'picture' | 'plate'
+  /**
+   * A chapter of `n` one-line entries, then each of `kinds` in turn, anchored
+   * after an entry with `gap` more entries after it; then long prose, or a
+   * short paragraph and the next chapter. A picture is `height` pixels high
+   * in a source 600 wide, set three inches wide: 800 is over half the page,
+   * so two cannot share one; 300 is a quarter.
+   */
+  const series = (
+    n: number,
+    kinds: readonly Kind[],
+    gap: number,
+    heights: readonly number[],
+    tail: 'prose' | 'chapter'
+  ): BookDocument => {
+    const blocks: TranscribedBlock[] = [{ kind: 'heading', text: 'Of Entries', level: 1 }]
+    blocks.push(...register(n))
+    const illustrations: Illustration[] = []
+    kinds.forEach((kind, j) => {
+      illustrations.push({
+        id: `${kind}-${j}`,
+        pageIndex: -1,
+        sourceWidth: 600,
+        sourceHeight: heights[j % heights.length]!,
+        caption: 'An invented figure, drawn for this test.',
+        anchorAfterBlockId: `p0b${blocks.length - 1}`,
+        origin: 'supplied',
+        placement: { kind: kind === 'plate' ? 'plate' : 'inline', widthIn: 3 }
+      })
+      blocks.push(...register(gap, n + j * gap))
+    })
+    const pages = [{ pageIndex: 0, role: 'body' as const, uncertain: [], furniture: {}, blocks }]
+    if (tail === 'prose') blocks.push({ kind: 'paragraph', text: PROSE.repeat(12) })
+    else {
+      blocks.push({ kind: 'paragraph', text: PROSE })
+      pages.push({
+        pageIndex: 1,
+        role: 'body',
+        uncertain: [],
+        furniture: {},
+        blocks: [
+          { kind: 'heading', text: 'Of Other Entries', level: 1 },
+          { kind: 'paragraph', text: PROSE.repeat(6) }
+        ]
+      })
+    }
+    return { ...assembleBook(pages), illustrations }
+  }
+
+  /** The page each picture is drawn on, by its id. */
+  const pageOfPicture = (laid: LaidOutBook, id: string): number =>
+    laid.pages.findIndex((p) => images(p).some((i) => i.id === id))
+  /** The page the entry a picture is anchored after ends on: its place in the text. */
+  const pageOfEntry = (laid: LaidOutBook, k: number): number =>
+    laid.pages.findIndex((p) =>
+      bodyLines(p).some((l) => textOfLine(l) === `Entry ${k} of the register.`)
+    )
+  /** How many pages after its place in the text each picture is drawn. */
+  const moves = (laid: LaidOutBook, n: number, gap: number, ids: readonly string[]): number[] =>
+    ids.map((id, j) => pageOfPicture(laid, id) - pageOfEntry(laid, n - 1 + j * gap))
+
+  /** What the setting must keep, case by case: returns whether it moved anything. */
+  function walk(kinds: readonly Kind[], gap: number, heights: readonly number[]): number {
+    let floated = 0
+    for (const tail of ['prose', 'chapter'] as const) {
+      for (let n = 1; n <= 40; n++) {
+        const doc = series(n, kinds, gap, heights, tail)
+        const ids = doc.illustrations.map((i) => i.id)
+        const off = run(doc)
+        const on = run(doc, { floatPictures: true })
+        const label = `${kinds.join(',')} gap=${gap} heights=${heights.join(',')} ${tail} n=${n}`
+
+        // Every picture drawn, once; no word lost.
+        expect(on.imagesDropped, label).toEqual([])
+        const drawn = on.pages.flatMap((p) =>
+          [...images(p)].sort((a, b) => a.yPt - b.yPt).map((i) => i.id)
+        )
+        expect([...drawn].sort(), label).toEqual([...ids].sort())
+        expect(words(on), label).toEqual(words(off))
+        const was = moves(off, n, gap, ids)
+        const now = moves(on, n, gap, ids)
+
+        // In the order of the text, but for a picture that fits where it is
+        // reached, which goes before a plate still waiting for its leaf, as
+        // it does with the setting off.
+        ids.forEach((id, j) => {
+          for (const earlier of ids.slice(0, j)) {
+            if (drawn.indexOf(id) > drawn.indexOf(earlier)) continue
+            expect(
+              earlier.startsWith('plate') && now[j] === 0,
+              `${label}: ${id} before ${earlier}`
+            ).toBe(true)
+          }
+        })
+
+        for (const p of on.pages) {
+          for (const image of images(p)) {
+            // Inside the text block, never past its foot.
+            expect(image.yPt, label).toBeGreaterThanOrEqual(p.frame.yPt - 0.01)
+            expect(image.yPt + image.heightPt, label).toBeLessThanOrEqual(
+              p.frame.yPt + p.frame.heightPt + 0.01
+            )
+            // No line of text drawn over it: no baseline inside it, and none
+            // just below it whose letters reach up into it.
+            for (const line of bodyLines(p)) {
+              const top = line.baselinePt - BASE.bodyFontSize * 0.7
+              const over =
+                line.baselinePt > image.yPt + 0.01 && top < image.yPt + image.heightPt - 0.01
+              expect(over, `${label}: "${textOfLine(line)}" over ${image.id}`).toBe(false)
+            }
+          }
+        }
+
+        // One page from its place in the text at most, or as far as the
+        // setting off sends it when a plate takes a leaf first.
+        now.forEach((m, j) =>
+          expect(m, `${label} ${ids[j]}`).toBeLessThanOrEqual(Math.max(1, was[j]!))
+        )
+
+        // Never into the next chapter.
+        if (tail === 'chapter') {
+          const opens = on.pages.findIndex((p) => /other entries/iu.test(textOf(p)))
+          for (const id of ids) expect(pageOfPicture(on, id), label).toBeLessThan(opens)
+        }
+        if (on.pages.map(textOf).join() !== off.pages.map(textOf).join()) floated++
+      }
+    }
+    return floated
+  }
+
+  it('two pictures in a row: inside the text block, under no text, one page from their entries', () => {
+    let floated = 0
+    for (const gap of [1, 2, 15]) {
+      for (const heights of [
+        [800, 800],
+        [300, 300],
+        [800, 300]
+      ]) {
+        floated += walk(['picture', 'picture'], gap, heights)
+      }
+    }
+    expect(floated).toBeGreaterThan(20)
+  })
+
+  it('the second goes under the first when it fits, the page ending where it was reached', () => {
+    // Two entries apart, the second a quarter of a page: the first waits, the
+    // text runs on to the second, the page ends there, and both head the next.
+    let shared = 0
+    for (let n = 1; n <= 40; n++) {
+      const laid = run(series(n, ['picture', 'picture'], 2, [800, 300], 'prose'), {
+        floatPictures: true
+      })
+      const first = pageOfPicture(laid, 'picture-0')
+      if (first === pageOfPicture(laid, 'picture-1') && first === pageOfEntry(laid, n + 1) + 1) {
+        shared++
+        expect(textOf(laid.pages[first - 1]!), `n=${n}`).toContain(`Entry ${n + 1} of`)
+      }
+    }
+    expect(shared).toBeGreaterThan(3)
+  })
+
+  it('plate, picture, plate, picture: inside the text block, under no text, in order', () => {
+    let floated = 0
+    for (const gap of [2, 25]) {
+      for (const heights of [
+        [400, 400],
+        [800, 800]
+      ]) {
+        floated += walk(['plate', 'picture', 'plate', 'picture'], gap, heights)
+      }
+    }
+    expect(floated).toBeGreaterThan(5)
+  })
+
+  it('a picture with a plate a few lines after it: the same', () => {
+    // The plate would come up on the page the picture would wait on, and
+    // take the page after the one the picture heads: the picture does not wait.
+    let floated = 0
+    for (const gap of [1, 2, 5, 25]) floated += walk(['picture', 'plate'], gap, [400, 400])
+    expect(floated).toBeGreaterThan(5)
+  })
+})
+
 describe('keepFirstLines: a paragraph never leaves its first line alone at the foot', () => {
   /** A made-up glossary entry of three lines, its headword first. */
   const ENTRY =
@@ -312,6 +496,61 @@ describe('keepFirstLines: a paragraph never leaves its first line alone at the f
       expect(stranded(laid), `n=${n}`).toBe(false)
       expect(widowed(laid), `n=${n}`).toBe(false)
       expect(words(laid)).toEqual(words(run(walked(n))))
+    }
+  })
+
+  it('with it, a first line is not left alone by the room kept for a footnote either', () => {
+    // The mark in the entry's second line brings a note of three lines with
+    // it: three lines free were enough for the entry until the note took its
+    // room, which leaves one, the headword's.
+    const MARKED = ENTRY.replace('closes,', 'closes,*')
+    const NOTE =
+      'A made-up note on the closing hour, long enough to run to three lines at the foot of the page, as an invented gloss on an invented word would, given the room.'
+    const noted = (n: number): BookDocument =>
+      assembleBook([
+        {
+          pageIndex: 0,
+          role: 'body',
+          uncertain: [],
+          furniture: {},
+          blocks: [
+            { kind: 'heading', text: 'Of Entries', level: 1 },
+            ...register(n),
+            { kind: 'paragraph', text: MARKED },
+            ...register(40, n),
+            { kind: 'footnote', text: NOTE, marker: '*' }
+          ]
+        }
+      ])
+    /** The text block's lines, the notes under their rule left out. */
+    const above = (p: LaidOutPage): PositionedLine[] => {
+      const rule = p.items.find((i) => i.kind === 'rule')
+      return bodyLines(p).filter((l) => rule === undefined || l.baselinePt < rule.yPt)
+    }
+    const alone = (laid: LaidOutBook): boolean =>
+      laid.pages.some((p) => {
+        const last = above(p).at(-1)
+        return last !== undefined && textOfLine(last).startsWith('Zandorel')
+      })
+    /** The text's words, in order, the notes left out. */
+    const textWords = (laid: LaidOutBook): string[] =>
+      laid.pages.flatMap((p) => above(p)).flatMap((l) => l.runs.map((r) => r.text))
+    /** Whether the note is set under a rule, on the page its mark landed on. */
+    const noteSet = (laid: LaidOutBook): boolean =>
+      laid.pages.some(
+        (p) =>
+          p.items.some((i) => i.kind === 'rule') &&
+          textOf(p).includes('made-up note') &&
+          above(p).some((l) => textOfLine(l).includes('closes,'))
+      )
+
+    const off = Array.from({ length: 45 }, (_, n) => alone(run(noted(n))))
+    expect(off.some(Boolean)).toBe(true) // the fault, which the note's room makes
+    for (let n = 0; n < 45; n++) {
+      const laid = run(noted(n), { keepFirstLines: true })
+      expect(noteSet(laid), `n=${n}`).toBe(true)
+      expect(alone(laid), `n=${n}`).toBe(false)
+      expect(textWords(laid), `n=${n}`).toEqual(textWords(run(noted(n))))
     }
   })
 

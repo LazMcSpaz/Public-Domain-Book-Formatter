@@ -78,6 +78,13 @@ describe('normalizeStyleProfile', () => {
     expect(p.bodyFont).toBe(defaultStyleProfile().bodyFont)
   })
 
+  it('keeps the two settings for where a page ends that a saved profile turns on', () => {
+    const p = normalizeStyleProfile({ floatPictures: true, keepFirstLines: true })
+    expect([p.floatPictures, p.keepFirstLines]).toEqual([true, true])
+    const q = normalizeStyleProfile({ floatPictures: 'yes' })
+    expect([q.floatPictures, q.keepFirstLines]).toEqual([false, false])
+  })
+
   it('rejects invalid enum values and falls back', () => {
     const p = normalizeStyleProfile({
       pageNumber: 'wherever',
@@ -113,6 +120,14 @@ describe('mergeStyle', () => {
     // base untouched
     expect(base.bodyFontSize).not.toBe(13)
     expect(base.margins.top).not.toBe(2)
+  })
+
+  it('applies the two settings for where a page ends', () => {
+    const base = defaultStyleProfile()
+    const on = mergeStyle(base, { floatPictures: true, keepFirstLines: true })
+    expect([on.floatPictures, on.keepFirstLines]).toEqual([true, true])
+    expect(mergeStyle(on, { floatPictures: false }).floatPictures).toBe(false)
+    expect(mergeStyle(on, { keepFirstLines: false }).keepFirstLines).toBe(false)
   })
 
   it('returns a fresh object', () => {
