@@ -292,13 +292,18 @@ def infinity():
 
 
 def turned_f(gset, font):
-    """Ⅎ The Glossary (leaf 121) sets "the double F" as Caslon would: an F,
-    then the same letter turned, standing on the line at cap height. Turned
-    by half a circle, so its strokes keep their stress."""
+    """Ⅎ The Glossary (leaf 121) sets "the double F" as an F and then the same
+    sort turned upside down in the line: as tall as the F, but hanging, its
+    head about three eighths of the cap height below the F's and its foot as
+    far below the line. Caslon's F, turned by half a circle (so its strokes
+    keep their stress) and hung the same way."""
     f = geom.from_glyph(gset, "F")
     x0, y0, x1, y1 = geom.bounds(f)
     f = geom.rotate(f, 180, (x0 + x1) / 2, (y0 + y1) / 2)
-    return _fit(f, 50)
+    return _fit(geom.translate(f, 0, -TURNED_DROP), 50)
+
+
+TURNED_DROP = 280  # leaf 121: the turned F's head 25 pixels below the F's, of 68
 
 
 def prime():
