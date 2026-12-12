@@ -199,7 +199,7 @@ describe('the signs that printed in Cardo (⊕ ⊗ ∴ ∞ Ⅎ ′ →)', () => 
   it('stay in a book face that has them, as a book set in Cardo has', () => {
     const bookHasThem = (font: FontRef, cp: number): boolean =>
       font.family === 'Book' ? cp < 0x0300 || HOUSE_FIRST_SIGNS.includes(cp) : has(font, cp)
-    expect(faceRuns('10° 24′', 0, undefined, BOOK, bookHasThem)).toBeNull()
+    expect(faceRuns('7° 7′', 0, undefined, BOOK, bookHasThem)).toBeNull()
     expect(faceRuns('⊕', 0, undefined, BOOK, bookHasThem)).toBeNull()
   })
 
@@ -239,10 +239,10 @@ describe('a line set whole, as a running head is', () => {
 
 describe('what the e-book sets in the house font', () => {
   it('the signs that printed in Cardo too', () => {
-    expect(houseStretches('in 10° 24′ S., a cross ⊕')).toEqual([
-      { text: 'in 10° 24', house: false },
+    expect(houseStretches('a made-up angle of 7° 7′ and a sign ⊕')).toEqual([
+      { text: 'a made-up angle of 7° 7', house: false },
       { text: '′', house: true },
-      { text: ' S., a cross ', house: false },
+      { text: ' and a sign ', house: false },
       { text: '⊕', house: true }
     ])
   })

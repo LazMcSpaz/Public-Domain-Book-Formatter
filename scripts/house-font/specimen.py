@@ -157,7 +157,7 @@ def paragraph(sheet):
         "The monogram ⳨, the wedge ∨, the mouth 𓂋, the syllable ॐ,",
         "the loop ➰, the lens ⬭ and the boxed sign △⃞ close the list.",
         "The cross ⊕ and the crossed circle ⊗, the three points ∴, the",
-        "double F Ⅎ, a minute of arc 10° 24′, and x → ∞ were in Cardo.",
+        "double F Ⅎ, a minute of arc 7° 7′, and x → ∞ were in Cardo.",
         "As numerals, F̄ and K̄ stand for thousands, and 9̄0̄0̄ for more;",
         "the letter was signed by Mʳ Brown and dated at Sᵗ Albans.",
     ]

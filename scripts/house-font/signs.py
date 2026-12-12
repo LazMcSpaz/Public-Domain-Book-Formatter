@@ -248,9 +248,9 @@ GLOSS_R, GLOSS_CY, GLOSS_LINE = 400, 245, 70
 
 
 def circle_cross():
-    """⊕ The Glossary (leaf 285): "a circle quadrated by a cross", the cross
-    running from rim to rim. A Modern Panarion (leaf 412) prints the same
-    sign larger, as a figure; the line's size is the Glossary's."""
+    """⊕ The Glossary (leaf 285): a circle cut into four by an upright cross,
+    the cross running from rim to rim. A Modern Panarion (leaf 412) prints the
+    same sign larger, as a figure; the line's size is the Glossary's."""
     r, cy, t = GLOSS_R, GLOSS_CY, GLOSS_LINE
     ring = geom.ring(0, cy, r, r - t)
     inside = geom.circle(0, cy, r - t / 2)
@@ -260,8 +260,8 @@ def circle_cross():
 
 def circle_saltire():
     """⊗ The Glossary (leaf 376) prints it badly, a closed loop with a stroke
-    through it; the text calls it "the cross within the circle" of the letter
-    X, and it is drawn so: the circle of ⊕ with a saltire."""
+    through it; the words beside it describe a circle with the cross of the
+    letter X inside, and it is drawn so: the circle of ⊕ with a saltire."""
     r, cy, t = GLOSS_R, GLOSS_CY, GLOSS_LINE
     ring = geom.ring(0, cy, r, r - t)
     inside = geom.circle(0, cy, r - t / 2)
@@ -271,7 +271,7 @@ def circle_saltire():
 
 
 def therefore(gset, font):
-    """∴ The Glossary (leaf 211, "Masben ∴"): three of Caslon's full stops,
+    """∴ The Glossary (leaf 211, after a word): three of Caslon's full stops,
     two on the line about two thirds of a capital apart and one over their
     middle, its centre at three fifths of the cap height."""
     dot = geom.from_glyph(gset, "period")
@@ -292,7 +292,7 @@ def infinity():
 
 
 def turned_f(gset, font):
-    """Ⅎ The Glossary (leaf 121) sets "the double F" as an F and then the same
+    """Ⅎ The Glossary (leaf 121) sets its double F as an F and then the same
     sort turned upside down in the line: as tall as the F, but hanging, its
     head about three eighths of the cap height below the F's and its foot as
     far below the line. Caslon's F, turned by half a circle (so its strokes
@@ -307,8 +307,9 @@ TURNED_DROP = 280  # leaf 121: the turned F's head 25 pixels below the F's, of 6
 
 
 def prime():
-    """′ A Modern Panarion (leaf 330, "10° 24′ S."): a straight wedge, heavy at
-    the top and leaning right, from the cap height down to half of it."""
+    """′ A Modern Panarion (leaf 330, the minutes of a latitude): a straight
+    wedge, heavy at the top and leaning right, from the cap height down to half
+    of it."""
     return _fit(geom.polygon([(118, 770), (232, 770), (66, 380), (28, 386)]), 40)
 
 
