@@ -58,3 +58,7 @@ libraries are approved for this folder only.
   "about 60% of the letter"; measured on eight letters it is 82% to 108%.
 - `test/house-font-winding.test.ts` rasterises every glyph and pins each
   sign's holes from its page: a new sign needs its line in `SIGN_HOLES`.
+- Each mark has its own lookup under `mark`, listing only the bases with an
+  anchor for it: fontkit fails inside `layout()` on an empty anchor, where
+  HarfBuzz skips it (`test/house-font-coverage.test.ts`, "a mark after any
+  character").

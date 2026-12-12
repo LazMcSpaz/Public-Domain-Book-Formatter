@@ -118,6 +118,7 @@ What does not change: a book that uses none of the new characters lays out exact
 - **⊗** is printed badly on its page (leaf 376); it is drawn as the text describes it, a cross within the circle.
 - **Live books.** None of the four published books (shelf `KDP-listings.md`) prints one of the seven signs in a face that lacks it: _The Mahatma Letters_ is set in Cardo, which keeps its own.
 - **Kra.** Part 1 made the small capital of ĸ from the small letter, so it stood short; it is now a small K. No book prints it.
+- **A mark after a capital.** Part 1's font could not lay out a capital or figure followed by U+20DE (A⃞), or the triangle followed by U+0304 (△̄): the export stopped. No book prints either. Each mark now has a lookup of its own; every glyph, and every sequence that laid out before, is unchanged.
 
 ## Out of scope
 

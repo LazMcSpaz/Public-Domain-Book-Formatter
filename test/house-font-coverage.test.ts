@@ -179,3 +179,44 @@ describe('the triangle in a square', () => {
     expect(font!.glyphForCodePoint(0x20de).advanceWidth).toBe(0)
   })
 })
+
+describe('a mark after any character', () => {
+  /**
+   * fontkit, which measures and writes every line, fails inside `layout()`
+   * on a base whose mark anchor is missing, where HarfBuzz skips it. With the
+   * bar and the box in one lookup, a capital followed by the box (A⃞) or the
+   * triangle followed by the bar (△̄) stopped the whole book.
+   */
+  const FEATURES: Record<string, boolean>[] = [
+    { dlig: false, hlig: false }, // as the app lays out text
+    { dlig: false, hlig: false, smcp: true }, // and small capitals
+    { c2sc: true },
+    { ccmp: false } // marks placed by anchors alone
+  ]
+
+  it('lays out the bar and the box after every character the font draws', () => {
+    const failed: string[] = []
+    for (const cp of font!.characterSet) {
+      for (const mark of [0x0304, 0x20de]) {
+        const text = String.fromCodePoint(cp, mark)
+        for (const features of FEATURES) {
+          try {
+            font!.layout(text, features)
+          } catch {
+            failed.push(`U+${cp.toString(16).toUpperCase()} U+${mark.toString(16).toUpperCase()}`)
+          }
+        }
+      }
+    }
+    expect([...new Set(failed)]).toEqual([])
+  })
+
+  it('leaves a box after a capital, and a bar after the triangle, where they fall', () => {
+    // No anchor pairs them, so the mark keeps its own place: no offset.
+    for (const text of ['A⃞', '9⃞', '△̄']) {
+      const run = font!.layout(text, { ccmp: false })
+      expect(run.glyphs.length, text).toBe(2)
+      expect(run.positions[1], text).toMatchObject({ xOffset: 0, yOffset: 0 })
+    }
+  })
+})
