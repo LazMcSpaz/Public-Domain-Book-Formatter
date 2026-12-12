@@ -103,8 +103,20 @@ export type SectionAdded =
       existing?: string
     }
 
-/** Letters, figures and hyphens, starting with a letter: an id is part of every block id it makes. */
+/**
+ * Letters, figures and hyphens, starting with a letter. An id is part of every
+ * block id the section makes (`intro/b0`), and the e-book names the section's
+ * file with it, where it must be an XML name.
+ */
 const SECTION_ID = /^[A-Za-z][A-Za-z0-9-]*$/u
+
+/**
+ * The ids the e-book already gives its own files (`scripts/epub-of.ts`'s
+ * manifest): a section named one of them would make two files of one name,
+ * and an e-book the store refuses. `test/sections.test.ts` reads them off the
+ * script.
+ */
+const EBOOK_IDS = /^(?:nav|css|cover|cover-image|title|copyright|contents|font-house|c\d+|img\d+)$/u
 
 /** Titles compared as a reader sees them: case and spacing aside. */
 const sameTitle = (a: string, b: string): boolean =>
@@ -134,6 +146,12 @@ export function addSection(edits: readonly BookEdit[], request: SectionRequest):
       return {
         ok: false,
         why: `\`${request.sectionId}\` cannot name a section: use letters, figures and hyphens, starting with a letter.`
+      }
+    }
+    if (EBOOK_IDS.test(request.sectionId)) {
+      return {
+        ok: false,
+        why: `\`${request.sectionId}\` cannot name a section: the e-book names a file of its own with it.`
       }
     }
     const taken = sections.find((s) => s.sectionId === request.sectionId)
