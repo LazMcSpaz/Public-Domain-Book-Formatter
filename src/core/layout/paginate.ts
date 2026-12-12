@@ -4533,7 +4533,13 @@ function buildFrontMatter(
         page.lines.push({
           slot,
           line: {
-            runs: wordRuns(line, entry.font, entry.sizePt, centreOf(line) + inset + dx)
+            // Placed at 0 and moved after, so a line with no fallback adds its
+            // numbers in the same order as before and published title pages
+            // stay byte for byte the same.
+            runs: wordRuns(line, entry.font, entry.sizePt, 0).map((r) => ({
+              ...r,
+              xPt: r.xPt + centreOf(line) + inset + dx
+            }))
           }
         })
         slot += perLine
