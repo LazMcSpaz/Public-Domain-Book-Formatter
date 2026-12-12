@@ -4715,12 +4715,14 @@ async function serve() {
      * book up the other way: `save - <shelf>/books/<slug>/book.json` writes the
      * book and its pictures, and this writes the three files that go beside it.
      *
-     * Everything here comes out of the app's own functions — `catalogueCard`,
+     * Everything here comes out of the app's own functions — `catalogueCard`
+     * and `cardText` (core's, which `scripts/shelf-card.ts` also writes with),
      * `editorialSheets`, and `sync`'s path rules — because a shelf whose
      * directories were written two ways would list the same book differently
      * depending on which door it went up through. The card is built from the
      * `book.json` **on disk** rather than from the run in this browser, so it
-     * cannot describe a file that is not there.
+     * cannot describe a file that is not there. For the card alone, with no
+     * browser and no sheet touched, `shelf-card.ts`.
      */
     card: async ([dir]) => {
       if (!dir) throw new Error('card <shelf-book-directory>')
@@ -4750,6 +4752,7 @@ async function serve() {
         async ([repo, json, sheetTitle]) => {
           const shelfSave = await import(`/@fs${repo}/src/platform/browser/shelf-save.ts`)
           const project = await import(`/@fs${repo}/src/core/project/index.ts`)
+          const sync = await import(`/@fs${repo}/src/core/sync/index.ts`)
           const parsed = project.parseBookFile(json)
           const key = parsed.run.key
           // Everything both the card and the sheets read is in the book file
@@ -4762,8 +4765,10 @@ async function serve() {
           // without them, with nothing to say so. It also meant a book
           // whose scan no shelf can hold, and so has no run here at all
           // (Vol. I of *Isis Unveiled*), got a card and no sheets.
+          const card = sync.catalogueCard(key, json, parsed.scan?.path ?? null)
           return {
-            card: shelfSave.catalogueCard(key, json, parsed.scan?.path ?? null),
+            card,
+            cardText: sync.cardText(card),
             sheets: shelfSave.editorialSheets({
               ...parsed.run,
               identityAnswers: {
@@ -4777,10 +4782,10 @@ async function serve() {
         [REPO, json, sheetTitle]
       )
       const wrote = []
-      // Written exactly as the app writes it (`pushBook`: two spaces, no final
+      // Written exactly as the app writes it (`cardText`: two spaces, no final
       // newline), or every card this verb touches turns into a whole-file diff
       // the next time a ruling from the tablet rewrites it.
-      await writeFile(resolve(where, 'about.json'), JSON.stringify(built.card, null, 2))
+      await writeFile(resolve(where, 'about.json'), built.cardText)
       wrote.push('about.json')
       if (built.sheets) {
         for (const [name, text] of [

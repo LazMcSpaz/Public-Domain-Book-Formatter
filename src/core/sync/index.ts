@@ -39,6 +39,7 @@ export {
   type ShelfEntry,
   type ShelfQueries
 } from './shelf'
+export { catalogueCard, cardText } from './card'
 export {
   shelfProgress,
   shelfTitle,
