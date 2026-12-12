@@ -27,6 +27,7 @@
 import { readJson, readJsonSync, readText, stripBom } from './lib/json-file.mjs'
 import { findBookPictures, findPicture, picturePlaces } from './lib/book-pictures.mjs'
 import { houseLookBeside } from './lib/house-look.mjs'
+import { secondOptions } from './lib/second-options.mjs'
 import { tickRecon } from './lib/drive-ticker.mjs'
 import { toolsRefusal } from './lib/tools-guard.mjs'
 import { reconReport, statusReport } from './lib/recon-report.mjs'
@@ -4403,29 +4404,17 @@ async function serve() {
      */
     second: async (args) => {
       const { writeFile } = await import('node:fs/promises')
-      const value = (flag) => {
-        const at = args.indexOf(flag)
-        return at === -1 ? null : (args[at + 1] ?? null)
-      }
-      const taken = new Set(
-        ['--out', '--tier', '--boxes'].flatMap((f) =>
-          args.indexOf(f) === -1 ? [] : [args[args.indexOf(f) + 1]]
-        )
-      )
-      const leaves = args
-        .filter((a) => !a.startsWith('--') && !taken.has(a))
-        .map(Number)
-        .filter(Number.isFinite)
-      const out = await workTarget('second.json', value('--out'))
-      const tier = value('--tier') ?? 'tiny'
-      const layer = args.includes('--layer')
-      // `--boxes <file>` also keeps each line's box, in recon pixels, for
-      // cutting crops of the places this reading disagrees with another. The
-      // cache holds text only, so the named leaves are read again.
-      // A working file like `--out`: it carries the lines' text too.
-      const boxesOut = value('--boxes') ? await workTarget('boxes.json', value('--boxes')) : null
+      // The arguments, `--boxes` and its rules included: `lib/second-options.mjs`.
+      const asked = secondOptions(args)
+      const { leaves, tier, layer, boxes, rereadCached } = asked
+      const out = await workTarget('second.json', asked.out)
+      // `--boxes <file>` also keeps each line's box, in recon pixels (the
+      // reader's own `{ text, x, y, width, height }`, by leaf), for cutting
+      // crops of the places this reading disagrees with another. A working
+      // file like `--out`, since it carries the lines' text too.
+      const boxesOut = boxes === null ? null : await workTarget('boxes.json', boxes)
       const built = await page.evaluate(
-        async ([repo, leaves, tier, layer, withBoxes]) => {
+        async ([repo, leaves, tier, layer, withBoxes, rereadCached]) => {
           const runStore = await import(`/@fs${repo}/src/platform/browser/run-store.ts`)
           const pdfMod = await import(`/@fs${repo}/src/platform/browser/pdf.ts`)
           const recon = await import(`/@fs${repo}/src/platform/browser/recon.ts`)
@@ -4457,7 +4446,8 @@ async function serve() {
           try {
             for (const n of wanted) {
               if (n < 0 || n >= doc.numPages) continue
-              if (typeof texts[n] === 'string' && !(withBoxes && !layer)) {
+              // The cache holds text alone: a leaf whose boxes are wanted is read again.
+              if (typeof texts[n] === 'string' && !rereadCached) {
                 per.push({ leaf: n, cached: true })
                 continue
               }
@@ -4508,7 +4498,7 @@ async function serve() {
             cachedOk
           }
         },
-        [REPO, leaves, tier, layer, Boolean(boxesOut)]
+        [REPO, leaves, tier, layer, boxesOut !== null, rereadCached]
       )
       // The contract `witness` takes: leaf → text, nothing else.
       const second = {}
@@ -4520,6 +4510,7 @@ async function serve() {
       const fresh = built.per.filter((p) => !p.cached)
       return {
         wrote: out,
+        ...(boxesOut ? { boxes: boxesOut } : {}),
         book: built.book,
         model: built.model,
         read: fresh.length,
@@ -5528,89 +5519,146 @@ async function serve() {
      * `sheet` finds a word by its spelling; this takes the box itself, because
      * the places worth looking at are often the ones OCR spelt as nonsense or
      * did not read at all. Each entry is `{ pageIndex, bbox, label }`, the box
-     * in recon pixels (300 DPI). Each crop is the box widened to show its
-     * neighbours, with the box itself ringed in red and the label in blue above
-     * it: the shape the `sheet-reader` agent reads. The label is a hint and
-     * the ring is the question; the print decides.
+     * `{ x0, y0, x1, y1 }` in recon pixels (300 DPI), as OCR word boxes are.
+     * Each crop is the box widened to show its neighbours, with the box itself
+     * ringed in red and the label in blue above it: the shape the
+     * `sheet-reader` agent reads. The label is a hint and the ring is the
+     * question; the print decides. The arithmetic (which entries are sound,
+     * which sheet each goes on, where a crop and its ring sit) is core's
+     * `witness/box-sheets.ts`.
      *
-     * Each leaf is rendered once per sheet, however many crops it gives.
-     * Sheets are written as `<out-dir>/sheet-001.png` and on, in list order.
+     * A list with any unsound entry is refused whole, each fault named. Each
+     * leaf is rendered once per sheet, its crops cut, and released before the
+     * next. Sheets are written as `<out-dir>/sheet-001.png` and on, in list
+     * order; they show the book's print, so the folder is never inside this
+     * repository (`workTarget`).
      */
-    boxsheets: async ([listPath, outDir, perArg = '12']) => {
+    boxsheets: async ([listPath, outDir, perArg]) => {
       if (!listPath || !outDir) throw new Error('boxsheets <list.json> <out-dir> [per-sheet]')
-      const { readFile, writeFile, mkdir: mk } = await import('node:fs/promises')
-      const list = JSON.parse(await readFile(resolve(REPO, listPath), 'utf8'))
-      const per = Math.max(1, Number(perArg) || 12)
-      await mk(resolve(REPO, outDir), { recursive: true })
+      const { writeFile, mkdir: mk } = await import('node:fs/promises')
+      const raw = await readJson(workInput(listPath))
+      const plan = await page.evaluate(
+        async ([repo, raw, perArg]) => {
+          const witness = await import(`/@fs${repo}/src/core/witness/box-sheets.ts`)
+          const read = witness.readBoxList(raw)
+          const numbered = read.entries.map((entry, i) => ({ at: i + 1, entry }))
+          return {
+            problems: read.problems,
+            sheets: witness.boxSheets(numbered, witness.perSheet(perArg))
+          }
+        },
+        [REPO, raw, perArg ?? null]
+      )
+      if (plan.problems.length > 0) {
+        throw new Error(`${listPath}: ${plan.problems.join('; ')}. Nothing was cut.`)
+      }
+      const dir = await workTarget('boxsheets', outDir)
+      await mk(dir, { recursive: true })
       const written = []
-      for (let at = 0; at < list.length; at += per) {
-        const chunk = list.slice(at, at + per)
-        const dataUrl = await page.evaluate(
-          async ([repo, items]) => {
-            const runStore = await import(`/@fs${repo}/src/platform/browser/run-store.ts`)
-            const pdf = await import(`/@fs${repo}/src/platform/browser/pdf.ts`)
-            const recon = await import(`/@fs${repo}/src/platform/browser/recon.ts`)
-            const newest = await window.__pdbfPickBook(runStore)
-            if (!newest) throw new Error('No book open on this device.')
-            const file = await runStore.loadSourceFile(newest.key)
-            if (!file) throw new Error('The scan is not stored on this device.')
-            const doc = await pdf.openPdf(file)
-            const W = 1500
-            const labelH = 30
-            const cuts = []
-            for (const leaf of [...new Set(items.map((i) => i.pageIndex))]) {
-              const rendered = await pdf.renderPage(doc, leaf, recon.RECON_DPI)
-              const src = rendered.canvas
-              items.forEach((item, k) => {
-                if (item.pageIndex !== leaf) return
-                const b = item.bbox
-                // Context either side and a little above and below: a word
-                // shown alone is read as a shape, a word in its line as a word.
-                const x0 = Math.max(0, b.x0 - 260)
-                const x1 = Math.min(src.width, b.x1 + 260)
-                const y0 = Math.max(0, b.y0 - 28)
-                const y1 = Math.min(src.height, b.y1 + 28)
-                const scale = Math.min(1, W / (x1 - x0))
-                cuts.push({ k, item, src, x0, y0, w: x1 - x0, h: y1 - y0, scale })
-              })
-            }
-            cuts.sort((a, b) => a.k - b.k)
-            const height = cuts.reduce((s, c) => s + labelH + c.h * c.scale + 16, 0)
-            const canvas = document.createElement('canvas')
-            canvas.width = W + 20
-            canvas.height = Math.ceil(height) + 10
-            const ctx = canvas.getContext('2d')
-            ctx.fillStyle = '#fff'
-            ctx.fillRect(0, 0, canvas.width, canvas.height)
-            let y = 6
-            for (const c of cuts) {
-              ctx.fillStyle = '#1a4fd6'
-              ctx.font = 'bold 20px monospace'
-              ctx.fillText(c.item.label, 10, y + 22)
-              y += labelH
-              const dh = c.h * c.scale
-              ctx.drawImage(c.src, c.x0, c.y0, c.w, c.h, 10, y, c.w * c.scale, dh)
-              const b = c.item.bbox
-              ctx.strokeStyle = '#e00'
-              ctx.lineWidth = 2
-              ctx.strokeRect(
-                10 + (b.x0 - c.x0 - 3) * c.scale,
-                y + (b.y0 - c.y0 - 3) * c.scale,
-                (b.x1 - b.x0 + 6) * c.scale,
-                (b.y1 - b.y0 + 6) * c.scale
-              )
-              y += dh + 16
-            }
-            await doc.destroy()
-            return canvas.toDataURL('image/png')
-          },
-          [REPO, chunk]
-        )
-        const file = resolve(REPO, outDir, `sheet-${String(at / per + 1).padStart(3, '0')}.png`)
+      for (const sheet of plan.sheets) {
+        let dataUrl
+        try {
+          dataUrl = await page.evaluate(
+            async ([repo, items]) => {
+              const runStore = await import(`/@fs${repo}/src/platform/browser/run-store.ts`)
+              const pdf = await import(`/@fs${repo}/src/platform/browser/pdf.ts`)
+              const recon = await import(`/@fs${repo}/src/platform/browser/recon.ts`)
+              const witness = await import(`/@fs${repo}/src/core/witness/box-sheets.ts`)
+              const S = witness.BOX_SHEET
+              const newest = await window.__pdbfPickBook(runStore)
+              if (!newest) throw new Error('No book open on this device.')
+              const file = await runStore.loadSourceFile(newest.key)
+              if (!file) throw new Error('The scan is not stored on this device.')
+              const doc = await pdf.openPdf(file)
+              const pieces = new Map()
+              const off = []
+              try {
+                for (const leaf of [...new Set(items.map((i) => i.entry.pageIndex))]) {
+                  const here = items.filter((i) => i.entry.pageIndex === leaf)
+                  if (leaf >= doc.numPages) {
+                    for (const i of here) {
+                      off.push(`entry ${i.at}: the book has no leaf ${leaf} (${doc.numPages})`)
+                    }
+                    continue
+                  }
+                  const rendered = await pdf.renderPage(doc, leaf, recon.RECON_DPI)
+                  const src = rendered.canvas
+                  try {
+                    // Each crop cut out small now, so no leaf is held while
+                    // the next renders (a 300-DPI leaf is about 19 MB).
+                    for (const i of here) {
+                      const crop = witness.boxCrop(i.entry.bbox, src)
+                      if (!crop) {
+                        off.push(`entry ${i.at}: its box is not on leaf ${leaf}`)
+                        continue
+                      }
+                      const piece = document.createElement('canvas')
+                      piece.width = Math.round(crop.width * crop.scale)
+                      piece.height = Math.round(crop.height * crop.scale)
+                      piece
+                        .getContext('2d')
+                        .drawImage(
+                          src,
+                          crop.x0,
+                          crop.y0,
+                          crop.width,
+                          crop.height,
+                          0,
+                          0,
+                          piece.width,
+                          piece.height
+                        )
+                      pieces.set(i.at, { crop, piece, label: i.entry.label })
+                    }
+                  } finally {
+                    src.width = 0
+                    src.height = 0
+                  }
+                }
+              } finally {
+                await doc.destroy()
+              }
+              if (off.length > 0) throw new Error(off.join('; '))
+              const ordered = items.map((i) => pieces.get(i.at))
+              const size = witness.sheetSize(ordered.map((p) => p.crop))
+              const canvas = document.createElement('canvas')
+              canvas.width = size.width
+              canvas.height = size.height
+              const ctx = canvas.getContext('2d')
+              ctx.fillStyle = '#fff'
+              ctx.fillRect(0, 0, canvas.width, canvas.height)
+              let y = S.top
+              for (const p of ordered) {
+                ctx.fillStyle = '#1a4fd6'
+                ctx.font = 'bold 20px monospace'
+                ctx.fillText(p.label, S.margin, y + 22)
+                y += S.labelHeight
+                ctx.drawImage(p.piece, S.margin, y)
+                ctx.strokeStyle = '#e00'
+                ctx.lineWidth = 2
+                const ring = p.crop.ring
+                ctx.strokeRect(S.margin + ring.x, y + ring.y, ring.width, ring.height)
+                y += p.crop.height * p.crop.scale + S.gap
+                p.piece.width = 0
+                p.piece.height = 0
+              }
+              const url = canvas.toDataURL('image/png')
+              canvas.width = 0
+              canvas.height = 0
+              return url
+            },
+            [REPO, sheet.entries]
+          )
+        } catch (err) {
+          const so = written.length > 0 ? ` Written before it: ${written.join(', ')}.` : ''
+          throw new Error(`${sheet.file}: ${err?.message ?? err}.${so}`)
+        }
+        const file = resolve(dir, sheet.file)
         await writeFile(file, Buffer.from(dataUrl.split(',')[1], 'base64'))
         written.push(file)
       }
-      return { sheets: written.length, crops: list.length, first: written[0], last: written.at(-1) }
+      const crops = plan.sheets.reduce((n, s) => n + s.entries.length, 0)
+      return { sheets: written.length, crops, first: written[0], last: written.at(-1) }
     },
 
     /**
