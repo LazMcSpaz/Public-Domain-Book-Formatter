@@ -2091,15 +2091,40 @@ function isFigureColumn(values: readonly string[]): boolean {
   return filled.every((v) => /\d/u.test(v) && !/\p{L}/u.test(v))
 }
 
+const RIGHT_TO_LEFT_LETTER = /[\p{Script=Hebrew}\p{Script=Arabic}\p{Script=Syriac}]/u
+
+/**
+ * Whether a column is written right to left (every filled cell has a Hebrew
+ * letter and no letter of a script read left to right), and so is set to the
+ * right: each word starts at the column's right edge, as the Glossary's table
+ * of the Ineffable Name sets its Hebrew, the first letters in a line.
+ */
+function isRightToLeftColumn(values: readonly string[]): boolean {
+  const filled = values.filter((v) => v.trim().length > 0)
+  if (filled.length === 0) return false
+  return filled.every(
+    (v) =>
+      RIGHT_TO_LEFT_LETTER.test(v) &&
+      [...v].every((ch) => !/\p{L}/u.test(ch) || RIGHT_TO_LEFT_LETTER.test(ch))
+  )
+}
+
 /** How wide a broken line's content actually is, as opposed to its measure. */
 function naturalWidth(
   line: BrokenLine,
   measurer: TextMeasurer,
   font: FontRef,
-  sizePt: number
+  sizePt: number,
+  inDrawnFace = false
 ): number {
   const last = line.words[line.words.length - 1]
   if (!last) return 0
+  // In the face it is drawn in, for a right-to-left column, whose Hebrew is
+  // set in the fallback face. A column of figures keeps the measure it had,
+  // so a table already printed sets exactly as before.
+  if (inDrawnFace && last.font && last.sizePt === undefined) {
+    return last.xPt + measurer.widthOf(last.text, last.font, sizePt * (last.scale ?? 1))
+  }
   return last.xPt + measurer.widthOf(last.text, font, last.sizePt ?? sizePt)
 }
 
@@ -2364,8 +2389,12 @@ function buildTableFlowables(
     }
 
     const bodyRows = hasHead ? rows.slice(1) : rows
-    const alignRight = Array.from({ length: columns }, (_, c) =>
-      isFigureColumn(bodyRows.map((row) => cellAt(row, c)))
+    const rightToLeft = Array.from({ length: columns }, (_, c) =>
+      isRightToLeftColumn(bodyRows.map((row) => cellAt(row, c)))
+    )
+    const alignRight = Array.from(
+      { length: columns },
+      (_, c) => rightToLeft[c] || isFigureColumn(bodyRows.map((row) => cellAt(row, c)))
     )
 
     const ruleDrop = ctx.measurer.metrics(bodyFont, sizePt).ascent + sizePt * TABLE_RULE_DROP_EMS
@@ -2413,7 +2442,8 @@ function buildTableFlowables(
         const offsets = broken.map((line) => {
           const base = columnX[c] ?? 0
           if (!alignRight[c]) return base
-          return base + Math.max(0, width - naturalWidth(line, ctx.measurer, font, sizePt))
+          const drawn = naturalWidth(line, ctx.measurer, font, sizePt, rightToLeft[c])
+          return base + Math.max(0, width - drawn)
         })
         return toFlowLines(
           broken,

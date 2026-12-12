@@ -116,6 +116,20 @@ describe('Hebrew in the printed PDF', () => {
     expect(drawn).toContain('דגבא')
   })
 
+  it('sets a column of Hebrew to the right, so every row starts in one line', () => {
+    // The 1892 table lines its Hebrew up on the right, where each word begins.
+    const found = laid.pages
+      .flatMap((p) => p.items)
+      .flatMap((i) => (i.kind === 'line' ? i.runs : []))
+      .filter((r) => WORDS.includes(r.text))
+    // The sentence above the table names the longest word first.
+    const rows = found.slice(1)
+    expect(rows.map((r) => r.text)).toEqual(WORDS)
+    const rights = rows.map((r) => r.xPt + fonts.widthOf(r.text, r.font, r.sizePt))
+    for (const right of rights) expect(right).toBeCloseTo(rights[0]!, 3)
+    expect(new Set(rows.map((r) => r.xPt.toFixed(2))).size).toBe(WORDS.length)
+  })
+
   it('draws a point just before its letter, which is where the fallback face sets it over it', () => {
     // Cardo's points have no width and stand to the right of where they are
     // drawn, so each must come straight before its letter, left to right.
