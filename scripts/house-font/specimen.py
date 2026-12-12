@@ -17,6 +17,8 @@ from pathlib import Path
 from fontTools.ttLib import TTFont
 from PIL import Image, ImageDraw, ImageFont
 
+import signs as rules  # this folder: the bar's height and weight
+
 ROOT = Path(__file__).resolve().parents[2]
 HOUSE = ROOT / "public/fonts/libri-vetus-house/LibriVetusHouse-Regular.ttf"
 CASLON = ROOT / "node_modules/@expo-google-fonts/libre-caslon-text/400Regular/LibreCaslonText_400Regular.ttf"
@@ -207,7 +209,8 @@ def bar_widths(sheet, src):
                 x0, _, x1, _ = sheet.d.textbbox((x, base), ch, font=house, anchor="ls")
                 half = (x1 - x0) * share / 2
                 mid = (x0 + x1) / 2
-                top, bottom = base - (877 + 88) * px / 1000, base - 877 * px / 1000
+                top = base - (rules.BAR_Y + rules.BAR_THICK) * px / 1000
+                bottom = base - rules.BAR_Y * px / 1000
                 sheet.d.rectangle((mid - half, top, mid + half, bottom), fill=0)
             x += sheet.d.textlength(ch, font=house) + 60
         sheet.y += px + 50
