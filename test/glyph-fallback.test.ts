@@ -5,7 +5,6 @@ import {
   faceRuns,
   fixedWidthMeasurer,
   GLYPH_FALLBACK_FAMILY,
-  visualOrder,
   type FontRef,
   type TextMeasurer
 } from '@core/layout'
@@ -94,29 +93,22 @@ describe('a word in another script stays in one face', () => {
 })
 
 describe('a word written right to left', () => {
-  it('is drawn with its letters in the order they print', () => {
-    // The table of the Ineffable Name, leaf 329: the 1892 page sets the yod
-    // at the right of every row.
-    expect(visualOrder('יהוה')).toBe('הוהי')
-    expect(visualOrder('יה')).toBe('הי')
-    expect(visualOrder('(יהו),')).toBe('(והי),')
-  })
-
-  it('leaves a word that mixes scripts, and every other word, as it is', () => {
-    expect(visualOrder('thus—א.')).toBe('thus—א.')
-    expect(visualOrder('μάντεις')).toBe('μάντεις')
-    expect(visualOrder('Kosmos')).toBe('Kosmos')
-  })
-
-  it('reaches the page so', () => {
-    const lines = breakParagraph('the name יהוה here', {
+  it('reaches the page in reading order, in the fallback face', () => {
+    // The PDF writer's shaping turns a Hebrew run round itself; the engine
+    // once turned it round too, and the first letter printed at the left
+    // (test/hebrew-direction-pdf.test.ts reads the order off the PDF).
+    const lines = breakParagraph('the name אבגד here (אב), plain', {
       font: BOOK,
       sizePt: 1,
       measurer: cachedMeasurer(measurerWithGlyphs()),
       lineWidths: 100,
       alignment: 'left'
     })
-    expect(lines.flatMap((l) => l.words).map((w) => w.text)).toContain('הוהי')
+    const words = lines.flatMap((l) => l.words)
+    const hebrew = words.find((w) => w.text === 'אבגד')
+    expect(hebrew?.font).toEqual({ family: GLYPH_FALLBACK_FAMILY, style: 'regular' })
+    expect(words.map((w) => w.text)).toContain('אב')
+    expect(words.map((w) => w.text).join('')).not.toMatch(/דגבא|בא/u)
   })
 })
 

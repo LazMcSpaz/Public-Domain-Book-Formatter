@@ -36,6 +36,12 @@ its readiness report is the only verdict.
   as `"design"`, run `answers` with that file, then `save`. The export needs
   `designFrom: "the book file"`, and a book keeps its look when the house look
   changes.
+- **Two settings for where a page ends are off unless a book's design
+  turns them on** ([the spec](../specs/glossary-layout.md)): `floatPictures`
+  lets the text run on past a picture that will not fit at the foot of a
+  page, and `keepFirstLines` never leaves a paragraph's first line alone at
+  the foot. Each moves pages, so a book already printed keeps them off; to
+  turn one on, lay it over the book's whole design as below.
 - **Never write part of a design into a book that has none.** `answers`
   merges key by key, so a few answers written over nothing become the book's
   whole design: the book stops inheriting the house look, is laid out in the

@@ -385,6 +385,28 @@ because }`. Not rulings: only the editor picking one files anything. Write
   the tradition, dismissals, banned phrases, reading directions, dashes, the
   reading grade and flat stretches; exit 1 means a person reads the flagged
   passages.
+- `python3 scripts/writing/prose_lint.py <piece> [more …] --counted <shelf>/voice/counted.json --against '<shelf>/books/*/introduction.md'`:
+  the project's copy of the owner's writing skill's check
+  (`.claude/skills/writing-without-tells/`). It fails a new piece whose
+  first two sentences restate, say what a text does, announce, name a gap
+  or count ahead (the skill's patterns), or match an `opening` in
+  `counted.json`, and one that opens with the same three words as any piece
+  before it. It counts in each piece the skill's habits and the shelf's
+  (`counted.json`'s `counted`), each against its allowance for one piece,
+  and the shape of its sentences. Across the set it shows each of the
+  skill's habits used by three or more pieces that are also at least a
+  quarter of all the pieces read, and each of the shelf's habits with a
+  `pieces` number once more pieces than that use it; only habits a new
+  piece uses are shown, and a new piece named there is not counted clean. It
+  lists every first sentence, the new ones marked `>`. `--against` adds
+  approved pieces for the set rules only, for an introduction (as above)
+  or a blurb (`books/*/covers/blurb.txt`), never for notes or a glossary;
+  quote the pattern, and repeat it for each more. Reads plain-text drafts,
+  introduction sheets (one piece each, subheadings and all), a glossary
+  draft (a piece per entry) and a notes list (a piece per note). Exit 1: a new piece failed, and nothing else;
+  2: it could not judge (a file it could not read, a `counted.json` it
+  could not trust, an error). How it is used: `docs/process/writing.md`,
+  step 5.
 - `node scripts/drive.mjs answers a.json`: merges design and edition answers
   into the open book. `save` writes them to `book.json`. Refuses design
   answers that would replace the house look a book with no design inherits
@@ -394,6 +416,38 @@ because }`. Not rulings: only the editor picking one files anything. Write
   a footnote of the editor's own, hung after a phrase the block prints exactly
   once. Running it again with the same `--id` replaces it;
   `annotate drop <id>` removes it.
+- `node scripts/drive.mjs section add --title "<title>" (--front | --back | --before <id> | --after <id>) --from <file> [--id <id>] [--lines]`:
+  a section the book does not have yet, such as an introduction, an edition
+  note, an afterword or a glossary, landed whole from a file. The app's galley
+  makes the same edit. The text is set exactly as the file gives it: a
+  paragraph at each blank line, `<i>` kept. With `--lines`, each line is a
+  paragraph instead, which is how Etsu's drafts are written. A file of several
+  lines with no blank line between them is refused without `--lines`, because
+  it would print as one paragraph; if it really is one paragraph, join its
+  lines onto one line. `--front` puts the section last in the
+  front matter: after the contents, before the body, numbered in roman, and
+  listed in the contents and the e-book. `--back` puts it last in the back
+  matter. `--before <id>` or `--after <id>` puts it next to a section the book
+  has, in that section's matter. `--id` names the section: use `intro` for an
+  introduction, `edition` for an edition note and `glossary` for a glossary,
+  because the glossary tools look for that name. Without `--id` a name is made
+  up, as the galley makes one; an empty `--id ""` is refused, and so are the
+  names `add` and `drop`. It refuses a missing title, a place that names no
+  section, a name already taken, a missing or empty file, and a title the
+  same matter already has. So running it twice adds one section, and the
+  refusal names the section to replace instead. Then `save`.
+- `node scripts/drive.mjs section <id> --from <file> [--lines]`: replaces a
+  section's text, reading the file the same way. `section <id> --was "…" --now "…"`
+  changes one phrase that the section holds once (`--now ""` removes it). A
+  changed section keeps its place. A misspelt, repeated or empty flag is
+  refused, and so is `--from` with `--was`.
+- `node scripts/drive.mjs section`: lists the sections as the book prints
+  them: the front matter first, then the back matter, each in the order it
+  prints, with its name, title and word count.
+- `node scripts/drive.mjs section drop <id>`: takes a section out, such as one
+  added by mistake, and prints what it removed and the sections left in that
+  matter. It refuses a name the book has no section of, and a section that a
+  note, a highlight or a picture points into. Then `save`.
 - `node scripts/drive.mjs insert p640b3 table t.txt --id modern --header`: a
   block the editor wrote, after the named block: a table (rows on lines,
   cells split by `|`), a caption or a heading. `insert drop <id>` removes it.
@@ -618,7 +672,7 @@ by subheadings, and tidy heads when the look sets `runningHeadTidy`;
 `chapters` gives every heading with its level and page; `askOwner` names a
 book whose chapters only open with lists of topics, and `headsShortened` every
 topic-heads book's running head too long for the page, which is not a warning
-and goes to a person under readiness R2), `querycrops` (each crop is the passage's lines and three whole lines either side, the passage marked; `--lines <n>` for more or fewer), `crops`, `shelf`, `section`,
+and goes to a person under readiness R2), `querycrops` (each crop is the passage's lines and three whole lines either side, the passage marked; `--lines <n>` for more or fewer), `crops`, `shelf`,
 `bare`, `query`, `truth` (the proofed text, leaf by leaf, as `truth.json` in
 the scratch folder); `scripts/flatten-cover.py <cover.pdf>
 <cover-flat.pdf>` (the cover copy KDP accepts);

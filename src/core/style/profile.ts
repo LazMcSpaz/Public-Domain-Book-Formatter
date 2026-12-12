@@ -164,6 +164,8 @@ export function normalizeStyleProfile(raw: unknown): StyleProfile {
       : d.runningHeadRise,
     folioFromFootPt: distance(raw['folioFromFootPt'], d.folioFromFootPt),
     avoidShortLastLines: bool(raw['avoidShortLastLines'], d.avoidShortLastLines),
+    floatPictures: bool(raw['floatPictures'], d.floatPictures),
+    keepFirstLines: bool(raw['keepFirstLines'], d.keepFirstLines),
     runningHeadTidy: bool(raw['runningHeadTidy'], d.runningHeadTidy),
     ornaments: {
       chapterOpener:
@@ -211,6 +213,8 @@ export function mergeStyle(base: StyleProfile, patch: Partial<StyleProfile>): St
   if (patch.avoidShortLastLines !== undefined) {
     next.avoidShortLastLines = patch.avoidShortLastLines
   }
+  if (patch.floatPictures !== undefined) next.floatPictures = patch.floatPictures
+  if (patch.keepFirstLines !== undefined) next.keepFirstLines = patch.keepFirstLines
   if (patch.paragraphIndentEms !== undefined) next.paragraphIndentEms = patch.paragraphIndentEms
   if (patch.paragraphSpacingEms !== undefined) next.paragraphSpacingEms = patch.paragraphSpacingEms
   if (patch.hyphenate !== undefined) next.hyphenate = patch.hyphenate

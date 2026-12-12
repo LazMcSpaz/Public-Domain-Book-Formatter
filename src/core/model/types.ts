@@ -429,6 +429,21 @@ export interface StyleProfile {
    */
   avoidShortLastLines: boolean
   /**
+   * Let the text run on past a picture that will not fit at the foot of a
+   * page: the text after it fills the page, and the picture opens the next
+   * (`@core/layout/keeps`). It moves pages, so it is off for every book set
+   * before it existed.
+   */
+  floatPictures: boolean
+  /**
+   * Never leave a paragraph's first line alone at the foot of a page, even
+   * where its last line must not stand alone overleaf either: the paragraph
+   * then goes whole to the next page (`@core/layout/keeps`). In a glossary
+   * that keeps a headword with its entry. It moves pages, so it is off for
+   * every book set before it existed.
+   */
+  keepFirstLines: boolean
+  /**
    * Tidy what a running head says (the owner's decision of 19 November 2026,
    * house look only): every head drops a final full stop, and a topic head
    * drops a leading part label ("Part II." and a dash, "Section IV."). The rule is

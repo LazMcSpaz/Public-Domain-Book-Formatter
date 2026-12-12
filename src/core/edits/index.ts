@@ -47,6 +47,24 @@ export {
   type TextSpan
 } from './rich-text'
 export { findMatches, sweepText, type SweepMatch } from './sweep'
+export {
+  addSection,
+  dropSection,
+  introductionSection,
+  listSections,
+  mintEditId,
+  newSection,
+  printOrder,
+  printedSectionTitle,
+  sectionFromFile,
+  sectionsOf,
+  type SectionAdded,
+  type SectionDropped,
+  type SectionEdit,
+  type SectionPlace,
+  type SectionPlacement,
+  type SectionRequest
+} from './sections'
 export { synopsesOf, withSynopsisTexts, type CarriedSynopsis } from './synopsis-text'
 export {
   claimedCounts,

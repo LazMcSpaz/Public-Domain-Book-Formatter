@@ -483,6 +483,31 @@ export function styleQuestions(
       defaultValue: profile.avoidShortLastLines
     },
     {
+      id: 'floatPictures',
+      type: 'confirm',
+      prompt: 'Let the text run on past a picture that will not fit at the foot of a page?',
+      help:
+        'The page fills with the text that follows, and the picture opens the next page, ' +
+        'instead of the page ending short with white under the text. It never goes into ' +
+        'the next chapter, and it waits only where nothing else on the page is held back ' +
+        'by it: where a plate, or another picture too big to go under it, comes up on the ' +
+        'same page, the page ends short as before. The text after it moves up, so a later ' +
+        'picture or plate can fall on another page than it does with this off, usually ' +
+        'earlier. It moves pages, so a book already printed keeps it off.',
+      defaultValue: profile.floatPictures
+    },
+    {
+      id: 'keepFirstLines',
+      type: 'confirm',
+      prompt: 'Never leave the first line of a paragraph alone at the foot of a page?',
+      help:
+        'A paragraph of three lines with two free cannot keep both its first line off the ' +
+        'foot and its last line off the head of the next page; on, it goes whole to the ' +
+        'next page, and the page ends short. In a glossary it keeps a headword with its ' +
+        'entry. It moves pages, so a book already printed keeps it off.',
+      defaultValue: profile.keepFirstLines
+    },
+    {
       id: 'opticalMargins',
       type: 'confirm',
       prompt: 'Hang punctuation past the margin?',
@@ -635,6 +660,8 @@ export function applyStyleAnswers(profile: StyleProfile, answers: Answers): Styl
     runningHeadRise: pickNumber(answers, 'runningHeadRise', profile.runningHeadRise),
     folioFromFootPt: pickNumber(answers, 'folioFromFootPt', profile.folioFromFootPt),
     avoidShortLastLines: pickBool(answers, 'avoidShortLastLines', profile.avoidShortLastLines),
+    floatPictures: pickBool(answers, 'floatPictures', profile.floatPictures),
+    keepFirstLines: pickBool(answers, 'keepFirstLines', profile.keepFirstLines),
     runningHeadTidy: pickBool(answers, 'runningHeadTidy', profile.runningHeadTidy),
     ornaments: {
       chapterOpener: pickOrnament(answers, 'ornamentChapter', profile.ornaments.chapterOpener),

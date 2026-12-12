@@ -186,7 +186,11 @@ if (glossary) {
     note: `${entries.length} entries`
   })
 }
-const intro = sections.find((s) => s.sectionId === 'intro' || s.placement === 'front')
+// The section named `intro`, and only when there is none the first of the
+// front matter (core's rule): a foreword added before the introduction is not
+// the introduction.
+const { introductionSection } = await import('../src/core/edits/sections.ts')
+const intro = introductionSection(edits)
 if (intro) {
   const body = intro.text.split('\n').filter((p) => p.trim().length > 0)
   derived.push({

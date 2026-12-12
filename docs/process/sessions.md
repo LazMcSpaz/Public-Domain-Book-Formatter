@@ -23,8 +23,11 @@ On the shelf, today: `books/<dir>/book.json` is the book and every decision;
 (ledger, corrections, queries, rulings, glossary, introduction); the `*.pdf`
 beside it is the **exported** edition, not the scan. The scan is
 `scans/<sha256>.pdf`, named in `book.json` under `scan.path`. The voice card
-is `voice/etsu-t-dhent.json`; `RULINGS.md` holds the standing rulings every
-book inherits. `work/runs/` holds the status notes, one file per run of an
+is `voice/etsu-t-dhent.json`; beside it are the owner's judgments on the
+writing (`voice/judgments.md`), the writing method (`voice/writing-method.md`)
+and the press's counted habits (`voice/counted.json`)
+([writing.md](./writing.md#the-writing-method)). `RULINGS.md` holds the
+standing rulings every book inherits. `work/runs/` holds the status notes, one file per run of an
 agent ([below](#status-notes-what-you-are-doing-on-the-shelf)).
 
 ## Before you start
@@ -251,6 +254,44 @@ launched: [README.md](./README.md#the-team).
 - **Questions go to the owner as the role raised them**, with its suggested
   answers and none chosen. His answer goes back to the role in its next run.
   Sign-off lines in the ledger are written only on his word.
+- **Record every reaction the owner gives to a piece of writing**, for or
+  against, in the shelf's `voice/judgments.md` the same day, as its head
+  says: the passage quoted exactly, his words exactly, the date and where he
+  said them. Never tidy his words into a rule or record your own taste as
+  his; your reading of what he meant goes on its own line, marked as yours.
+  A bare "better" is still recorded against the piece it was said about: ask
+  him once what made it work, and carry on if he does not say. A new
+  judgment that contradicts an old one stands, and the old is moved to
+  Superseded, never deleted. Everything above its "Kept for the record"
+  section is kept to about 3,000 words: past that, move the oldest
+  judgments, whole and unchanged, down into that section. Commit it with
+  the ledger entry.
+- **Hand each writing run the owner's judgments that bear on its piece**,
+  for an introduction or a blurb: six at most, pairs first, quoted from
+  `voice/judgments.md` as they stand, with their headings, and the same ones
+  to Etsu and to Etsu's editor. Neither reads the whole file; notes and a
+  glossary get none ([writing.md](./writing.md), "Before you start").
+- **Name the pieces Etsu's editor compares with**, for an introduction or a
+  blurb. In round 1, the three neighbours of the skill's step 9 questions:
+  for an introduction, the first three rows of the table of ways in. Every
+  round, each approved piece of the kind not yet landed, which it adds to
+  the script's `--against` ([writing.md](./writing.md#steps), steps 5 and
+  8).
+- **Keep the writing method's files up to date.** When the owner approves
+  an introduction, add its first sentence and way in as the top row of the
+  table of ways in, in the shelf's `voice/writing-method.md` (the table is
+  kept newest first, so its first three rows are the next introduction's
+  neighbours), and say there what the next introduction should avoid. When
+  Etsu's editor names a habit found repeating that `voice/counted.json`
+  lacks, add it to `counted.json` as a counted habit, as the file's head
+  says. An opening that should fail a piece is the owner's decision:
+  propose it to him, with the drafts it was found in, and add it to the
+  file's openings only on his word; until he answers, it goes in as a
+  counted habit marked as waiting on his word. Commit each with the ledger
+  entry.
+- **Brief Etsu with the facts and the reader, never with the gap** ("the
+  chapter leaves this out, supply it"): a writer narrates its brief back as
+  an opening ([writing.md](./writing.md), step 2).
 - **Your own work leaves notes too**, as `--role managing-editor`: putting
   a passed draft, the fact-check flags or the listing pack to the owner is an
   `ask` naming the file he must open.
