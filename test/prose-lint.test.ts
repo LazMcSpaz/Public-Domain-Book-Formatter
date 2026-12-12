@@ -217,14 +217,30 @@ describe('the project copy of prose_lint.py', () => {
     expect(r.status).toBe(0)
   })
 
-  it('keeps an initial inside its sentence', () => {
-    const piece = put(
+  it('keeps an initial or a title inside its sentence', () => {
+    const initial = put(
       'initial.txt',
       `${CLEAN.replace('Brother Anselm kept', 'In 1900 Herbert A. Smith kept')}\n`
     )
-    const r = lint([piece])
+    const title = put(
+      'title.txt',
+      `${CLEAN.replace('Brother Anselm kept his', 'Mme. Agnes kept her')}\n`
+    )
+    const r = lint([initial, title])
     expect(r.out).toMatch(/^ {2}initial\.txt +In 1900 Herbert A\. Smith kept his bees in seven/mu)
+    expect(r.out).toMatch(/^ {2}title\.txt +Mme\. Agnes kept her bees in seven/mu)
     expect(r.status).toBe(0)
+  })
+
+  it('names pieces that share a heading by as much of their path as tells them apart', () => {
+    const a = put('Made-Up-BookC/covers/blurb.txt', `${CLEAN}\n`)
+    const b = put(
+      'Made-Up-BookD/covers/blurb.txt',
+      `${CLEAN.replace('Brother Anselm', 'Old Tobit')}\n`
+    )
+    const r = lint(['--against', a, b])
+    expect(r.out).toMatch(/^ {2}Made-Up-BookC\/covers\/blurb\.txt +Brother Anselm/mu)
+    expect(r.out).toMatch(/^> Made-Up-BookD\/covers\/blurb\.txt +Old Tobit/mu)
   })
 
   it('writes UTF-8 whatever the console takes, and exits 2, never 1, when it stops on an error', () => {

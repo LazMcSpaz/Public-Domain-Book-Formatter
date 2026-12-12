@@ -23,7 +23,9 @@ It changes nothing. The skill, its method and its sources are in .claude/skills/
   The shelf's own files are read as they are: a plain-text draft (a paragraph a line, <i> and <b>), an
   introduction sheet (its rule line, italic note and signature left out), a glossary draft (a piece
   per "<b>Head.</b>" entry) and a list of notes in JSON (a piece per note). A single capital and a full
-  stop, as in "Herbert A. Smith", is read as an initial, not as the end of a sentence.
+  stop, as in "Herbert A. Smith", is read as an initial, and a title such as "Mrs." or "Mme." as part
+  of the name, not as the end of a sentence. Pieces with the same heading (every introduction is
+  "Before You Begin", every blurb file blurb.txt) are named by as much of their path as tells them apart.
 
     python3 scripts/writing/prose_lint.py [--counted counted.json] [--against 'books/*/introduction.md'] draft.txt [more ...]
 
@@ -71,6 +73,8 @@ OPENING_FIELDS = ("name", "pattern", "from")
 # Project: the skill's own counted habits, counted across the set (see the head of this file).
 SET_MIN, SET_SHARE = 3, 0.25
 NOW = []  # Project: the file being read, named if the script stops on an error
+# Project: a full stop that ends an initial or a title is not the end of a sentence.
+NAMED = r"(?<!\b[A-Z]\.)" + "".join(r"(?<!\b%s\.)" % t for t in ("Mr", "Mrs", "Ms", "Dr", "St", "Rev", "Prof", "Mme", "Mlle"))
 
 
 def refuse(message):
@@ -125,8 +129,8 @@ def prose(lines):
 
 def sentences(text):
     text = re.sub(r"\s+", " ", text)
-    # Project: (?<!\b[A-Z]\.) keeps an initial ("Herbert A. Smith") inside its sentence.
-    return [s.strip() for s in re.split(r"(?<=[.!?])(?<!\b[A-Z]\.)[”\"]?\s+(?=[A-Z“\"])", text) if s.strip()]
+    # Project: NAMED keeps an initial ("Herbert A. Smith") or a title ("Mme. Blavatsky") inside its sentence.
+    return [s.strip() for s in re.split(r"(?<=[.!?])" + NAMED + r"[”\"]?\s+(?=[A-Z“\"])", text) if s.strip()]
 
 
 def check(path, habits, openings):
@@ -228,9 +232,12 @@ def main():
     rows += [dict(r, approved=False) for p in paths for r in check(p, habits, openings)]
     NOW.clear()
     titles = [r["title"] for r in rows]
-    for r in rows:  # Project: a heading every introduction shares is named by its folder instead
-        where = os.path.basename(os.path.dirname(os.path.abspath(r["file"])))
-        r["label"] = r["title"] if titles.count(r["title"]) == 1 else where + "/" + os.path.basename(r["file"])
+    for r in rows:  # Project: a heading pieces share is named by as much of the path as tells them apart
+        if titles.count(r["title"]) == 1: r["label"] = r["title"]; continue
+        twins = [os.path.abspath(q["file"]).split(os.sep) for q in rows if q["title"] == r["title"]]
+        mine = os.path.abspath(r["file"]).split(os.sep)
+        k = next((k for k in range(2, len(mine) + 1) if sum(t[-k:] == mine[-k:] for t in twins) == 1), len(mine))
+        r["label"] = "/".join(mine[-k:])
     bad = 0
     seen = {}
     for r in rows:
