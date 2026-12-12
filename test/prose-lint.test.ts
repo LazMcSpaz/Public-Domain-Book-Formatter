@@ -179,6 +179,39 @@ describe('the project copy of prose_lint.py', () => {
     expect(lint([two]).out).not.toContain('ACROSS THE SET')
   })
 
+  it('shows a habit of the skill across the set only once a quarter of a long run uses it', () => {
+    // Sixteen notes: a quarter of the run is four, more than the three-piece
+    // minimum, so the quarter decides.
+    const keepers = [...'ABCDEFGHIJKLMNOP'].map((letter) => `Keeper ${letter}`)
+    const run = (users: number) =>
+      lint([
+        put(
+          `quarter-${users}.json`,
+          JSON.stringify(
+            keepers.map((name, i) => ({
+              blockId: `q${users}b${i}`,
+              anchorText: 'the hives',
+              noteId: `q${users}n${i}`,
+              text:
+                i < users
+                  ? `${name} moved the hives in the flood year. A man who kept a journal saw it done.`
+                  : `${name} moved the hives in the flood year, and the bees lived.`
+            }))
+          )
+        )
+      ])
+    const three = run(3)
+    expect(three.out).toContain('16 pieces, 16 clean')
+    expect(three.out).not.toContain('ACROSS THE SET')
+    const four = run(4)
+    expect(four.out).toContain(
+      'ACROSS THE SET\n  note  an unnamed witness brought in (a man who kept a journal, one maker, a teacher of ...): in 4 of 16 pieces (allowance 3): q4n0, q4n1, q4n2, q4n3\n'
+    )
+    expect(four.out).toContain(
+      '16 pieces, 12 clean, 0 with a failed opening, 4 named across the set.'
+    )
+  })
+
   it('fails an opening pattern read from the counted file, and only with the file', () => {
     const habits = put(
       'counted-opening.json',
