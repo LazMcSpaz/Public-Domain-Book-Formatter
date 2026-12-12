@@ -190,7 +190,14 @@ import {
 import { BODY_FONTS, describeProfile } from '@core/design'
 import { dispositionFor } from '@core/pages'
 import { buildExport, editionFromAnswers, type BuildExportResult } from '@core/export'
-import { applyEdits, withCorrections, withEdit, type Attention, type BookEdit } from '@core/edits'
+import {
+  applyEdits,
+  newSection,
+  withCorrections,
+  withEdit,
+  type Attention,
+  type BookEdit
+} from '@core/edits'
 import {
   chunkBlocks,
   checkProposals,
@@ -4349,13 +4356,13 @@ export function App(): JSX.Element {
       const next: BookEdit[] = [...edits, ...noteEdits]
 
       if (result.introduction) {
-        next.push({
-          kind: 'section',
-          sectionId: `intro-${Date.now().toString(36)}`,
-          placement: 'front',
-          title: result.introduction.title,
-          text: result.introduction.text
-        })
+        next.push(
+          newSection('front', {
+            sectionId: `intro-${Date.now().toString(36)}`,
+            title: result.introduction.title,
+            text: result.introduction.text
+          })
+        )
       }
 
       // What the user approved is what the voice learns from — in the form they

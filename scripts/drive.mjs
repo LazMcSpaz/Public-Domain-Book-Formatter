@@ -28,6 +28,12 @@ import { readJson, readJsonSync, readText, stripBom } from './lib/json-file.mjs'
 import { findBookPictures, findPicture, picturePlaces } from './lib/book-pictures.mjs'
 import { houseLookBeside } from './lib/house-look.mjs'
 import { secondOptions } from './lib/second-options.mjs'
+import {
+  readSectionFile,
+  sectionAddOptions,
+  sectionAmendOptions,
+  sectionDropOptions
+} from './lib/section-options.mjs'
 import { tickRecon } from './lib/drive-ticker.mjs'
 import { toolsRefusal } from './lib/tools-guard.mjs'
 import { reconReport, statusReport } from './lib/recon-report.mjs'
@@ -7799,33 +7805,138 @@ async function serve() {
      * section introduction --was "Eighty errors" --now "Eighty-one errors"
      * section introduction --from intro.md          # replace it wholesale
      * section                                       # list what there is
+     * section add --title "Introduction" --front --from intro.txt --id intro
+     * section add --title "A Note on This Edition" --after intro --from note.txt --lines
+     * section drop edition                          # take one out
      * ```
      *
      * A substitution refuses rather than guesses when the words appear more
      * than once, for the same reason `correct` does.
+     *
+     * `section add` makes a section the book does not have yet, which before
+     * only the app's galley could: a chat session holding an approved
+     * introduction had no way to land it. It writes the record the galley
+     * writes (core's `newSection`, through `addSection`), set in its place:
+     * `--front` or `--back` puts it last in that matter, `--before <id>` or
+     * `--after <id>` beside a section already there. The arguments and the
+     * file are read by `lib/section-options.mjs`; a title the matter already
+     * has, an id already taken, a place naming no section, and an empty or
+     * missing file are refused, so running it twice never makes two. The text
+     * is set exactly as the file gives it, paragraphs at its blank lines, the
+     * same as `--from` here; `--lines`, with either, takes each line as a
+     * paragraph, as Etsu's drafts are written (core's `sectionFromFile`).
+     *
+     * `section drop <id>` takes back a section added by mistake (core's
+     * `dropSection`): an unknown id, or a section a note or picture points
+     * into, is refused. `section` alone lists the sections as the book reads
+     * them, the front matter first and then the back, each in the order it
+     * prints (core's `listSections`). Every form's arguments are read by
+     * `lib/section-options.mjs`.
      */
     section: async (argv) => {
-      const flag = (name) => {
-        const i = argv.indexOf(`--${name}`)
-        return i === -1 ? null : argv[i + 1]
+      if (argv[0] === 'add') {
+        const asked = sectionAddOptions(argv.slice(1))
+        const raw = await readSectionFile(resolve(REPO, asked.from), asked.from)
+        return page.evaluate(
+          async ([repo, asked, raw]) => {
+            const runStore = await import(`/@fs${repo}/src/platform/browser/run-store.ts`)
+            const assemble = await import(`/@fs${repo}/src/core/assemble/index.ts`)
+            const editsMod = await import(`/@fs${repo}/src/core/edits/index.ts`)
+            const project = await import(`/@fs${repo}/src/core/project/index.ts`)
+            const newest = await window.__pdbfPickBook(runStore)
+            if (!newest) throw new Error('No book on this device.')
+            const run = await runStore.loadRun(newest.key)
+            if (!run) throw new Error('That book has no reading stored here.')
+
+            const read = editsMod.sectionFromFile(raw, { lines: asked.lines })
+            if (!read.ok) throw new Error(`${read.why} Nothing was added.`)
+            const added = editsMod.addSection(run.edits ?? [], {
+              title: asked.title,
+              text: read.text,
+              place: asked.place,
+              ...(asked.sectionId !== null ? { sectionId: asked.sectionId } : {})
+            })
+            if (!added.ok) {
+              throw new Error(
+                added.existing
+                  ? `${added.why} Nothing was added. To replace its text: ` +
+                      `\`section ${added.existing} --from <file>\`.`
+                  : `${added.why} Nothing was added.`
+              )
+            }
+            const next = project.createSavedRun({
+              ...run,
+              images: new Map(run.images.map((i) => [i.id, i.bytes])),
+              savedAt: new Date().toISOString(),
+              edits: added.edits
+            })
+            const stored = await runStore.saveRun(next)
+            // Read back off the book as it now prints, so the count is the
+            // paragraphs a reader gets, not the ones the file seemed to have.
+            const doc = editsMod.applyEdits(assemble.assembleBook(run.transcriptions), added.edits)
+            const printed = doc.sections.find((x) => x.id === added.section.sectionId)
+            return {
+              sectionId: added.section.sectionId,
+              title: added.section.title,
+              placement: added.section.placement,
+              added: true,
+              stored: stored === true,
+              paragraphs: printed?.blocks.length ?? 0,
+              words: added.section.text.split(/\s+/u).filter(Boolean).length,
+              order: added.order,
+              next:
+                '`save` writes it to the book file; `proof` gives the page it opens on. ' +
+                `\`section ${added.section.sectionId} --from <file>\` replaces its text.`
+            }
+          },
+          [REPO, asked, raw]
+        )
       }
-      const sectionId = argv.find(
-        (a) =>
-          !a.startsWith('--') &&
-          argv[argv.indexOf(a) - 1] !== '--was' &&
-          argv[argv.indexOf(a) - 1] !== '--now' &&
-          argv[argv.indexOf(a) - 1] !== '--from'
-      )
-      const from = flag('from')
-      const was = flag('was')
-      const now = flag('now')
-      let replacement = null
-      if (from) {
-        replacement = (await readText(resolve(REPO, from))).replace(/\n+$/u, '')
+      if (argv[0] === 'drop') {
+        const { sectionId } = sectionDropOptions(argv.slice(1))
+        return page.evaluate(
+          async ([repo, sectionId]) => {
+            const runStore = await import(`/@fs${repo}/src/platform/browser/run-store.ts`)
+            const editsMod = await import(`/@fs${repo}/src/core/edits/index.ts`)
+            const project = await import(`/@fs${repo}/src/core/project/index.ts`)
+            const newest = await window.__pdbfPickBook(runStore)
+            if (!newest) throw new Error('No book on this device.')
+            const run = await runStore.loadRun(newest.key)
+            if (!run) throw new Error('That book has no reading stored here.')
+
+            const dropped = editsMod.dropSection(run.edits ?? [], sectionId)
+            if (!dropped.ok) throw new Error(`${dropped.why} Nothing was removed.`)
+            const next = project.createSavedRun({
+              ...run,
+              images: new Map(run.images.map((i) => [i.id, i.bytes])),
+              savedAt: new Date().toISOString(),
+              edits: dropped.edits
+            })
+            const stored = await runStore.saveRun(next)
+            return {
+              sectionId,
+              title: dropped.section.title,
+              placement: dropped.section.placement,
+              removed: true,
+              stored: stored === true,
+              words: String(dropped.section.text ?? '')
+                .split(/\s+/u)
+                .filter(Boolean).length,
+              order: dropped.order,
+              next: '`save` writes the change to the book file.'
+            }
+          },
+          [REPO, sectionId]
+        )
       }
+      const asked = sectionAmendOptions(argv)
+      // Read as `section add` reads its file, and set the same way (core's
+      // `sectionFromFile`), so a piece lands alike whichever verb lands it.
+      const replacement =
+        asked.from !== null ? await readSectionFile(resolve(REPO, asked.from), asked.from) : null
 
       return page.evaluate(
-        async ([repo, sectionId, replacement, was, now]) => {
+        async ([repo, asked, replacement]) => {
           const runStore = await import(`/@fs${repo}/src/platform/browser/run-store.ts`)
           const editsMod = await import(`/@fs${repo}/src/core/edits/index.ts`)
           const project = await import(`/@fs${repo}/src/core/project/index.ts`)
@@ -7834,10 +7945,13 @@ async function serve() {
           const run = await runStore.loadRun(newest.key)
           if (!run) throw new Error('That book has no reading stored here.')
 
-          const sections = (run.edits ?? []).filter((e) => e.kind === 'section')
-          if (!sectionId) {
+          const { sectionId, was, now } = asked
+          if (sectionId === null) {
+            // The front matter first, then the back, each in the order it
+            // prints: the order a reader meets them.
             return {
-              sections: sections.map((s) => ({
+              order: 'front matter, then back matter, each in the order it prints',
+              sections: editsMod.listSections(run.edits ?? []).map((s) => ({
                 sectionId: s.sectionId,
                 title: s.title,
                 placement: s.placement,
@@ -7847,6 +7961,7 @@ async function serve() {
               }))
             }
           }
+          const sections = (run.edits ?? []).filter((e) => e.kind === 'section')
           const found = sections.find((s) => s.sectionId === sectionId)
           if (!found) {
             throw new Error(
@@ -7854,9 +7969,12 @@ async function serve() {
             )
           }
 
-          let text = replacement
-          if (text === null) {
-            if (was === null) throw new Error('Give `--from <file>` or `--was ... --now ...`.')
+          let text = null
+          if (replacement !== null) {
+            const read = editsMod.sectionFromFile(replacement, { lines: asked.lines })
+            if (!read.ok) throw new Error(`${read.why} Nothing was changed.`)
+            text = read.text
+          } else {
             const parts = String(found.text ?? '').split(was)
             if (parts.length === 1) {
               throw new Error(`\`${was}\` is not in the ${sectionId}. Nothing was changed.`)
@@ -7867,7 +7985,7 @@ async function serve() {
                   'Give the whole section with `--from` instead.'
               )
             }
-            text = parts.join(now ?? '')
+            text = parts.join(now)
           }
           if (text === found.text) {
             return { sectionId, changed: false, why: 'That is what it already says.' }
@@ -7890,10 +8008,10 @@ async function serve() {
               .split(/\s+/u)
               .filter(Boolean).length,
             wordsAfter: text.split(/\s+/u).filter(Boolean).length,
-            next: 'The Markdown on the shelf is a mirror — update it to match.'
+            next: 'The Markdown on the shelf is a mirror: update it to match.'
           }
         },
-        [REPO, sectionId ?? '', replacement, was, now]
+        [REPO, asked, replacement]
       )
     },
 
