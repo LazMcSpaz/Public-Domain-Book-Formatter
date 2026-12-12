@@ -16,23 +16,25 @@ The two settings are turned on for the Glossary alone, through its design answer
 ## Done when (how we'll know it works; how the owner can try it)
 
 - A made-up table of Hebrew, laid out with the real fonts and written to a PDF, prints every word with its first letter at the right, each point over its own letter, and the column lined up on the right (`test/hebrew-direction-pdf.test.ts`).
-- On made-up books walked down the page a line at a time (`test/layout-keeps.test.ts`): without `floatPictures` some page ends more than five lines short before a picture, and with it the page fills and the picture heads the next page, never past a chapter opening; without `keepFirstLines` a three-line paragraph leaves its first line alone, and with it no first line and no last line stands alone, and a heading over the paragraph is never left at the foot.
-- Pictures and plates reached close together, walked the same way (`test/layout-float-close.test.ts`: two pictures in a row; plate, picture, plate, picture; a picture with a plate a few lines after it): every picture lies inside the text block with no text over it, none is lost, they keep the order of the text, and each lands one page from its entry at most, or as far as a plate taking a leaf first sends it with the setting off. A three-line entry with a footnote mark in its second line never leaves its first line alone, though the note's room leaves one line free.
+- On made-up books walked down the page a line at a time (`test/layout-keeps.test.ts`): without `floatPictures` some page ends more than five lines short before a picture, and with it the page fills and the picture heads the next page, never past a chapter opening; without `keepFirstLines` a three-line paragraph leaves its first line alone, and with it no first line and no last line stands alone, and a heading over the paragraph is never left at the foot; nor is the first line left alone when a footnote mark in the paragraph's second line takes room for its note.
+- Pictures and plates reached close together, walked the same way (`test/layout-float-close.test.ts`: two pictures in a row; plate, picture, plate, picture; a picture with a plate a few lines after it): every picture lies inside the text block with no text over it, none is lost, they keep the order of the text (a picture that fits where it is reached may still go before a plate waiting for its leaf, as it always could), and each lands one page from its entry at most, or as far as a plate taking a leaf first sends it with the setting off.
 - A saved profile keeps both settings (`test/style-profile.test.ts`).
 - Both settings are off in the default and every shipped look, a book's design answers turn them on, and the house look may name them (the same file).
 - Each test fails when its fault is put back.
 - The five other books in the shelf's KDP listings export byte for byte the same, dates aside, before and after.
 - **The owner tries it:** open the Glossary trial PDF the session names, and look at the table under "Tetraktys", the pages before the pictures, and the foot of each page.
 
-## Tried on the Glossary (12 December 2026)
+## Tried on the Glossary (12 December 2026, again after the review)
 
-A copy of the book in a scratch folder, its design with the two settings added, proofed at 10 pt; the shelf was not touched.
+A copy of the book in a scratch folder, proofed at 10 pt with its own design, then with the two settings added to that design; the shelf was not touched. The second run is the code as it now stands, where one picture waits at a time and only where nothing else needs the next page.
 
-- **Pages:** 337, as before. All 30 pictures placed, none dropped; the one warning the small table under "U." has always given; nothing printed as a box.
-- **The Hebrew table** reads right to left, yod at the right of every row, the column lined up on the right as the scan has it (looked at on the page).
-- **Pages ending short before a picture:** 13 before (12, and the opening page of "C"), 2 after. The page before the last picture of "C" ends short because the chapter ends three lines after that picture's entry and the picture will not fit under them, so it takes the next page on its own. The page before the uræus ends two lines short because of the headword rule, not the picture: the three-line entry "Ur" goes whole to the next page.
-- **Headwords alone at the foot of a page:** 7 before (and one second paragraph's first line), none after. The price: nine pages end about two lines short where a three-line entry went whole to the next page.
-- **The five other books in the shelf's KDP listings** export byte for byte the same, dates aside, before and after.
+- **Pages:** 337 both ways. All 30 pictures placed, none dropped; the one warning the small table under "U." has always given; nothing printed as a box.
+- **The Hebrew table** (page 272 of the book) reads right to left, yod at the right of every row, and the column is lined up on the right, as the scan has it (looked at on the page).
+- **Pages ending two lines or more short before a picture:** 13 with the settings off (12, and the opening page of "C"), 2 with them on. The file is the same, byte for byte apart from dates, as the first trial's: no picture in the Glossary has another picture or a plate close enough behind it to stop it waiting.
+  - The end of "C" (pages 79 to 82, looked at): with the settings off, page 79 ended 23 lines short before the crosses. Now the text runs on to fill page 79 and the crosses head page 80. The entry of the last picture of "C" ends three lines below them, the picture will not fit under those lines, and the chapter ends there, so the picture takes page 81 on its own and page 80 ends about 14 lines short. Page 82 is the blank before "D", as before.
+  - Page 294 ends about two lines short because of the headword rule, not the picture: a three-line entry goes whole to the next page.
+- **Headwords alone at the foot of a page:** 7 with the settings off (and one second paragraph's first line), none with them on. The price: nine pages end about two lines short where a three-line entry went whole to the next page.
+- **The five other books in the shelf's KDP listings** export byte for byte the same, dates aside, from before this work (050792d) and from the code as it now stands; _The Lost Keys of Masonry_ and _The Mahatma Letters_ among them, the two with pictures and plates.
 
 ## Modules touched
 
