@@ -489,8 +489,9 @@ export function styleQuestions(
       help:
         'The page fills with the text that follows, and the picture opens the next page, ' +
         'instead of the page ending short with white under the text. A picture moves one ' +
-        'page at most, never into the next chapter. It moves pages, so a book already ' +
-        'printed keeps it off.',
+        'page at most, never into the next chapter: where a plate, or a second picture too ' +
+        'big to go under it, comes up on the same page, the page ends short as before. It ' +
+        'moves pages, so a book already printed keeps it off.',
       defaultValue: profile.floatPictures
     },
     {

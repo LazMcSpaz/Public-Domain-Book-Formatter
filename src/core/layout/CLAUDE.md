@@ -24,7 +24,7 @@ Heading: `paginate.ts` (about 4,800 lines) is to be split along clear responsibi
 - `frames.ts`: `frameFor`, page geometry and the running head's rise (`runningHeadRise`, standard `RUNNING_HEAD_RISE`).
 - `furniture.ts`: the running head's face and the page number's place (`folioFromFootPt` sets it from the foot; `folioMirrorsHead` mirrors the head's cap height).
 - `runts.ts`: no scrap at the end of a paragraph (`avoidShortLastLines`).
-- `keeps.ts`: where a page ends, two settings off by default: a picture that will not fit waits for the next page (`floatPictures`), and a paragraph's first line never stands alone at the foot (`keepFirstLines`).
+- `keeps.ts`: where a page ends, two settings off by default: a picture that will not fit waits for the next page (`floatPictures`), one at a time and only where nothing else needs that page (`mayWait`), and a paragraph's first line never stands alone at the foot (`keepFirstLines`).
 - `topic-heads.ts`: the `topic` running head (the first topic starting on the page, else the one in force, else the chapter title) and the report of heads shortened to fit (`headsShortened`, never a warning: nothing can clear it, and readiness R2 puts it to a person).
 - `head-tidy.ts`: tidy heads (`runningHeadTidy`): a final full stop dropped, and a topic's part label.
 - `toc.ts`, `contents-pages.ts`, `contents-split.ts`: the contents, laid out twice so its numbers are measured.

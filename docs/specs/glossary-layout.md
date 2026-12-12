@@ -8,7 +8,7 @@ Built on the managing editor's brief of 12 December 2026, from the checker's fin
 
 **Two new settings for where a page ends.** Both are off unless a book's design turns them on, because each moves pages, and a book already printed must come out the same if it is exported again.
 
-- **Let the text run on past a picture** (`floatPictures`). When a picture will not fit in what is left of a page, the page used to end there, leaving white under the text (half a page on two of the Glossary's pages). With this on, the picture waits: the text after it fills the page, and the picture goes at the top of the next page. A picture moves one page at most and never into the next chapter. A full-page plate already waited like this.
+- **Let the text run on past a picture** (`floatPictures`). When a picture will not fit in what is left of a page, the page used to end there, leaving white under the text (half a page on two of the Glossary's pages). With this on, the picture waits: the text after it fills the page, and the picture goes at the top of the next page. A picture moves one page at most and never into the next chapter. To keep that true, only one picture waits at a time, and only when nothing else needs the next page first: where a plate, or a second picture too big to go under the first, comes up on the same page, the page ends short as before. A second picture that fits under the first goes there, and the page ends where the text reached it. A full-page plate already waited like this.
 - **Never leave the first line of a paragraph alone at the foot of a page** (`keepFirstLines`). The engine already keeps a paragraph's first line off the foot of a page and its last line off the top of the next. A paragraph of three lines with two lines free cannot have both, and the engine used to give up the first rule, so the first line stood alone. In a glossary that line holds the headword, which was left at the foot with its entry overleaf. With this on, the whole paragraph goes to the next page, and the page ends up to two lines short.
 
 The two settings are turned on for the Glossary alone, through its design answers. Whether they belong in the house look is the owner's question (below).
@@ -17,6 +17,8 @@ The two settings are turned on for the Glossary alone, through its design answer
 
 - A made-up table of Hebrew, laid out with the real fonts and written to a PDF, prints every word with its first letter at the right, each point over its own letter, and the column lined up on the right (`test/hebrew-direction-pdf.test.ts`).
 - On made-up books walked down the page a line at a time (`test/layout-keeps.test.ts`): without `floatPictures` some page ends more than five lines short before a picture, and with it the page fills and the picture heads the next page, never past a chapter opening; without `keepFirstLines` a three-line paragraph leaves its first line alone, and with it no first line and no last line stands alone, and a heading over the paragraph is never left at the foot.
+- Pictures and plates reached close together, walked the same way (`test/layout-float-close.test.ts`: two pictures in a row; plate, picture, plate, picture; a picture with a plate a few lines after it): every picture lies inside the text block with no text over it, none is lost, they keep the order of the text, and each lands one page from its entry at most, or as far as a plate taking a leaf first sends it with the setting off. A three-line entry with a footnote mark in its second line never leaves its first line alone, though the note's room leaves one line free.
+- A saved profile keeps both settings (`test/style-profile.test.ts`).
 - Both settings are off in the default and every shipped look, a book's design answers turn them on, and the house look may name them (the same file).
 - Each test fails when its fault is put back.
 - The five other books in the shelf's KDP listings export byte for byte the same, dates aside, before and after.
@@ -36,7 +38,7 @@ A copy of the book in a scratch folder, its design with the two settings added, 
 
 - `src/core/layout/break-lines.ts`: the engine no longer turns a Hebrew word round (`visualOrder` removed).
 - `src/core/layout/paginate.ts`: a right-to-left column of a table set to the right; the waiting pictures and the first-line rule wired into the page loop.
-- `src/core/layout/keeps.ts` (new): the two rules and their settings.
+- `src/core/layout/keeps.ts` (new): the two rules and their settings, and `mayWait`, which lets a picture wait only where nothing else needs the next page first.
 - `src/core/model/types.ts`, `src/core/style/*`: the two settings, off in every shipped look, a question each.
 - Tests, `docs/process/export.md`, `src/core/layout/CLAUDE.md`, the cleanup plan.
 
