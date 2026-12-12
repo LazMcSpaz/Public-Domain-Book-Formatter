@@ -3,7 +3,7 @@
  * (`docs/specs/writing-without-tells.md`): the project's copy of its script
  * keeps the skill's own patterns word for word, and Etsu and Etsu's editor
  * preload a skill that is really there. What the project's copy adds is
- * `prose-lint.test.ts`.
+ * `prose-lint.test.ts` and `prose-lint-files.test.ts`.
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'

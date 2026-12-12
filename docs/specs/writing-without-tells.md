@@ -21,12 +21,12 @@ You gave the team a writing method, the skill "writing-without-tells". It is now
   - `--counted <file.json>`: extra counted habits read at run time, each with an allowance per piece and, if wanted, across the set; and extra openings that fail a piece as the skill's own do;
   - the skill's own counted habits counted across the set as well as per piece, as its "habits to watch, across a set of pieces" ask; a new piece named across the set is not counted clean;
   - `--against <file or pattern>`: approved pieces read for the set rules (same three opening words, a counted habit across the set) and listed among the openings, without their own findings printed or failing the run;
-  - it reads the shelf's own files as prose: an introduction sheet's rule line, italic note and signature are left out; our tags are taken out; a glossary draft gives one piece per entry and a notes list one piece per note; an initial or a title ("Herbert A. Smith", "Mme.") does not end a sentence;
+  - it reads the shelf's own files as prose: an introduction sheet is one piece, its subheadings, rule line, italic note and signature left out; our tags are taken out; a glossary draft gives one piece per entry and a notes list one piece per note; an initial inside a name or a title ("Herbert A. Smith", "Mme.") does not end a sentence;
   - its output is UTF-8 whatever the console, and it exits 1 only when a new piece fails, 2 when it cannot judge.
 - The three introductions the owner approved under the current method (_The People of the Blue Mountains_ round 5, _A Modern Panarion_ round 4, _Thought Vibration_) pass the project's copy with the shelf's `counted.json`.
 - `writing.md`, `glossary.md`, `sessions.md`, `etsu.md` (its process parts only) and `etsu-editor.md` say who does each step of the method and when. The skill's step 9 questions are Etsu's editor's, for an introduction or a blurb, with a check of Etsu's plan.
 - On the shelf, in `voice/` only: `judgments.md`, `writing-method.md` and `counted.json`.
-- `test/prose-lint.test.ts` runs the project's copy on made-up pieces and fails if any addition stops working; `test/writing-skill.test.ts` holds the skill's patterns word for word and its preloading.
+- `test/prose-lint.test.ts` and `test/prose-lint-files.test.ts` run the project's copy on made-up pieces and fail if any addition stops working; `test/writing-skill.test.ts` holds the skill's patterns word for word and its preloading.
 - The owner can try it: ask for any new introduction, and Etsu's report names the material it found and the three openings it chose between; the round notes show the script's ledger of openings beside the audit's line.
 
 ## Modules touched
@@ -35,7 +35,7 @@ You gave the team a writing method, the skill "writing-without-tells". It is now
 - `scripts/writing/prose_lint.py` (new): the project's copy.
 - `.claude/agents/etsu.md` ("The job" only) and `.claude/agents/etsu-editor.md`.
 - `docs/process/writing.md`, `glossary.md`, `sessions.md`; `docs/reference/commands.md`; `scripts/CLAUDE.md`; the root `CLAUDE.md`'s working files.
-- `test/prose-lint.test.ts` and `test/writing-skill.test.ts` (new).
+- `test/prose-lint.test.ts`, `test/prose-lint-files.test.ts`, their made-up pieces in `test/fixtures/prose-lint.ts`, and `test/writing-skill.test.ts` (new).
 
 ## Rules/decisions that apply
 

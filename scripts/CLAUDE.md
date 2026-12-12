@@ -23,7 +23,7 @@ Heading: the giant `drive.mjs` (about 7,800 lines) is to be split by responsibil
 - `checks-of.ts`, `coverage-of.ts`, `page-turns-of.ts`, `spelling-of.ts`: checks that need no browser.
 - `shape.mjs`: what a book is made of, recorded as `run.shape`; `--flow` regenerates `docs/FLOW.md`.
 - `voice.mjs`: the editor's voice card and the prose audit.
-- `writing/prose_lint.py`: the owner's writing skill's check, the project's copy; the skill's patterns stay word for word (`test/writing-skill.test.ts`; what the copy adds, `test/prose-lint.test.ts`), the press's own habits come from the shelf's `voice/counted.json`, never from here.
+- `writing/prose_lint.py`: the owner's writing skill's check, the project's copy; the skill's patterns stay word for word (`test/writing-skill.test.ts`; what the copy adds, `test/prose-lint.test.ts` and `test/prose-lint-files.test.ts`), the press's own habits come from the shelf's `voice/counted.json`, never from here.
 - `resolve-ts.mjs`: lets plain Node load `src/core` (aliases, extensionless imports).
 - `storage.mjs`: big files into and out of the R2 bucket, checked by fingerprint; `lib/r2.mjs` makes the requests.
 - `work.mjs`: the agents' status notes on the shelf (start, progress, ask, done, fail, handoff, list, show); the rules are core's `work/`, the shelf side `lib/work-shelf.mjs`.

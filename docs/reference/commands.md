@@ -381,8 +381,8 @@ because }`. Not rulings: only the editor picking one files anything. Write
   approved pieces for the set rules only, for an introduction (as above)
   or a blurb (`books/*/covers/blurb.txt`), never for notes or a glossary;
   quote the pattern, and repeat it for each more. Reads plain-text drafts,
-  introduction sheets, a glossary draft (a piece per entry) and a notes
-  list (a piece per note). Exit 1: a new piece failed, and nothing else;
+  introduction sheets (one piece each, subheadings and all), a glossary
+  draft (a piece per entry) and a notes list (a piece per note). Exit 1: a new piece failed, and nothing else;
   2: it could not judge (a file it could not read, a `counted.json` it
   could not trust, an error). How it is used: `docs/process/writing.md`,
   step 5.
