@@ -2335,6 +2335,13 @@ mark.claim {
 .galley-list-item {
   margin: 0 0 0.35em 1.8em;
 }
+/* Commentary under a passage: the reduced type the page sets it in (0.85 of
+   the body, `blockStyle` in the engine), on the full measure with no indent.
+   `test/commentary-block.test.ts` holds the two sizes together. */
+.galley-commentary {
+  font-size: 0.85em;
+  text-indent: 0;
+}
 .galley-footnote {
   font-size: 0.88em;
   margin: 0.6em 0 0.6em 1.2em;

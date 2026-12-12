@@ -236,6 +236,22 @@ describe('commentary in the e-book', () => {
   }, 60_000)
 })
 
+describe('commentary in the app', () => {
+  // The editor and the reading view class a block `galley-<kind>`; a kind with
+  // no rule of its own is shown at full size, unlike the page it will print on.
+  const css = readFileSync(join(process.cwd(), 'src', 'app', 'styles.css'), 'utf8')
+
+  it('is shown in the reduced size the page sets it in', () => {
+    const rule = /^\.galley-commentary \{([^}]*)\}/mu.exec(css)
+    expect(rule, 'a .galley-commentary rule in styles.css').not.toBeNull()
+    const size = /font-size:\s*([\d.]+)em/u.exec(rule![1]!)
+    const lines = bodyLines(laidOut('commentary'))
+    const body = defaultStyleProfile().bodyFontSize
+    const comment = lines.find((l) => l.line.runs[0]!.sizePt < body)!
+    expect(Number(size?.[1])).toBeCloseTo(comment.line.runs[0]!.sizePt / body, 6)
+  })
+})
+
 describe('the name: `note` keeps the one meaning it has on the shelf', () => {
   const run = (blocks: unknown[], edits: unknown[] = []) => ({
     schemaVersion: 23,
