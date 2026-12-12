@@ -132,7 +132,12 @@ function checkBatch(donePath, draftPath) {
       for (const key of Object.keys(block)) {
         if (!BLOCK.has(key)) problems.push(`leaf ${n} block ${i}: unknown field \`${key}\``)
       }
-      if (!KINDS.has(block.kind)) problems.push(`leaf ${n} block ${i}: kind \`${block.kind}\``)
+      if (!KINDS.has(block.kind)) {
+        // `note` never was a block: the editor's notes are edits. The small
+        // type under a passage that it is usually meant for is `commentary`.
+        const hint = block.kind === 'note' ? ' (small type under a passage is `commentary`)' : ''
+        problems.push(`leaf ${n} block ${i}: kind \`${block.kind}\`${hint}`)
+      }
       for (const tag of ['i', 'b']) {
         const open = (block.text.match(new RegExp(`<${tag}>`, 'gu')) ?? []).length
         const close = (block.text.match(new RegExp(`</${tag}>`, 'gu')) ?? []).length

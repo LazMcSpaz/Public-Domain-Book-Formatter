@@ -78,7 +78,7 @@ const KINDS: { value: BlockKind; label: string }[] = [
   { value: 'paragraph', label: 'Paragraph' },
   { value: 'heading', label: 'Heading' },
   { value: 'blockquote', label: 'Quotation' },
-  { value: 'note', label: 'Note (small type)' },
+  { value: 'commentary', label: 'Commentary (small type)' },
   { value: 'verse', label: 'Verse' },
   { value: 'epigraph', label: 'Epigraph' },
   { value: 'caption', label: 'Caption' },

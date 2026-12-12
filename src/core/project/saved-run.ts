@@ -24,7 +24,7 @@
  */
 import { BLOCK_KINDS, type PageTranscription } from '@core/transcribe'
 import { HIGHLIGHT_TAGS, isHighlightTag, type BookEdit } from '@core/edits'
-import { normalizeMarkup, settleBlockParts } from '@core/transcribe'
+import { normalizeMarkup, settleBlockParts, withCurrentKind } from '@core/transcribe'
 import type { ImageEditOp } from '@core/model'
 import type { IllustrationPlacement } from '@core/assemble'
 import { FOOTINGS, type Fact } from '@core/harvest'
@@ -471,7 +471,9 @@ export function migrateSavedRun(raw: unknown): SavedRun {
       // its text, since nothing else will check a stored record's offsets: a
       // malformed one is dropped and one on a word that is not there goes,
       // rather than reaching the engine. A block with none is untouched.
-      blocks: page.blocks.map((b) => settleBlockParts(normalizeMarkup(b)))
+      // And under the kind it is read as today: a block first stored as
+      // `note` is commentary (`withCurrentKind`), and the next save says so.
+      blocks: page.blocks.map((b) => settleBlockParts(normalizeMarkup(withCurrentKind(b))))
     })),
     failures: rawFailures.filter(isObject).map((f) => ({
       pageIndex: num(f['pageIndex'], 0),

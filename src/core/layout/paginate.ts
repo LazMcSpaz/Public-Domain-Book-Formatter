@@ -245,8 +245,11 @@ const ORNAMENT_WIDTH_RATIO = 0.45
 const LIST_INDENT_EMS = 2.4
 const LIST_HANG_EMS = 1.4
 
-/** Running prose: hyphenated, and built round a figure set into it. */
-const PROSE_FLOW: ReadonlySet<string> = new Set(['paragraph', 'blockquote', 'note'])
+/**
+ * Running prose: hyphenated, kept from ending on a scrap (`proseBreaks`), and
+ * built round a figure set into it.
+ */
+const PROSE_FLOW: ReadonlySet<string> = new Set(['paragraph', 'blockquote', 'commentary'])
 
 /**
  * A table is set a little smaller than the body it interrupts.
@@ -573,7 +576,7 @@ function blockStyle(block: BookBlock, profile: StyleProfile): BlockStyle {
       }
     // Reduced type, full measure, no indent: the commentary under a passage,
     // set apart by its size rather than by a margin.
-    case 'note':
+    case 'commentary':
       return {
         ...base,
         scale: 0.85,

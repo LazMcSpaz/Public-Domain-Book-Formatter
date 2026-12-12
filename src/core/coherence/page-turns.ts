@@ -87,8 +87,8 @@ export interface PageTurnFinding {
 }
 
 /** Blocks a paragraph can be broken between. A verse line opens in lower case by nature. */
-const BEFORE_KINDS = new Set(['paragraph', 'blockquote', 'note', 'verse'])
-const AFTER_KINDS = new Set(['paragraph', 'blockquote', 'note'])
+const BEFORE_KINDS = new Set(['paragraph', 'blockquote', 'commentary', 'verse'])
+const AFTER_KINDS = new Set(['paragraph', 'blockquote', 'commentary'])
 
 /** Superscript marks, reference marks, a glossary circle, closing quotes and brackets. */
 const TRAILING = /[\s¹²³⁰-⁹*†‡§‖¶°”’"'»)\]]+$/u
