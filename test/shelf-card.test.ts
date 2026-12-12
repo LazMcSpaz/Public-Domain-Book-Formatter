@@ -33,7 +33,13 @@ function bookJson(): string {
       {
         pageIndex: 0,
         role: 'body',
-        blocks: [{ kind: 'paragraph', text: 'A made-up sentence on the first leaf.' }],
+        blocks: [
+          { kind: 'paragraph', text: 'A made-up sentence on the first leaf.' },
+          { kind: 'paragraph', text: 'A secnod made-up sentence after it.' }
+        ],
+        queries: [
+          { quote: 'secnod', why: 'A made-up question for the editor.', kind: 'printers-error' }
+        ],
         uncertain: [],
         furniture: {}
       } as never
@@ -42,7 +48,24 @@ function bookJson(): string {
     usage: { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0 },
     modelId: '',
     identityAnswers: {},
-    edits: [{ kind: 'note', noteId: 'ed1', blockId: 'p0b0', at: 6, text: 'A made-up note.' }],
+    // Every count on the card different from every other, so a card that
+    // reads one count into another field cannot pass: one note, three edits
+    // that correct the book (the note and two of text), and two marks.
+    edits: [
+      { kind: 'note', noteId: 'ed1', blockId: 'p0b0', at: 6, text: 'A made-up note.' },
+      { kind: 'text', blockId: 'p0b0', text: 'A made-up sentence on the first page.' },
+      { kind: 'text', blockId: 'p0b1', text: 'A second made-up sentence after it.' },
+      ...[0, 1].map((i) => ({
+        kind: 'highlight' as const,
+        highlightId: `hl${i}`,
+        blockId: 'p0b0',
+        quote: 'made-up',
+        from: 2,
+        to: 9,
+        tag: 'glossary' as const,
+        madeAt: '2026-01-01T00:00:00.000Z'
+      }))
+    ],
     complete: false
   })
   return serializeBookFile({
@@ -83,7 +106,24 @@ describe('shelf-card.ts', () => {
     const card = JSON.parse(written) as ShelfAbout
     // The same builder and layout, at the moment it was written.
     expect(written).toBe(cardText(catalogueCard(KEY, json, SCAN, new Date(card.savedAt))))
-    expect(card).toMatchObject({ key: KEY, notes: 1, read: 1, pageCount: 3, scanPath: SCAN })
+    // Every field but the time, pinned: what the shelf's list shows for this
+    // book. A card that called a third-read book complete, or counted its
+    // notes as its corrections, would list it wrong whatever the layout.
+    const { savedAt, ...rest } = card
+    expect(Number.isNaN(Date.parse(savedAt))).toBe(false)
+    expect(rest).toEqual({
+      key: KEY,
+      fileName: 'made-up.pdf',
+      pageCount: 3,
+      notes: 1,
+      corrections: 3,
+      marked: 2,
+      facts: 0,
+      complete: false,
+      read: 1,
+      queries: { raised: 1, waiting: 1, held: 0 },
+      scanPath: SCAN
+    })
     // Two spaces and no final newline: the layout every card on the shelf has.
     expect(written).toBe(JSON.stringify(card, null, 2))
     // The sheets are left as they were.
