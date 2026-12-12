@@ -133,7 +133,7 @@ What does not change: a book that uses none of the new characters lays out exact
 
 # Part 2 follow-up: the Sanskrit letters in running text
 
-The owner's ruling of 12 December 2026, on part 2's question: "Switch the Sanskrit letters to the house font."
+The owner's ruling of 12 December 2026, on part 2's question: "Switch the Sanskrit letters to the house font." And his second ruling, the same day, on this part's question about bold and italic: keep Cardo for a Sanskrit letter in a bold or italic word, and use the house font only in regular text.
 
 ## What it does (plain English, for the owner)
 
@@ -144,6 +144,11 @@ In running text, a Sanskrit letter the book's face cannot draw used to come from
 - **What stays:** anything the book's own face draws, so a book set in Cardo keeps Cardo's letters; Greek and Hebrew, which stay in Cardo.
 - **Everywhere the text goes:** running text, headings, running heads, the contents and title pages, and the e-book. In the e-book, the letters with a dot and ṝ ḹ are set in the house font, since a reader's own face may lack them; ā ī ū ñ ś are left to the reader's face, which has them all.
 - **One question for you: bold and italic.** The house font has one style. In a bold or italic word it sets the letter upright and regular, the house face's own letter but not its weight or slant; Cardo matched the weight and slant but not the letter. The Glossary prints its one such letter in a bold headword, so that is where you will see it. The specimen (section 8) shows both. Until you say otherwise it is the house font, as your ruling said.
+- **Ruled on 12 December 2026:** shown the Glossary's bold headword with ṇ, where the house font's ṇ stood lighter than the letters round it, you said yes to keeping the old typeface (Cardo, which has bold and italic) for Sanskrit letters in bold or italic words, and using the house font only in regular. So:
+  - **In a bold or italic word,** a Sanskrit letter the book's face lacks comes from Cardo's bold or italic, as it did before this work. The Glossary's headword prints its bold ṇ as it did before. Where Cardo's italic has no such letter (ṝ ḹ and their capitals), the house font draws it, as it did before too.
+  - **A letter typed with its dot or bar after it** still comes from the house font in any style. Cardo would draw the letter and its separate mark, and the tools that write the PDF cannot put that mark over the letter; only the house font, which makes the two one letter, prints it right. No edition on the shelf types a letter this way today.
+  - **In the e-book,** a Sanskrit letter inside a bold or italic stretch, a heading or a table's heading cell (which a reader's device sets bold) is left to the reader's own face, as before this work; a letter typed with its mark is still set in the house font.
+  - **In regular text** nothing changes: the house font, as your first ruling said.
 
 What does not change: a book that uses none of these letters, or whose own face draws them, lays out exactly as before, byte for byte.
 
@@ -152,16 +157,18 @@ What does not change: a book that uses none of these letters, or whose own face 
 - A test lists the Sanskrit letters (core's `HOUSE_SANSKRIT`) and fails if the house font lacks one; another fails if any Latin letter followed by U+0304, U+0323 or U+0307 does not lay out as one glyph, the font's own letter where it has one, with its mark over or under it.
 - Set in a face that lacks them, the letters go to the house font ahead of Cardo; set in a face that has them, they stay; Greek and Hebrew stay in Cardo; a letter and its mark are never parted (unit tests with made-up faces, and the real faces through the PDF writer).
 - The e-book sets the letters with a dot, ṝ ḹ and a letter typed with its mark in the house font, and leaves ā ī ū ñ ś alone.
-- The specimen on the shelf (`imprint/house-font/specimen.pdf`, section 8) sets made-up lines twice, Cardo then the house font, and a bold and an italic word both ways.
+- **After the ruling on styles:** in a bold, an italic or a word marked both (which the engine sets in bold, having no bold italic), a Sanskrit letter the face lacks goes to Cardo in that style, and to the house font only where Cardo's style lacks it; a letter typed with its mark goes to the house font in every style; a regular word beside it is unchanged. Tested with made-up faces and with the real faces through the PDF writer. The e-book leaves a Sanskrit letter in `<b>`, `<strong>`, `<i>`, `<em>`, a heading or a `<th>` unwrapped, and still wraps a typed pair, a sign or a raised letter there.
+- The specimen on the shelf (`imprint/house-font/specimen.pdf`, section 8) sets made-up lines twice, Cardo then the house font, and a bold and an italic word as they are now set: in Cardo.
 - **Nothing else moves.** The shelf's editions are exported before and after (`drive.mjs proof`) and compared byte for byte, the time of writing left out; the published ones are among them. Any book that changes is named, with where.
 - Each new test fails with its fault put back. `npm run verify` passes.
-- **The owner tries it:** he opens section 8 of the specimen, and says whether a Sanskrit letter in a bold or italic word should come from the house font, upright, or from Cardo, slanted or bold.
+- **The owner tries it:** he opens section 8 of the specimen, and says whether a Sanskrit letter in a bold or italic word should come from the house font, upright, or from Cardo, slanted or bold. (Ruled on 12 December 2026: from Cardo. Section 8 now shows the bold and italic rows in Cardo.)
 
 ## Modules touched
 
-- `src/core/layout/house-font.ts`: the letters (`HOUSE_SANSKRIT`, `isMarkedLetter`, `isSanskritLetter`), sent ahead of Cardo through `isHouseFirst`, and the e-book's list. `break-lines.ts`, `measure.ts`: comments.
+- `src/core/layout/house-font.ts`: the letters (`HOUSE_SANSKRIT`, `isMarkedLetter`, `isSanskritLetter`), sent ahead of Cardo through `isHouseFirst`, which reads the run's style, and the e-book's list (`houseStretches`, which reads it too). `break-lines.ts`: the run's style handed to `isHouseFirst`. `measure.ts`: comments.
+- `scripts/lib/epub-house-font.ts` (`markHouseSigns`): reads the bold and italic elements open round each stretch of text.
 - `scripts/house-font/`: `marks.py` (new), `build.py`, `features.py`, `specimen.py`; the font and its README.
-- `test/`: `house-font-fallback`, `house-font-coverage`, `house-font-winding`, `house-font-pdf`, `epub-house-font`.
+- `test/`: `house-font-sanskrit` and `house-font-sanskrit-pdf` (new), `house-font-fallback`, `house-font-coverage`, `house-font-winding`, `house-font-pdf`, `epub-house-font`; the fixtures `fixtures/made-up-faces.ts` and `fixtures/house-font-pdf.ts` (new), which the fallback, Sanskrit and PDF tests share.
 - The shelf's `imprint/house-font/`: the specimen and its README, and nothing else there.
 
 ## Rules/decisions that apply

@@ -14,7 +14,9 @@ The house font of Libri Vetus editions. It draws what no other face here can:
 - the Russian alphabet, 33 capitals and 33 small letters;
 - the Sanskrit letters Libre Caslon Text lacks (ṇ ṃ ḷ ṝ ḹ ṁ and their
   capitals), drawn ahead of Cardo with the rest of the Sanskrit letters when
-  the book's face lacks one (the owner's ruling, 12 December 2026);
+  the book's face lacks one, in regular text only: the font has one style,
+  so in a bold or italic word Cardo draws them, in its bold or italic (the
+  owner's rulings, 12 December 2026);
 - a letter followed by a bar (U+0304), a dot below (U+0323) or a dot above
   (U+0307), set as one letter (`ccmp`): the font's own where it has one (ā,
   ḍ, ṇ), else one put together from Libre Caslon Text's letter and mark;

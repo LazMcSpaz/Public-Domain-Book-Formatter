@@ -19,7 +19,7 @@ Heading: `paginate.ts` (about 4,800 lines) is to be split along clear responsibi
 - `break-lines.ts`: `breakParagraph`, Knuth-Plass line breaking with hyphenation.
 - `footnotes.ts`: `prepareFootnotes`, finding reference marks and pairing them with notes.
 - `measure.ts`: `TextMeasurer`, `cachedMeasurer`, and `fixedWidthMeasurer` for tests; the glyph fallbacks `GLYPH_FALLBACK_FAMILY` (Cardo) and `HOUSE_FONT_FAMILY`, tried in that order by `faceRuns`.
-- `house-font.ts`: what the house font is for: a barred capital or figure (`isBarredCluster`, sent to it ahead of any face), a raised letter, one of the signs Cardo used to draw or a Sanskrit letter (`HOUSE_SANSKRIT`, or a letter typed with its dot or bar, `isMarkedLetter`) that the book face lacks (`isHouseFirst`, sent to it ahead of Cardo), and the characters the EPUB sets in it (`houseStretches`).
+- `house-font.ts`: what the house font is for: a barred capital or figure (`isBarredCluster`, sent to it ahead of any face), a raised letter, one of the signs Cardo used to draw, a letter typed with its dot or bar (`isMarkedLetter`) or, in regular text only, a Sanskrit letter (`HOUSE_SANSKRIT`) that the book face lacks (`isHouseFirst`, sent to it ahead of Cardo), and the characters the EPUB sets in it (`houseStretches`, which reads the same style).
 - `break-lines.ts` `lineFaceRuns`: a line set whole (a running head) cut into the faces the fallback finds; null when its own face sets all of it.
 - `frames.ts`: `frameFor`, page geometry and the running head's rise (`runningHeadRise`, standard `RUNNING_HEAD_RISE`).
 - `furniture.ts`: the running head's face and the page number's place (`folioFromFootPt` sets it from the foot; `folioMirrorsHead` mirrors the head's cap height).
