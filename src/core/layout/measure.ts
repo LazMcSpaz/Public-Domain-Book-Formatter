@@ -111,9 +111,10 @@ export const GLYPH_FALLBACK_FAMILY = 'Cardo'
  * draw it: the Libri Vetus House font, our own (docs/specs/house-font.md). It
  * comes after Cardo so nothing that printed before moves. The exceptions: a
  * barred capital or figure (`isBarredCluster`) always goes to it, and a
- * raised small letter or one of the signs Cardo used to draw (⊕ ⊗ ∴ ∞ Ⅎ ′
- * →) that the book face lacks (`isHouseFirst`) goes to it ahead of Cardo.
- * It has one style, so a sign in italic or bold text is drawn upright.
+ * raised small letter, one of the signs Cardo used to draw (⊕ ⊗ ∴ ∞ Ⅎ ′ →)
+ * or a Sanskrit letter (ṇ, or n with U+0323 after it) that the book face
+ * lacks (`isHouseFirst`) goes to it ahead of Cardo. It has one style, so a
+ * sign or letter in italic or bold text is drawn upright and regular.
  */
 export const HOUSE_FONT_FAMILY = 'Libri Vetus House'
 

@@ -228,10 +228,12 @@ export function visualOrder(word: string): string {
  * travel with it. A character no face can draw stays where it was, and the
  * writer reports it. Two exceptions: a capital or figure with a bar over it
  * (`isBarredCluster`) goes to the house font whenever it can draw it, since
- * only there is the bar set over a capital; and a raised small letter or one
- * of the signs the house font draws from the page (`isHouseFirst`) that the
- * word's face lacks goes to the house font ahead of Cardo, so a raised "ts"
- * is never set from two faces and ⊕ is drawn as the page prints it.
+ * only there is the bar set over a capital; and a raised small letter, one
+ * of the signs the house font draws from the page, or a Sanskrit letter
+ * (`isHouseFirst`) that the word's face lacks goes to the house font ahead of
+ * Cardo, so a raised "ts" is never set from two faces, ⊕ is drawn as the page
+ * prints it, and ṇ is the house face's own n and dot. A letter typed with its
+ * mark after it is one cluster, and a cluster is set whole in one face.
  */
 export function faceRuns(
   word: string,
@@ -251,8 +253,8 @@ export function faceRuns(
   }
   const HOUSE: FontRef = { family: HOUSE_FONT_FAMILY, style: 'regular' }
   // Sent to the house font ahead of Cardo: a barred capital or figure always,
-  // a raised letter or a house-first sign only when the face it would be set
-  // in lacks it.
+  // a raised letter, a house-first sign or a Sanskrit letter only when the
+  // face it would be set in lacks it.
   const barred = (cluster: string, font: FontRef): boolean =>
     hasGlyph !== undefined &&
     font.family !== HOUSE_FONT_FAMILY &&

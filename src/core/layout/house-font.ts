@@ -5,8 +5,8 @@
  * The font is the third face a character is tried in: the book's own face,
  * then Cardo (`GLYPH_FALLBACK_FAMILY`), then this one (`HOUSE_FONT_FAMILY`).
  * That order is decided in `faceRuns`; this file holds the exceptions to it
- * (a barred letter, and the characters drawn ahead of Cardo) and the list the
- * e-book wraps.
+ * (a barred letter, and the characters drawn ahead of Cardo: raised letters,
+ * seven signs and the Sanskrit letters) and the list the e-book wraps.
  *
  * Pure: strings and code points.
  */
@@ -69,18 +69,65 @@ export const HOUSE_RAISED: readonly number[] = [
   0x02b8, 0x1dbb
 ]
 
+/**
+ * The Sanskrit letters of the transliteration these books print (IAST, with
+ * ṁ beside ṃ), small letters and capitals: ā ī ū ṛ ṝ ḷ ḹ ṃ ṁ ḥ ṅ ñ ṭ ḍ ṇ ś ṣ.
+ *
+ * The owner's ruling of 12 December 2026: "Switch the Sanskrit letters to
+ * the house font." A book face that lacks one used to hand it to Cardo, a
+ * second typeface in the middle of a word (the Glossary's ṇ); the house font
+ * builds each from the house face's own letter and mark, so it matches the
+ * text. A face that has the letter keeps it (`isHouseFirst`).
+ */
+export const HOUSE_SANSKRIT: readonly number[] = [...'āĀīĪūŪṛṚṝṜḷḶḹḸṃṂṁṀḥḤṅṄñÑṭṬḍḌṇṆśŚṣṢ'].map(
+  (ch) => ch.codePointAt(0)!
+)
+const SANSKRIT = new Set<number>(HOUSE_SANSKRIT)
+
+/**
+ * A Latin letter followed by a bar (U+0304), a dot below (U+0323) or a dot
+ * above (U+0307), as a transliteration typed with combining marks has it;
+ * and ṝ and ḹ typed as r or l with both marks, or as ṛ or ḷ with the bar.
+ * The house font turns each into one letter (its `ccmp` feature), so the
+ * letter and its mark are drawn together, in one face, never split.
+ */
+const MARKED = /^(?:[A-Za-z][\u0304\u0307\u0323]|[RLrl]\u0323\u0304|[ṚḶṛḷ]\u0304)$/u
+
+/** Whether a cluster is a letter and a mark the house font sets as one (`MARKED`). */
+export function isMarkedLetter(cluster: string): boolean {
+  return MARKED.test(cluster)
+}
+
+/**
+ * Whether a cluster is a Sanskrit letter: one of `HOUSE_SANSKRIT`, or a
+ * letter with its mark typed after it (`isMarkedLetter`).
+ */
+export function isSanskritLetter(cluster: string): boolean {
+  if (isMarkedLetter(cluster)) return true
+  const cp = cluster.codePointAt(0)!
+  return String.fromCodePoint(cp) === cluster && SANSKRIT.has(cp)
+}
+
 const RAISED = new Set<number>(HOUSE_RAISED)
 const FIRST = new Set<number>([...HOUSE_RAISED, ...HOUSE_FIRST_SIGNS])
 const FOR_EBOOK = new Set<number>([...HOUSE_SIGNS, ...HOUSE_RAISED, ...HOUSE_FIRST_SIGNS])
+/**
+ * The Sanskrit letters the e-book sets in the house font: those beyond
+ * Latin-1 and Latin Extended-A (U+0000 to U+017F), the letters with a dot and
+ * ṝ ḹ, which a reader's own face may lack. ā ī ū ñ ś are left to the reader's
+ * face, which has them all, rather than set in a second face in the middle of
+ * a word.
+ */
+const SANSKRIT_FOR_EBOOK = new Set<number>(HOUSE_SANSKRIT.filter((cp) => cp > 0x017f))
 
 /**
- * Whether a cluster is one character the house font draws ahead of Cardo
- * when the word's own face lacks it: a raised small letter
- * (`isRaisedLetter`) or one of `HOUSE_FIRST_SIGNS`.
+ * Whether a cluster is one the house font draws ahead of Cardo when the
+ * word's own face lacks it: a raised small letter (`isRaisedLetter`), one of
+ * `HOUSE_FIRST_SIGNS`, or a Sanskrit letter (`isSanskritLetter`).
  */
 export function isHouseFirst(cluster: string): boolean {
   const cp = cluster.codePointAt(0)!
-  return String.fromCodePoint(cp) === cluster && FIRST.has(cp)
+  return (String.fromCodePoint(cp) === cluster && FIRST.has(cp)) || isSanskritLetter(cluster)
 }
 
 /** A stretch of text, and whether the e-book sets it in the house font. */
@@ -94,16 +141,22 @@ export interface HouseStretch {
  *
  * On a reader's device the body is set in whatever face the reader chose, and
  * few of those carry these signs, so the e-book carries the house font and
- * applies it to these characters only: the signs, the raised letters, and a
- * capital or figure with its bar. Russian letters are left to the device,
- * which has Cyrillic, rather than setting a word partly in one face and
- * partly in another.
+ * applies it to these characters only: the signs, the raised letters, a
+ * capital or figure with its bar, the Sanskrit letters with a dot and ṝ ḹ
+ * (`SANSKRIT_FOR_EBOOK`), and a letter with its mark typed after it, drawn
+ * whole. Russian letters are left to the device, which has Cyrillic, and so
+ * are ā ī ū ñ ś, rather than setting a word partly in one face and partly in
+ * another.
  */
 export function houseStretches(text: string): HouseStretch[] {
   const out: HouseStretch[] = []
   for (const cluster of text.match(/\P{M}\p{M}*|\p{M}+/gu) ?? []) {
     const cp = cluster.codePointAt(0)!
-    const house = isBarredCluster(cluster) || (cluster.length <= 2 && FOR_EBOOK.has(cp))
+    const house =
+      isBarredCluster(cluster) ||
+      isMarkedLetter(cluster) ||
+      (cluster.length <= 2 && FOR_EBOOK.has(cp)) ||
+      (String.fromCodePoint(cp) === cluster && SANSKRIT_FOR_EBOOK.has(cp))
     const last = out[out.length - 1]
     if (last && last.house === house) last.text += cluster
     else out.push({ text: cluster, house })
