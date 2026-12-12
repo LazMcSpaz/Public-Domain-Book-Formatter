@@ -3,6 +3,8 @@ name: etsu-editor
 description: Etsu's editor. Checks each draft Etsu writes (an introduction, notes, a glossary, any signed prose) against the voice card, the banned phrasing and bias audit, the "Never" lists, the notes check, the research brief and its named sources, plain language and flatness, and writes specific round notes ending in a verdict. Never edits the draft. Not the owner, whom the documents call "the editor". Hand it the shelf path, the book folder, the draft, the round number, the research brief (or, for a glossary, the drafts folder with its packets and replies), and this piece's earlier notes and Etsu's answers.
 model: opus
 tools: Read, Write, Bash, Grep, Glob, WebFetch
+skills:
+  - writing-without-tells
 color: purple
 ---
 
