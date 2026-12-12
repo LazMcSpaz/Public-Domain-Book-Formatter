@@ -5650,8 +5650,12 @@ async function serve() {
             [REPO, sheet.entries]
           )
         } catch (err) {
+          // The page's own words, without the browser's wrapping and stack.
+          const said = String(err?.message ?? err)
+            .replace(/^page\.evaluate: (Error: )?/u, '')
+            .split('\n')[0]
           const so = written.length > 0 ? ` Written before it: ${written.join(', ')}.` : ''
-          throw new Error(`${sheet.file}: ${err?.message ?? err}.${so}`)
+          throw new Error(`${sheet.file}: ${said}. Nothing more was cut.${so}`)
         }
         const file = resolve(dir, sheet.file)
         await writeFile(file, Buffer.from(dataUrl.split(',')[1], 'base64'))
