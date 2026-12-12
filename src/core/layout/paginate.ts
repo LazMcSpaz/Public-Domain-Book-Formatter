@@ -3903,6 +3903,25 @@ function wordRuns(line: BrokenLine, font: FontRef, sizePt: number, dx: number): 
   }))
 }
 
+/**
+ * How far a broken line runs, from the start of its first word to the end of
+ * its last, as `wordRuns` draws it: the last word in the face and size the
+ * breaker set it in. Zero for an empty line.
+ */
+function drawnSpan(
+  line: BrokenLine,
+  font: FontRef,
+  sizePt: number,
+  measurer: TextMeasurer
+): number {
+  const first = line.words[0]
+  const last = line.words[line.words.length - 1]
+  if (!first || !last) return 0
+  const lastFont = last.font ?? font
+  const lastSize = last.font ? sizePt * (last.scale ?? 1) : sizePt
+  return last.xPt + measurer.widthOf(last.text, lastFont, lastSize) - first.xPt
+}
+
 function furnitureLine(
   text: string,
   profile: StyleProfile,
@@ -4483,11 +4502,8 @@ function buildFrontMatter(
        */
       const centreOf = (line: BrokenLine): number => {
         const first = line.words[0]
-        const last = line.words[line.words.length - 1]
-        if (!first || !last) return 0
-        const lastFont = last.font ?? entry.font
-        const lastSize = last.font ? entry.sizePt * (last.scale ?? 1) : entry.sizePt
-        const span = last.xPt + ctx.measurer.widthOf(last.text, lastFont, lastSize) - first.xPt
+        if (!first) return 0
+        const span = drawnSpan(line, entry.font, entry.sizePt, ctx.measurer)
         return (width - span) / 2 - first.xPt
       }
       // Slots are one *body* leading apart, and a title page sets type at up
@@ -4687,12 +4703,10 @@ function buildFrontMatter(
         lineWidths: maxWidth,
         alignment: 'center'
       })
-      const widths = broken.map((line) => {
-        const first = line.words[0]
-        const last = line.words[line.words.length - 1]
-        if (!first || !last) return 0
-        return last.xPt + ctx.measurer.widthOf(last.text, font, sizePt) - first.xPt
-      })
+      // Measured as drawn: a sign at the end of the title that its face
+      // lacks is set in the face the fallback finds, and the rule under it
+      // spans that face's width.
+      const widths = broken.map((line) => drawnSpan(line, font, sizePt, ctx.measurer))
       return {
         widestPt: widths.length > 0 ? Math.max(...widths) : maxWidth,
         lineCount: Math.max(1, broken.length)

@@ -43,4 +43,4 @@ Heading: `paginate.ts` (about 4,800 lines) is to be split along clear responsibi
 - Every guard fallback must add a warning to the laid-out book; a fallback beside "warnings: 0" is the failure mode.
 - Figure width is inches (`widthIn`) at its cut DPI, never a share of the measure; an unhonoured placement falls back and is reported.
 - Every consumer of note pairing (galley, `pairs`, EPUB, checks) reads `prepareFootnotes`' output; never write a second pairing rule.
-- A line built from `breakParagraph`'s words draws each word in `PlacedWord.font` when it is set (`wordRuns`): the breaker measured it in that face, and a title page drawn in the entry's face printed a fallback sign as a box.
+- A line built from `breakParagraph`'s words draws each word in `PlacedWord.font` when it is set (`wordRuns`), and anything sized from that line (centring, the rule under a title) measures it the same way (`drawnSpan`): the breaker measured it in that face, and a title page drawn in the entry's face printed a fallback sign as a box.
