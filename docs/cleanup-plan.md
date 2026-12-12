@@ -470,7 +470,7 @@ Then the materials tools: the scout searches and downloads from the libraries' o
 
 **Faults found while making books** (reported by the KDP chat, 29 November 2026):
 
-- Layout, blocking _The Theosophical Glossary_ at 10 pt: the Hebrew table under "Tetraktys" is set left to right where the scan has it right to left (the checker calls it a regression); thirteen pages end short before a plate, two of them half empty; seven headwords are stranded at the foot of a page.
+- Layout, blocking _The Theosophical Glossary_ at 10 pt: the Hebrew table under "Tetraktys" is set left to right where the scan has it right to left (the checker calls it a regression); thirteen pages end short before a plate, two of them half empty; seven headwords are stranded at the foot of a page. Built on `claude/glossary-layout` (spec [specs/glossary-layout.md](specs/glossary-layout.md)), waiting on review: Hebrew mended outright (never right in the PDF: the engine and the PDF writer each turned it round); two settings, off by default, turned on for the Glossary through its design: `floatPictures` and `keepFirstLines`. For the owner: whether the house look carries them.
 - No command creates an introduction section, so an approved introduction cannot be landed from a chat (`writing.md` sends it through the app).
 - `book-files.mjs --check` and `drive.mjs corrections --check` derive `corrections.md` differently.
 - `page-turns-of.ts` cannot record a split that should stand.
